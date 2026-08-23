@@ -97,7 +97,7 @@ public class OperationsServiceImpl implements OperationsService {
             case PICKUP -> TaskCompletionStatus.PICKED_UP;
             case HUB_DROPOFF -> TaskCompletionStatus.IN_HUB;
             case LINE_HAUL -> TaskCompletionStatus.IN_TRANSIT;
-            case HUB_PICKUP -> TaskCompletionStatus.IN_HUB;
+            case HUB_PICKUP -> TaskCompletionStatus.OUT_FOR_DELIVERY;
             case DELIVERY -> TaskCompletionStatus.DELIVERED;
         };
     }
