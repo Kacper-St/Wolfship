@@ -1,6 +1,6 @@
 package com.example.backend.shipping.api;
 
-import com.example.backend.security.CustomUserDetails;
+import com.example.backend.common.security.Requester;
 import com.example.backend.shipping.api.dto.ShipmentRequest;
 import com.example.backend.shipping.api.dto.ShipmentResponse;
 import com.example.backend.shipping.application.ShipmentService;
@@ -16,7 +16,6 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
-import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
 import java.io.InputStream;
@@ -33,9 +32,9 @@ public class ShipmentController {
 
     @PostMapping
     public ResponseEntity<ShipmentResponse> createShipment(@Valid @RequestBody ShipmentRequest request,
-                                                           @AuthenticationPrincipal CustomUserDetails userDetails) {
+                                                           Requester requester) {
 
-        UUID senderId = userDetails.getId();
+        UUID senderId = requester.id();
         ShipmentResponse response = shipmentService.createShipment(request, senderId);
         return ResponseEntity.status(HttpStatus.CREATED).body(response);
     }
@@ -48,7 +47,7 @@ public class ShipmentController {
     }
 
     @GetMapping
-    public ResponseEntity<Page<ShipmentResponse>> getMyShipments(@AuthenticationPrincipal CustomUserDetails userDetails,
+    public ResponseEntity<Page<ShipmentResponse>> getMyShipments(Requester requester,
                                                                  @RequestParam(defaultValue = "0") int page,
                                                                  @RequestParam(defaultValue = "20") int size,
                                                                  @RequestParam(defaultValue = "createdAt") String sortBy,
@@ -60,14 +59,14 @@ public class ShipmentController {
 
         Pageable pageable = PageRequest.of(page, size, sort);
 
-        return ResponseEntity.ok(shipmentService.getMyShipments(userDetails.getId(), pageable));
+        return ResponseEntity.ok(shipmentService.getMyShipments(requester.id(), pageable));
     }
 
     @DeleteMapping("/{trackingNumber}")
     public ResponseEntity<Void> cancelShipment(@PathVariable String trackingNumber,
-                                               @AuthenticationPrincipal CustomUserDetails userDetails) {
+                                               Requester requester) {
 
-        UUID requesterId = userDetails.getId();
+        UUID requesterId = requester.id();
         shipmentService.cancelShipment(trackingNumber, requesterId);
         return ResponseEntity.noContent().build();
     }
