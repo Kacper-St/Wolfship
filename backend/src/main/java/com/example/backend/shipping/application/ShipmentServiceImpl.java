@@ -1,11 +1,13 @@
 package com.example.backend.shipping.application;
 
+import com.example.backend.common.security.Requester;
 import com.example.backend.shipping.api.dto.ShipmentRequest;
 import com.example.backend.shipping.api.dto.ShipmentResponse;
 import com.example.backend.shipping.api.mapper.ShipmentMapper;
 import com.example.backend.shipping.application.event.ShipmentCancelledEvent;
 import com.example.backend.shipping.application.event.ShipmentCreatedEvent;
 import com.example.backend.shipping.domain.exception.LabelGenerationException;
+import com.example.backend.shipping.domain.exception.ShipmentAccessDeniedException;
 import com.example.backend.shipping.domain.exception.ShipmentCannotBeCancelledException;
 import com.example.backend.shipping.domain.exception.ShipmentNotFoundException;
 import com.example.backend.shipping.domain.model.Address;
@@ -60,13 +62,14 @@ public class ShipmentServiceImpl implements ShipmentService {
 
     @Override
     @Transactional(readOnly = true)
-    public ShipmentResponse getShipmentByTrackingNumber(String trackingNumber) {
+    public ShipmentResponse getShipmentByTrackingNumber(String trackingNumber, Requester requester) {
         log.info("Getting shipment by tracking number: {}", trackingNumber);
 
         Shipment shipment = shipmentRepository
                 .findByTrackingNumber(trackingNumber)
                 .orElseThrow(() -> new ShipmentNotFoundException(
                         "Shipment not found: " + trackingNumber));
+        assertCanView(shipment, requester);
 
         return shipmentMapper.toResponse(shipment);
     }
@@ -83,12 +86,13 @@ public class ShipmentServiceImpl implements ShipmentService {
 
     @Override
     @Transactional
-    public void cancelShipment(String trackingNumber, UUID requesterId) {
-        log.info("Cancelling shipment: {} by: {}", trackingNumber, requesterId);
+    public void cancelShipment(String trackingNumber, Requester requester) {
+        log.info("Cancelling shipment: {} by: {}", trackingNumber, requester.id());
 
         Shipment shipment = shipmentRepository.findByTrackingNumber(trackingNumber)
                 .orElseThrow(() -> new ShipmentNotFoundException(
                         "Shipment not found: " + trackingNumber));
+        assertCanCancel(shipment, requester);
 
         if (shipment.getStatus() != ShipmentStatus.CREATED) {
             throw new ShipmentCannotBeCancelledException(
@@ -111,16 +115,35 @@ public class ShipmentServiceImpl implements ShipmentService {
 
     @Override
     @Transactional(readOnly = true)
-    public InputStream getLabelStream(String trackingNumber) {
+    public InputStream getLabelStream(String trackingNumber, Requester requester) {
         Shipment shipment = shipmentRepository.findByTrackingNumber(trackingNumber)
                 .orElseThrow(() -> new ShipmentNotFoundException(
                         "Shipment not found: " + trackingNumber));
+        assertCanView(shipment, requester);
         try {
             return labelService.getLabelStream(shipment.getLabelUrl());
         } catch (Exception e) {
             log.error("Failed to get label stream for: {}", trackingNumber, e);
             throw new LabelGenerationException(trackingNumber);
         }
+    }
+
+    private void assertCanView(Shipment shipment, Requester requester) {
+        boolean canView = isOwner(shipment, requester) || requester.isAdmin() || requester.isCourier();
+        if (!canView) {
+            throw new ShipmentAccessDeniedException(shipment.getTrackingNumber());
+        }
+    }
+
+    private void assertCanCancel(Shipment shipment, Requester requester) {
+        boolean canCancel = isOwner(shipment, requester) || requester.isAdmin();
+        if (!canCancel) {
+            throw new ShipmentAccessDeniedException(shipment.getTrackingNumber());
+        }
+    }
+
+    private boolean isOwner(Shipment shipment, Requester requester) {
+        return shipment.getSenderId().equals(requester.id());
     }
 
     private Shipment buildShipment(ShipmentRequest request, UUID senderId) {

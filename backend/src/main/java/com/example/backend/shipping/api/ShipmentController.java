@@ -40,9 +40,10 @@ public class ShipmentController {
     }
 
     @GetMapping("/{trackingNumber}")
-    public ResponseEntity<ShipmentResponse> trackShipment(@PathVariable String trackingNumber) {
+    public ResponseEntity<ShipmentResponse> trackShipment(@PathVariable String trackingNumber,
+                                                          Requester requester) {
 
-        ShipmentResponse response = shipmentService.getShipmentByTrackingNumber(trackingNumber);
+        ShipmentResponse response = shipmentService.getShipmentByTrackingNumber(trackingNumber, requester);
         return ResponseEntity.ok(response);
     }
 
@@ -66,15 +67,15 @@ public class ShipmentController {
     public ResponseEntity<Void> cancelShipment(@PathVariable String trackingNumber,
                                                Requester requester) {
 
-        UUID requesterId = requester.id();
-        shipmentService.cancelShipment(trackingNumber, requesterId);
+        shipmentService.cancelShipment(trackingNumber, requester);
         return ResponseEntity.noContent().build();
     }
 
     @GetMapping("/{trackingNumber}/label")
-    public ResponseEntity<InputStreamResource> getLabel(@PathVariable String trackingNumber) {
+    public ResponseEntity<InputStreamResource> getLabel(@PathVariable String trackingNumber,
+                                                        Requester requester) {
 
-        InputStream stream = shipmentService.getLabelStream(trackingNumber);
+        InputStream stream = shipmentService.getLabelStream(trackingNumber, requester);
 
         return ResponseEntity.ok()
                 .contentType(MediaType.APPLICATION_PDF)
