@@ -24,6 +24,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.io.InputStream;
+import java.time.Clock;
 import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
@@ -40,6 +41,7 @@ public class ShipmentServiceImpl implements ShipmentService {
     private final ShipmentMapper shipmentMapper;
     private final ApplicationEventPublisher eventPublisher;
     private final ShipmentPersistenceService shipmentPersistenceService;
+    private final Clock clock;
 
     @Override
     @Transactional
@@ -94,14 +96,14 @@ public class ShipmentServiceImpl implements ShipmentService {
                         "Shipment not found: " + trackingNumber));
         assertCanCancel(shipment, requester);
 
-        if (shipment.getStatus() != ShipmentStatus.CREATED) {
+        if (!shipment.getStatus().canTransitionTo(ShipmentStatus.CANCELLED)) {
             throw new ShipmentCannotBeCancelledException(
                     shipment.getTrackingNumber(),
                     shipment.getStatus().name()
             );
         }
 
-        shipment.setStatus(ShipmentStatus.CANCELLED);
+        shipment.changeStatus(ShipmentStatus.CANCELLED, clock);
         shipmentRepository.save(shipment);
 
         eventPublisher.publishEvent(new ShipmentCancelledEvent(

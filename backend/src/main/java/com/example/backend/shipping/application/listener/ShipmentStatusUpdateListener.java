@@ -15,7 +15,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.event.TransactionPhase;
 import org.springframework.transaction.event.TransactionalEventListener;
 
-import java.time.Instant;
+import java.time.Clock;
 
 @Slf4j
 @Component
@@ -23,6 +23,7 @@ import java.time.Instant;
 public class ShipmentStatusUpdateListener {
 
     private final ShipmentRepository shipmentRepository;
+    private final Clock clock;
 
     @Async
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
@@ -35,14 +36,7 @@ public class ShipmentStatusUpdateListener {
                 .orElseThrow(() -> new ShipmentNotFoundException("Shipment not found: " + event.trackingNumber()));
 
         ShipmentStatus newStatus = mapToShipmentStatus(event.completionStatus());
-        shipment.setStatus(newStatus);
-
-        switch (newStatus) {
-            case PICKED_UP -> shipment.setPickedUpAt(Instant.now());
-            case DELIVERED -> shipment.setDeliveredAt(Instant.now());
-            case CANCELLED -> shipment.setCancelledAt(Instant.now());
-            default -> {}
-        }
+        shipment.changeStatus(newStatus, clock);
 
         shipmentRepository.save(shipment);
         log.info("Shipment {} status updated to: {}", event.trackingNumber(), newStatus);

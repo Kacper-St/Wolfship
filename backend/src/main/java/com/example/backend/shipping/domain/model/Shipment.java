@@ -1,5 +1,6 @@
 package com.example.backend.shipping.domain.model;
 
+import com.example.backend.shipping.domain.exception.IllegalShipmentStateTransitionException;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
@@ -8,6 +9,7 @@ import org.springframework.data.annotation.CreatedDate;
 import org.springframework.data.annotation.LastModifiedDate;
 import org.springframework.data.jpa.domain.support.AuditingEntityListener;
 
+import java.time.Clock;
 import java.time.Instant;
 import java.util.UUID;
 
@@ -53,6 +55,7 @@ public class Shipment {
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
     @Builder.Default
+    @Setter(AccessLevel.NONE)
     private ShipmentStatus status = ShipmentStatus.CREATED;
 
     @NotNull
@@ -79,4 +82,20 @@ public class Shipment {
     private Instant deliveredAt;
 
     private Instant cancelledAt;
+
+    public void changeStatus(ShipmentStatus target, Clock clock) {
+        if (!status.canTransitionTo(target)) {
+            throw new IllegalShipmentStateTransitionException(trackingNumber, status, target);
+        }
+
+        status = target;
+
+        switch (target) {
+            case PICKED_UP -> pickedUpAt = Instant.now(clock);
+            case DELIVERED -> deliveredAt = Instant.now(clock);
+            case CANCELLED -> cancelledAt = Instant.now(clock);
+            default -> {
+            }
+        }
+    }
 }
