@@ -36,6 +36,12 @@ public class ShipmentStatusUpdateListener {
                 .orElseThrow(() -> new ShipmentNotFoundException("Shipment not found: " + event.trackingNumber()));
 
         ShipmentStatus newStatus = mapToShipmentStatus(event.completionStatus());
+        if (!shipment.getStatus().canTransitionTo(newStatus)) {
+            log.warn("Ignoring illegal status transition for shipment {}: {} -> {}",
+                    event.trackingNumber(), shipment.getStatus(), newStatus);
+            return;
+        }
+
         shipment.changeStatus(newStatus, clock);
 
         shipmentRepository.save(shipment);
