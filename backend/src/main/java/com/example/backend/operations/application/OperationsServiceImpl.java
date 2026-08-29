@@ -39,7 +39,7 @@ public class OperationsServiceImpl implements OperationsService {
         Courier courier = courierService.getCourierByUserId(userId);
 
         Task task = taskRepository
-                .findFirstByShipmentIdAndTaskStatusOrderBySequenceOrder(request.shipmentId(), TaskStatus.PENDING)
+                .findFirstByTrackingNumberAndTaskStatusOrderBySequenceOrder(request.trackingNumber(), TaskStatus.PENDING)
                 .orElseThrow(() -> new TaskNotFoundException("No pending task found for shipment: "
                         + request.trackingNumber()));
 
