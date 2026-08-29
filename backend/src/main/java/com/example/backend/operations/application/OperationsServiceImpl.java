@@ -7,10 +7,12 @@ import com.example.backend.operations.application.event.ShipmentScannedEvent;
 import com.example.backend.operations.domain.exception.TaskNotCompletedException;
 import com.example.backend.operations.domain.exception.TaskNotFoundException;
 import com.example.backend.operations.domain.exception.UnauthorizedScanException;
+import com.example.backend.operations.domain.model.CancelledShipment;
 import com.example.backend.operations.domain.model.Courier;
 import com.example.backend.operations.domain.model.Task;
 import com.example.backend.operations.domain.model.TaskCompletionStatus;
 import com.example.backend.operations.domain.model.TaskStatus;
+import com.example.backend.operations.domain.repository.CancelledShipmentRepository;
 import com.example.backend.operations.domain.repository.TaskRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -18,6 +20,8 @@ import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Clock;
+import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 
@@ -30,6 +34,8 @@ public class OperationsServiceImpl implements OperationsService {
     private final CourierService courierService;
     private final OperationsMapper operationsMapper;
     private final ApplicationEventPublisher eventPublisher;
+    private final CancelledShipmentRepository cancelledShipmentRepository;
+    private final Clock clock;
 
     @Override
     @Transactional
@@ -90,6 +96,13 @@ public class OperationsServiceImpl implements OperationsService {
                 .stream()
                 .map(operationsMapper::toTaskResponse)
                 .toList();
+    }
+
+    @Override
+    @Transactional
+    public void cancelShipmentOperations(UUID shipmentId) {
+        cancelledShipmentRepository.save(new CancelledShipment(shipmentId, Instant.now(clock)));
+        log.info("Shipment {} recorded as cancelled", shipmentId);
     }
 
     private TaskCompletionStatus resolveCompletionStatus(Task task) {

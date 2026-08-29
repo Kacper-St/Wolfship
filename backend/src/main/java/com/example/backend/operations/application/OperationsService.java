@@ -10,4 +10,5 @@ public interface OperationsService {
     void scanShipment(ScanRequest request, UUID courierId);
     List<TaskResponse> getMyCourierTasks(UUID courierId);
     List<TaskResponse> getUnassignedTasks();
+    void cancelShipmentOperations(UUID shipmentId);
 }
