@@ -102,7 +102,13 @@ public class OperationsServiceImpl implements OperationsService {
     @Transactional
     public void cancelShipmentOperations(UUID shipmentId) {
         cancelledShipmentRepository.save(new CancelledShipment(shipmentId, Instant.now(clock)));
-        log.info("Shipment {} recorded as cancelled", shipmentId);
+
+        List<Task> pendingTasks = taskRepository.findAllByShipmentIdAndTaskStatus(shipmentId, TaskStatus.PENDING);
+        for (Task task : pendingTasks) {
+            task.setTaskStatus(TaskStatus.CANCELLED);
+        }
+
+        log.info("Shipment {} recorded as cancelled, {} pending tasks cancelled", shipmentId, pendingTasks.size());
     }
 
     private TaskCompletionStatus resolveCompletionStatus(Task task) {
