@@ -15,7 +15,6 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.dao.DataAccessException;
 import org.springframework.retry.annotation.Backoff;
-import org.springframework.retry.annotation.Recover;
 import org.springframework.retry.annotation.Retryable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
@@ -89,12 +88,5 @@ public class RoutingServiceImpl implements RoutingService {
         ShipmentRoute route = shipmentRouteRepository.findByShipmentId(shipmentId)
                 .orElseThrow(() -> new RouteNotFoundException("Route not found for shipment: " + shipmentId));
         return routingMapper.toRouteResponse(route);
-    }
-
-    @Recover
-    public ShipmentRoute recoverCalculateAndSaveRoute(Exception e, UUID shipmentId, String trackingNumber, String receiverEmail,
-                                                      double senderLat, double senderLon, double receiverLat, double receiverLon) {
-        log.error("Route calculation failed permanently for shipment: {}. Manual intervention required.", trackingNumber, e);
-        return null;
     }
 }
