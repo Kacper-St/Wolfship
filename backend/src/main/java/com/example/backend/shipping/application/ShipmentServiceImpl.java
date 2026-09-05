@@ -87,6 +87,15 @@ public class ShipmentServiceImpl implements ShipmentService {
     }
 
     @Override
+    @Transactional(readOnly = true)
+    public Page<ShipmentResponse> getRoutingFailures(Pageable pageable) {
+        log.info("Getting shipments with failed routing, page: {}", pageable.getPageNumber());
+
+        return shipmentRepository.findAllByStatus(ShipmentStatus.ROUTING_FAILED, pageable)
+                .map(shipmentMapper::toResponse);
+    }
+
+    @Override
     @Transactional
     public void cancelShipment(String trackingNumber, Requester requester) {
         log.info("Cancelling shipment: {} by: {}", trackingNumber, requester.id());

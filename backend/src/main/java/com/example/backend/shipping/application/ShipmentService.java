@@ -16,4 +16,5 @@ public interface ShipmentService {
     void cancelShipment(String trackingNumber, Requester requester);
     InputStream getLabelStream(String trackingNumber, Requester requester);
     Page<ShipmentResponse> getMyShipments(UUID senderId, Pageable pageable);
+    Page<ShipmentResponse> getRoutingFailures(Pageable pageable);
 }

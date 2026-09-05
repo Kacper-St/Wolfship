@@ -12,10 +12,12 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
+import org.springframework.data.web.PageableDefault;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import java.io.InputStream;
@@ -61,6 +63,14 @@ public class ShipmentController {
         Pageable pageable = PageRequest.of(page, size, sort);
 
         return ResponseEntity.ok(shipmentService.getMyShipments(requester.id(), pageable));
+    }
+
+    @GetMapping("/routing-failures")
+    @PreAuthorize("hasRole('ADMIN')")
+    public ResponseEntity<Page<ShipmentResponse>> getRoutingFailures(
+            @PageableDefault(size = 20, sort = "createdAt", direction = Sort.Direction.DESC) Pageable pageable) {
+
+        return ResponseEntity.ok(shipmentService.getRoutingFailures(pageable));
     }
 
     @DeleteMapping("/{trackingNumber}")
