@@ -8,6 +8,11 @@ spring:
     password: ${SPRING_DATASOURCE_PASSWORD:admin}
     driver-class-name: org.postgresql.Driver
 
+  data:
+    web:
+      pageable:
+        max-page-size: 100
+
   jpa:
     open-in-view: false
     hibernate:

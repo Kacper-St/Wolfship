@@ -1,5 +1,6 @@
 package com.example.backend.shipping.application;
 
+import com.example.backend.common.api.SortValidator;
 import com.example.backend.common.security.Requester;
 import com.example.backend.shipping.api.dto.ShipmentRequest;
 import com.example.backend.shipping.api.dto.ShipmentResponse;
@@ -26,6 +27,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.io.InputStream;
 import java.time.Clock;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 
@@ -33,6 +35,8 @@ import java.util.concurrent.CompletableFuture;
 @Service
 @RequiredArgsConstructor
 public class ShipmentServiceImpl implements ShipmentService {
+
+    private static final Set<String> SORTABLE_PROPERTIES = Set.of("createdAt", "updatedAt", "status", "trackingNumber");
 
     private final ShipmentRepository shipmentRepository;
     private final GeocodingService geocodingService;
@@ -42,6 +46,7 @@ public class ShipmentServiceImpl implements ShipmentService {
     private final ApplicationEventPublisher eventPublisher;
     private final ShipmentPersistenceService shipmentPersistenceService;
     private final Clock clock;
+    private final SortValidator sortValidator;
 
     @Override
     @Transactional
@@ -80,6 +85,7 @@ public class ShipmentServiceImpl implements ShipmentService {
     @Transactional(readOnly = true)
     public Page<ShipmentResponse> getMyShipments(UUID senderId, Pageable pageable) {
         log.info("Getting shipments for sender: {}, page: {}", senderId, pageable.getPageNumber());
+        sortValidator.validate(pageable, SORTABLE_PROPERTIES);
 
         Page<Shipment> shipments = shipmentRepository.findAllBySenderId(senderId, pageable);
 
@@ -90,6 +96,7 @@ public class ShipmentServiceImpl implements ShipmentService {
     @Transactional(readOnly = true)
     public Page<ShipmentResponse> getRoutingFailures(Pageable pageable) {
         log.info("Getting shipments with failed routing, page: {}", pageable.getPageNumber());
+        sortValidator.validate(pageable, SORTABLE_PROPERTIES);
 
         return shipmentRepository.findAllByStatus(ShipmentStatus.ROUTING_FAILED, pageable)
                 .map(shipmentMapper::toResponse);
