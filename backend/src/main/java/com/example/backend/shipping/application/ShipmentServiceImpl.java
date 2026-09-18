@@ -6,7 +6,6 @@ import com.example.backend.shipping.api.dto.ShipmentRequest;
 import com.example.backend.shipping.api.dto.ShipmentResponse;
 import com.example.backend.shipping.api.mapper.ShipmentMapper;
 import com.example.backend.shipping.application.event.ShipmentCancelledEvent;
-import com.example.backend.shipping.application.event.ShipmentCreatedEvent;
 import com.example.backend.shipping.domain.exception.LabelGenerationException;
 import com.example.backend.shipping.domain.exception.ShipmentAccessDeniedException;
 import com.example.backend.shipping.domain.exception.ShipmentCannotBeCancelledException;
@@ -30,6 +29,7 @@ import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.Executor;
 
 @Slf4j
 @Service
@@ -47,9 +47,9 @@ public class ShipmentServiceImpl implements ShipmentService {
     private final ShipmentPersistenceService shipmentPersistenceService;
     private final Clock clock;
     private final SortValidator sortValidator;
+    private final Executor taskExecutor;
 
     @Override
-    @Transactional
     public ShipmentResponse createShipment(ShipmentRequest request, UUID senderId) {
         log.info("Creating shipment for sender: {}", senderId);
 
@@ -59,9 +59,7 @@ public class ShipmentServiceImpl implements ShipmentService {
         String labelUrl = labelService.generateAndUploadLabel(shipment);
         shipment.setLabelUrl(labelUrl);
 
-        Shipment saved = shipmentPersistenceService.save(shipment);
-
-        publishShipmentCreatedEvent(saved);
+        Shipment saved = saveOrDeleteLabel(shipment, labelUrl);
 
         log.info("Shipment created successfully: {}", saved.getTrackingNumber());
         return shipmentMapper.toResponse(saved);
@@ -164,6 +162,16 @@ public class ShipmentServiceImpl implements ShipmentService {
         return shipment.getSenderId().equals(requester.id());
     }
 
+    private Shipment saveOrDeleteLabel(Shipment shipment, String labelUrl) {
+        try {
+            return shipmentPersistenceService.saveAndPublishCreated(shipment);
+        } catch (RuntimeException e) {
+            log.error("Saving shipment {} failed, deleting its label", shipment.getTrackingNumber());
+            labelService.deleteLabel(labelUrl);
+            throw e;
+        }
+    }
+
     private Shipment buildShipment(ShipmentRequest request, UUID senderId) {
         Shipment shipment = shipmentMapper.toEntity(request);
         shipment.setSenderId(senderId);
@@ -182,7 +190,7 @@ public class ShipmentServiceImpl implements ShipmentService {
                         sender.getCity(),
                         sender.getZipCode(),
                         sender.getCountry()
-                ));
+                ), taskExecutor);
 
         CompletableFuture<Point> receiverFuture = CompletableFuture.supplyAsync(
                 () -> geocodingService.geocode(
@@ -191,26 +199,9 @@ public class ShipmentServiceImpl implements ShipmentService {
                         receiver.getCity(),
                         receiver.getZipCode(),
                         receiver.getCountry()
-                ));
+                ), taskExecutor);
 
         sender.setCoordinates(senderFuture.join());
         receiver.setCoordinates(receiverFuture.join());
-    }
-
-    private void publishShipmentCreatedEvent(Shipment shipment) {
-        Point senderPoint = shipment.getSenderAddress().getCoordinates();
-        Point receiverPoint = shipment.getReceiverAddress().getCoordinates();
-
-        eventPublisher.publishEvent(new ShipmentCreatedEvent(
-                shipment.getId(),
-                shipment.getTrackingNumber(),
-                shipment.getSenderId(),
-                shipment.getReceiverAddress().getEmail(),
-                receiverPoint.getY(),
-                receiverPoint.getX(),
-                senderPoint.getY(),
-                senderPoint.getX(),
-                shipment.getLabelUrl()
-        ));
     }
 }
