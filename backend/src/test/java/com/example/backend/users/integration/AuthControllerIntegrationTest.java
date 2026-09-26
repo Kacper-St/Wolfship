@@ -1,6 +1,6 @@
 package com.example.backend.users.integration;
 
-import com.example.backend.integration.BaseIntegrationTest;
+import com.example.backend.support.IntegrationTest;
 import com.example.backend.users.api.dto.AuthResponse;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -19,7 +19,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @DisplayName("AuthController — integration (HTTP + JWT)")
-class AuthControllerIntegrationTest extends BaseIntegrationTest {
+class AuthControllerIntegrationTest extends IntegrationTest {
 
     @Value("${local.server.port}")
     private int port;

@@ -1,6 +1,6 @@
 package com.example.backend.routing.integration;
 
-import com.example.backend.integration.BaseIntegrationTest;
+import com.example.backend.support.IntegrationTest;
 import com.example.backend.routing.application.graph.HubGraphBuilder;
 import org.jgrapht.graph.DefaultWeightedEdge;
 import org.jgrapht.graph.SimpleDirectedWeightedGraph;
@@ -13,7 +13,7 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 
 @DisplayName("HubGraphBuilder — integration with real DB")
-class HubGraphBuilderIntegrationTest extends BaseIntegrationTest {
+class HubGraphBuilderIntegrationTest extends IntegrationTest {
 
     @Autowired
     private HubGraphBuilder hubGraphBuilder;

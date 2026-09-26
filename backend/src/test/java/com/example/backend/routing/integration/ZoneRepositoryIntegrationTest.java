@@ -1,6 +1,6 @@
 package com.example.backend.routing.integration;
 
-import com.example.backend.integration.BaseIntegrationTest;
+import com.example.backend.support.IntegrationTest;
 import com.example.backend.routing.domain.model.Zone;
 import com.example.backend.routing.domain.repository.ZoneRepository;
 import org.junit.jupiter.api.DisplayName;
@@ -12,7 +12,7 @@ import java.util.Optional;
 import static org.assertj.core.api.Assertions.assertThat;
 
 @DisplayName("ZoneRepository — PostGIS integration")
-class ZoneRepositoryIntegrationTest extends BaseIntegrationTest {
+class ZoneRepositoryIntegrationTest extends IntegrationTest {
 
     @Autowired
     private ZoneRepository zoneRepository;
