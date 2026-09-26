@@ -213,7 +213,7 @@ class ShipmentFullFlowIntegrationTest extends BaseIntegrationTest {
                 .uri("/api/v1/operations/scan")
                 .header("Authorization", "Bearer " + courierToken)
                 .contentType(MediaType.APPLICATION_JSON)
-                .body(Map.of("shipmentId", shipmentId, "trackingNumber", trackingNumber))
+                .body(Map.of("trackingNumber", trackingNumber))
                 .retrieve()
                 .toBodilessEntity();
 

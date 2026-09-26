@@ -4,6 +4,7 @@ import com.example.backend.operations.api.dto.AssignCourierRequest;
 import com.example.backend.operations.api.mapper.OperationsMapper;
 import com.example.backend.operations.application.CourierServiceImpl;
 import com.example.backend.operations.domain.model.*;
+import com.example.backend.operations.domain.repository.CancelledShipmentRepository;
 import com.example.backend.operations.domain.repository.CourierRepository;
 import com.example.backend.operations.domain.repository.TaskRepository;
 import com.example.backend.routing.application.event.RouteCalculatedEvent;
@@ -32,6 +33,7 @@ class CourierServiceImplTest {
     @Mock private CourierRepository courierRepository;
     @Mock private TaskRepository taskRepository;
     @Mock private OperationsMapper operationsMapper;
+    @Mock private CancelledShipmentRepository cancelledShipmentRepository;
 
     private CourierServiceImpl courierService;
 
@@ -46,7 +48,7 @@ class CourierServiceImplTest {
     @BeforeEach
     void setUp() {
         courierService = new CourierServiceImpl(
-                courierRepository, taskRepository, operationsMapper);
+                courierRepository, taskRepository, operationsMapper, cancelledShipmentRepository);
     }
 
     private Courier anyCourier() {
