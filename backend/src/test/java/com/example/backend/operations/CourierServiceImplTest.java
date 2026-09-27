@@ -140,6 +140,21 @@ class CourierServiceImplTest {
                     TaskType.HUB_PICKUP,
                     TaskType.DELIVERY);
         }
+
+        @Test
+        @DisplayName("should not create tasks for shipment cancelled before routing finished")
+        void shouldSkipCancelledShipment() {
+            RouteCalculatedEvent event = new RouteCalculatedEvent(
+                    shipmentId, "WLF-789",
+                    sourceZoneId, targetZoneId,
+                    hubWAW, hubLOD,
+                    List.of(hubWAW, hubLOD), "receiver@test.com");
+            when(cancelledShipmentRepository.existsById(shipmentId)).thenReturn(true);
+
+            courierService.createTasksForRoute(event);
+
+            verifyNoInteractions(courierRepository, taskRepository);
+        }
     }
 
     @Nested
