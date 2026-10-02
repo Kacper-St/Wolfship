@@ -3,6 +3,7 @@ package com.example.backend.support;
 import com.example.backend.shipping.api.dto.ShipmentResponse;
 import com.example.backend.users.api.dto.AuthResponse;
 import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatusCode;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.client.RestClient;
@@ -19,7 +20,11 @@ public class ApiClient {
     private final RestClient restClient;
 
     ApiClient(int port) {
-        this.restClient = RestClient.create("http://localhost:" + port);
+        this.restClient = RestClient.builder()
+                .baseUrl("http://localhost:" + port)
+                .defaultStatusHandler(HttpStatusCode::isError, (request, response) -> {
+                })
+                .build();
     }
 
     public String register(String email) {
@@ -64,6 +69,35 @@ public class ApiClient {
                 .body(Map.of("trackingNumber", trackingNumber))
                 .retrieve()
                 .toBodilessEntity();
+    }
+
+    public ResponseEntity<String> myShipments(String token, String query) {
+        return restClient.get()
+                .uri("/api/v1/shipments" + query)
+                .headers(headers -> authorize(headers, token))
+                .retrieve()
+                .toEntity(String.class);
+    }
+
+    public ResponseEntity<String> routingFailures(String token) {
+        return restClient.get()
+                .uri("/api/v1/shipments/routing-failures")
+                .headers(headers -> authorize(headers, token))
+                .retrieve()
+                .toEntity(String.class);
+    }
+
+    public ResponseEntity<String> trackingHistory(String trackingNumber) {
+        return restClient.get()
+                .uri("/api/v1/tracking/{trackingNumber}/history", trackingNumber)
+                .retrieve()
+                .toEntity(String.class);
+    }
+
+    private void authorize(HttpHeaders headers, String token) {
+        if (token != null) {
+            headers.set(HttpHeaders.AUTHORIZATION, BEARER_PREFIX + token);
+        }
     }
 
     private Map<String, Object> address(String city, String email) {
