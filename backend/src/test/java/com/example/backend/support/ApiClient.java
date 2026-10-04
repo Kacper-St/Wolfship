@@ -71,6 +71,30 @@ public class ApiClient {
                 .toBodilessEntity();
     }
 
+    public ResponseEntity<ShipmentResponse> getShipment(String token, String trackingNumber) {
+        return restClient.get()
+                .uri("/api/v1/shipments/{trackingNumber}", trackingNumber)
+                .headers(headers -> authorize(headers, token))
+                .retrieve()
+                .toEntity(ShipmentResponse.class);
+    }
+
+    public ResponseEntity<Void> getLabel(String token, String trackingNumber) {
+        return restClient.get()
+                .uri("/api/v1/shipments/{trackingNumber}/label", trackingNumber)
+                .headers(headers -> authorize(headers, token))
+                .retrieve()
+                .toBodilessEntity();
+    }
+
+    public ResponseEntity<Void> cancel(String token, String trackingNumber) {
+        return restClient.delete()
+                .uri("/api/v1/shipments/{trackingNumber}", trackingNumber)
+                .headers(headers -> authorize(headers, token))
+                .retrieve()
+                .toBodilessEntity();
+    }
+
     public ResponseEntity<String> myShipments(String token, String query) {
         return restClient.get()
                 .uri("/api/v1/shipments" + query)

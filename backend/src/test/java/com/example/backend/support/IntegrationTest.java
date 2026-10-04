@@ -17,7 +17,7 @@ import static org.mockito.Mockito.when;
 
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 @ActiveProfiles("test")
-@Import({TestcontainersConfiguration.class, CourierSeeder.class})
+@Import({TestcontainersConfiguration.class, UserSeeder.class})
 public abstract class IntegrationTest {
 
     private static final String LABEL_PATH = "labels/test-label.pdf";

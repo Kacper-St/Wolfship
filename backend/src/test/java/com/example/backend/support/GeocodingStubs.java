@@ -14,12 +14,14 @@ public final class GeocodingStubs {
 
     public static final String WARSAW = "Warszawa";
     public static final String KRAKOW = "Kraków";
+    public static final String BERLIN = "Berlin";
 
     private static final int WGS84_SRID = 4326;
     private static final GeometryFactory GEOMETRY_FACTORY = new GeometryFactory(new PrecisionModel(), WGS84_SRID);
 
     public static final Point WARSAW_POINT = GEOMETRY_FACTORY.createPoint(new Coordinate(21.0122, 52.2297));
     public static final Point KRAKOW_POINT = GEOMETRY_FACTORY.createPoint(new Coordinate(19.9366, 50.0614));
+    public static final Point BERLIN_POINT = GEOMETRY_FACTORY.createPoint(new Coordinate(13.4050, 52.5200));
 
     private GeocodingStubs() {
     }
@@ -27,5 +29,6 @@ public final class GeocodingStubs {
     static void stubCities(GeocodingService geocodingService) {
         when(geocodingService.geocode(any(), any(), eq(WARSAW), any(), any())).thenReturn(WARSAW_POINT);
         when(geocodingService.geocode(any(), any(), eq(KRAKOW), any(), any())).thenReturn(KRAKOW_POINT);
+        when(geocodingService.geocode(any(), any(), eq(BERLIN), any(), any())).thenReturn(BERLIN_POINT);
     }
 }
