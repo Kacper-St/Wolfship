@@ -25,6 +25,16 @@ jobs:
         working-directory: backend
         run: ./mvnw clean verify -B
 
+      - name: Upload test reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-reports
+          path: |
+            backend/target/surefire-reports
+            backend/target/failsafe-reports
+            backend/target/site/jacoco
+
       - name: Build Docker image
         working-directory: backend
         run: docker build -t wolfship-backend:${{ github.sha }} .
