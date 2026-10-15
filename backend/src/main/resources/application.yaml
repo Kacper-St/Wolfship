@@ -55,6 +55,12 @@ spring:
           starttls:
             enable: true
 
+springdoc:
+  swagger-ui:
+    oauth:
+      client-id: wolfship-swagger
+      use-pkce-with-authorization-code-grant: true
+
 app:
   public-base-url: ${APP_PUBLIC_BASE_URL:http://localhost:8080}
   minio:
