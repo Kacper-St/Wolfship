@@ -18,6 +18,7 @@ public class KeycloakTestRealm {
 
     private static final String REALM = "wolfship";
     private static final String E2E_CLIENT_ID = "wolfship-e2e";
+    private static final String E2E_NO_AUDIENCE_CLIENT_ID = "wolfship-e2e-no-audience";
     private static final String API_AUDIENCE = "wolfship-api";
     private static final String ADMIN_TOKEN_PATH = "/realms/master/protocol/openid-connect/token";
     private static final String TOKEN_PATH = "/realms/" + REALM + "/protocol/openid-connect/token";
@@ -30,7 +31,8 @@ public class KeycloakTestRealm {
 
     KeycloakTestRealm(String serverUrl) {
         this.restClient = RestClient.builder().baseUrl(serverUrl).build();
-        registerE2eClient();
+        registerE2eClient(E2E_CLIENT_ID, List.of(apiAudienceMapper()));
+        registerE2eClient(E2E_NO_AUDIENCE_CLIENT_ID, List.of());
     }
 
     public UUID createUser(String email, String role) {
@@ -56,12 +58,11 @@ public class KeycloakTestRealm {
     }
 
     public String token(String email, String password) {
-        MultiValueMap<String, String> form = new LinkedMultiValueMap<>();
-        form.add("grant_type", "password");
-        form.add("client_id", E2E_CLIENT_ID);
-        form.add("username", email);
-        form.add("password", password);
-        return requestToken(TOKEN_PATH, form);
+        return userToken(E2E_CLIENT_ID, email, password);
+    }
+
+    public String tokenWithoutApiAudience(String email, String password) {
+        return userToken(E2E_NO_AUDIENCE_CLIENT_ID, email, password);
     }
 
     public String emailOf(UUID userId) {
@@ -73,25 +74,38 @@ public class KeycloakTestRealm {
         return (String) user.get("email");
     }
 
-    private void registerE2eClient() {
+    private String userToken(String clientId, String email, String password) {
+        MultiValueMap<String, String> form = new LinkedMultiValueMap<>();
+        form.add("grant_type", "password");
+        form.add("client_id", clientId);
+        form.add("username", email);
+        form.add("password", password);
+        return requestToken(TOKEN_PATH, form);
+    }
+
+    private void registerE2eClient(String clientId, List<Map<String, Object>> protocolMappers) {
         restClient.post()
                 .uri(ADMIN_REALM_PATH + "/clients")
                 .header(HttpHeaders.AUTHORIZATION, BEARER_PREFIX + adminToken())
                 .contentType(MediaType.APPLICATION_JSON)
                 .body(Map.of(
-                        "clientId", E2E_CLIENT_ID,
+                        "clientId", clientId,
                         "publicClient", true,
                         "standardFlowEnabled", false,
                         "directAccessGrantsEnabled", true,
-                        "protocolMappers", List.of(Map.of(
-                                "name", "wolfship-api-audience",
-                                "protocol", "openid-connect",
-                                "protocolMapper", "oidc-audience-mapper",
-                                "config", Map.of(
-                                        "included.custom.audience", API_AUDIENCE,
-                                        "access.token.claim", "true")))))
+                        "protocolMappers", protocolMappers))
                 .retrieve()
                 .toBodilessEntity();
+    }
+
+    private Map<String, Object> apiAudienceMapper() {
+        return Map.of(
+                "name", "wolfship-api-audience",
+                "protocol", "openid-connect",
+                "protocolMapper", "oidc-audience-mapper",
+                "config", Map.of(
+                        "included.custom.audience", API_AUDIENCE,
+                        "access.token.claim", "true"));
     }
 
     private void assignRealmRole(String adminToken, UUID userId, String role) {
