@@ -35,6 +35,14 @@ spring:
     ansi:
       enabled: always
 
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: ${KEYCLOAK_ISSUER_URI:http://localhost:8180/realms/wolfship}
+          jwk-set-uri: ${KEYCLOAK_JWK_SET_URI:http://localhost:8180/realms/wolfship/protocol/openid-connect/certs}
+          audiences: wolfship-api
+
   mail:
     host: ${MAIL_HOST}
     port: ${MAIL_PORT}
@@ -57,8 +65,3 @@ app:
   nominatim:
     url: https://nominatim.openstreetmap.org
     user-agent: Wolfship/1.0 (wolfshipcontact@gmail.com)
-
-jwt:
-  secret: ${JWT_SECRET}
-  expiration-ms: ${JWT_EXPIRATION_MS}
-  refresh-expiration-ms: ${JWT_REFRESH_EXPIRATION_MS}

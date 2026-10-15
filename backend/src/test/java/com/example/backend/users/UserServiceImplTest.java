@@ -1,13 +1,11 @@
 package com.example.backend.users;
 
 import com.example.backend.common.util.PasswordGenerator;
-import com.example.backend.security.jwt.JwtService;
-import com.example.backend.users.api.dto.*;
+import com.example.backend.users.api.dto.UserRequest;
+import com.example.backend.users.api.dto.UserResponse;
 import com.example.backend.users.api.mapper.UserMapper;
 import com.example.backend.users.application.UserServiceImpl;
 import com.example.backend.users.application.event.UserCreatedEvent;
-import com.example.backend.users.domain.exception.InvalidCredentialsException;
-import com.example.backend.users.domain.exception.SamePasswordException;
 import com.example.backend.users.domain.exception.UserAlreadyExistsException;
 import com.example.backend.users.domain.exception.UserNotFoundException;
 import com.example.backend.users.domain.model.Role;
@@ -25,8 +23,6 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.mapstruct.factory.Mappers;
 import org.springframework.context.ApplicationEventPublisher;
-import org.springframework.security.core.userdetails.UserDetails;
-import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
@@ -47,8 +43,6 @@ class UserServiceImplTest {
     @Mock private UserRepository userRepository;
     @Mock private RoleRepository roleRepository;
     @Mock private PasswordGenerator passwordGenerator;
-    @Mock private JwtService jwtService;
-    @Mock private UserDetailsService userDetailsService;
     @Mock private ApplicationEventPublisher eventPublisher;
 
     private final PasswordEncoder passwordEncoder = new BCryptPasswordEncoder(4);
@@ -67,8 +61,7 @@ class UserServiceImplTest {
     void setUp() {
         userService = new UserServiceImpl(
                 userRepository, roleRepository, passwordEncoder,
-                userMapper, passwordGenerator, jwtService,
-                userDetailsService, eventPublisher
+                userMapper, passwordGenerator, eventPublisher
         );
 
         userRole = new Role(RoleName.ROLE_USER);
@@ -85,21 +78,6 @@ class UserServiceImplTest {
         testUser.setRoles(new HashSet<>(Set.of(userRole)));
     }
 
-    private LoginRequest loginRequest(String email, String password) {
-        LoginRequest req = new LoginRequest();
-        req.setEmail(email);
-        req.setPassword(password);
-        return req;
-    }
-
-    private PasswordChangeRequest passwordChangeRequest(String email, String current, String newPass) {
-        PasswordChangeRequest req = new PasswordChangeRequest();
-        req.setEmail(email);
-        req.setCurrentPassword(current);
-        req.setNewPassword(newPass);
-        return req;
-    }
-
     private UserRequest userRequest(String email, Set<RoleName> roles) {
         UserRequest req = new UserRequest();
         req.setEmail(email);
@@ -107,91 +85,6 @@ class UserServiceImplTest {
         req.setLastName("Kowalski");
         req.setRoles(roles);
         return req;
-    }
-
-    private RegisterRequest registerRequest(String email, String password) {
-        RegisterRequest req = new RegisterRequest();
-        req.setEmail(email);
-        req.setPassword(password);
-        req.setFirstName("Jan");
-        req.setLastName("Kowalski");
-        return req;
-    }
-
-    @Nested
-    @DisplayName("loginUser")
-    class LoginUserTests {
-
-        @Test
-        @DisplayName("should authenticate and return tokens with correct user data")
-        void shouldAuthenticateWithValidCredentials() {
-            // given
-            LoginRequest request = loginRequest(email, rawPassword);
-            UserDetails userDetails = mock(UserDetails.class);
-
-            when(userRepository.findByEmail(email)).thenReturn(Optional.of(testUser));
-            when(userDetailsService.loadUserByUsername(email)).thenReturn(userDetails);
-            when(jwtService.generateAccessToken(userDetails)).thenReturn("access-token");
-            when(jwtService.generateRefreshToken(userDetails)).thenReturn("refresh-token");
-
-            // when
-            AuthResponse result = userService.loginUser(request);
-
-            // then
-            assertThat(result.getAccessToken()).isEqualTo("access-token");
-            assertThat(result.getRefreshToken()).isEqualTo("refresh-token");
-            assertThat(result.getEmail()).isEqualTo(email);
-            assertThat(result.getFirstName()).isEqualTo("Jan");
-            assertThat(result.getRoles()).contains("ROLE_USER");
-        }
-
-        @Test
-        @DisplayName("should throw when password does not match")
-        void shouldThrowWhenPasswordIsWrong() {
-            // given
-            LoginRequest request = loginRequest(email, "wrongPassword");
-
-            when(userRepository.findByEmail(email)).thenReturn(Optional.of(testUser));
-
-            // when & then
-            assertThatThrownBy(() -> userService.loginUser(request))
-                    .isInstanceOf(InvalidCredentialsException.class);
-
-            verify(jwtService, never()).generateAccessToken(any());
-        }
-
-        @Test
-        @DisplayName("should throw when user does not exist")
-        void shouldThrowWhenUserNotFound() {
-            // given
-            LoginRequest request = loginRequest("ghost@wolfship.com", "password");
-
-            when(userRepository.findByEmail("ghost@wolfship.com")).thenReturn(Optional.empty());
-
-            // when & then
-            assertThatThrownBy(() -> userService.loginUser(request))
-                    .isInstanceOf(InvalidCredentialsException.class);
-        }
-
-        @Test
-        @DisplayName("should set forcePasswordChange flag in response")
-        void shouldReturnForcePasswordChangeFlag() {
-            // given
-            testUser.setForcePasswordChange(true);
-            LoginRequest request = loginRequest(email, rawPassword);
-            UserDetails userDetails = mock(UserDetails.class);
-
-            when(userRepository.findByEmail(email)).thenReturn(Optional.of(testUser));
-            when(userDetailsService.loadUserByUsername(email)).thenReturn(userDetails);
-            when(jwtService.generateAccessToken(userDetails)).thenReturn("access");
-            when(jwtService.generateRefreshToken(userDetails)).thenReturn("refresh");
-
-            // when
-            AuthResponse result = userService.loginUser(request);
-
-            // then
-            assertThat(result.isForcePasswordChange()).isTrue();
-        }
     }
 
     @Nested
@@ -260,58 +153,6 @@ class UserServiceImplTest {
 
             verify(userRepository, never()).saveAndFlush(any());
             verify(eventPublisher, never()).publishEvent(any());
-        }
-    }
-
-    @Nested
-    @DisplayName("changePassword")
-    class ChangePasswordTests {
-
-        @Test
-        @DisplayName("should encode new password and reset forcePasswordChange")
-        void shouldChangePasswordSuccessfully() {
-            // given
-            testUser.setForcePasswordChange(true);
-            PasswordChangeRequest request = passwordChangeRequest(email, rawPassword, "newSecurePass");
-
-            when(userRepository.findByEmail(email)).thenReturn(Optional.of(testUser));
-
-            // when
-            userService.changePassword(request);
-
-            // then
-            assertThat(passwordEncoder.matches("newSecurePass", testUser.getPassword())).isTrue();
-            assertThat(passwordEncoder.matches(rawPassword, testUser.getPassword())).isFalse();
-            assertThat(testUser.isForcePasswordChange()).isFalse();
-            verify(userRepository).save(testUser);
-        }
-
-        @Test
-        @DisplayName("should reject when current password is wrong")
-        void shouldThrowWhenCurrentPasswordWrong() {
-            // given
-            PasswordChangeRequest request = passwordChangeRequest(email, "wrongCurrent", "newPass");
-
-            when(userRepository.findByEmail(email)).thenReturn(Optional.of(testUser));
-
-            // when & then
-            assertThatThrownBy(() -> userService.changePassword(request))
-                    .isInstanceOf(InvalidCredentialsException.class);
-
-            verify(userRepository, never()).save(any());
-        }
-
-        @Test
-        @DisplayName("should reject when new password equals current")
-        void shouldThrowWhenSamePassword() {
-            // given
-            PasswordChangeRequest request = passwordChangeRequest(email, rawPassword, rawPassword);
-
-            when(userRepository.findByEmail(email)).thenReturn(Optional.of(testUser));
-
-            // when & then
-            assertThatThrownBy(() -> userService.changePassword(request))
-                    .isInstanceOf(SamePasswordException.class);
         }
     }
 
@@ -447,71 +288,6 @@ class UserServiceImplTest {
 
             assertThat(result.getEmail()).isEqualTo(email);
             verify(userRepository).save(testUser);
-        }
-    }
-
-    @Nested
-    @DisplayName("registerUser")
-    class RegisterUserTests {
-
-        @Test
-        @DisplayName("should register with encoded password and return tokens")
-        void shouldRegisterAndReturnTokens() {
-            // given
-            RegisterRequest request = registerRequest("new@wolfship.com", "securePass123");
-            UserDetails userDetails = mock(UserDetails.class);
-
-            when(userRepository.existsByEmail("new@wolfship.com")).thenReturn(false);
-            when(roleRepository.findByName(RoleName.ROLE_USER))
-                    .thenReturn(Optional.of(userRole));
-            when(userRepository.save(any(User.class)))
-                    .thenAnswer(invocation -> {
-                        User u = invocation.getArgument(0);
-                        u.setId(UUID.randomUUID());
-                        return u;
-                    });
-            when(userDetailsService.loadUserByUsername("new@wolfship.com"))
-                    .thenReturn(userDetails);
-            when(jwtService.generateAccessToken(userDetails)).thenReturn("access");
-            when(jwtService.generateRefreshToken(userDetails)).thenReturn("refresh");
-
-            // when
-            AuthResponse result = userService.registerUser(request);
-
-            // then
-            assertThat(result.getAccessToken()).isEqualTo("access");
-            assertThat(result.getRefreshToken()).isEqualTo("refresh");
-            assertThat(result.isForcePasswordChange()).isFalse();
-
-            // then
-            ArgumentCaptor<User> userCaptor = ArgumentCaptor.forClass(User.class);
-            verify(userRepository).save(userCaptor.capture());
-
-            User savedUser = userCaptor.getValue();
-            assertThat(savedUser.getEmail()).isEqualTo("new@wolfship.com");
-            assertThat(savedUser.isActive()).isTrue();
-            assertThat(savedUser.isForcePasswordChange()).isFalse();
-            assertThat(passwordEncoder.matches("securePass123", savedUser.getPassword())).isTrue();
-            assertThat(savedUser.getRoles()).contains(userRole);
-
-            // then
-            assertThat(result.getEmail()).isEqualTo("new@wolfship.com");
-            assertThat(result.getFirstName()).isEqualTo("Jan");
-        }
-
-        @Test
-        @DisplayName("should reject duplicate email without saving")
-        void shouldThrowWhenEmailAlreadyRegistered() {
-            // given
-            RegisterRequest request = registerRequest(email, "password");
-
-            when(userRepository.existsByEmail(email)).thenReturn(true);
-
-            // when & then
-            assertThatThrownBy(() -> userService.registerUser(request))
-                    .isInstanceOf(UserAlreadyExistsException.class);
-
-            verify(userRepository, never()).save(any());
         }
     }
 }

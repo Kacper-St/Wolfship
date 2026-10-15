@@ -1,7 +1,6 @@
 package com.example.backend.support;
 
 import com.example.backend.shipping.api.dto.ShipmentResponse;
-import com.example.backend.users.api.dto.AuthResponse;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatusCode;
 import org.springframework.http.MediaType;
@@ -12,14 +11,15 @@ import java.util.Map;
 
 public class ApiClient {
 
-    public static final String USER_PASSWORD = "password123";
-
     private static final String BEARER_PREFIX = "Bearer ";
     private static final String DEFAULT_SIZE = "M";
+    private static final String USER_ROLE = "USER";
 
     private final RestClient restClient;
+    private final KeycloakTestRealm keycloak;
 
-    ApiClient(int port) {
+    ApiClient(int port, KeycloakTestRealm keycloak) {
+        this.keycloak = keycloak;
         this.restClient = RestClient.builder()
                 .baseUrl("http://localhost:" + port)
                 .defaultStatusHandler(HttpStatusCode::isError, (request, response) -> {
@@ -28,24 +28,12 @@ public class ApiClient {
     }
 
     public String register(String email) {
-        AuthResponse auth = restClient.post()
-                .uri("/api/v1/auth/register")
-                .contentType(MediaType.APPLICATION_JSON)
-                .body(Map.of("email", email, "password", USER_PASSWORD,
-                        "firstName", "Jan", "lastName", "Kowalski"))
-                .retrieve()
-                .body(AuthResponse.class);
-        return auth.getAccessToken();
+        keycloak.createUser(email, USER_ROLE);
+        return keycloak.token(email, KeycloakTestRealm.PASSWORD);
     }
 
     public String login(String email, String password) {
-        AuthResponse auth = restClient.post()
-                .uri("/api/v1/auth/login")
-                .contentType(MediaType.APPLICATION_JSON)
-                .body(Map.of("email", email, "password", password))
-                .retrieve()
-                .body(AuthResponse.class);
-        return auth.getAccessToken();
+        return keycloak.token(email, password);
     }
 
     public ResponseEntity<ShipmentResponse> createShipment(String token, String senderCity, String receiverCity) {
