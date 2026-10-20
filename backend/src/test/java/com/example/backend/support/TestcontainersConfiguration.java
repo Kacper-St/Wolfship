@@ -29,6 +29,8 @@ class TestcontainersConfiguration {
         return registry -> {
             registry.add("spring.security.oauth2.resourceserver.jwt.issuer-uri", keycloak::issuerUri);
             registry.add("spring.security.oauth2.resourceserver.jwt.jwk-set-uri", keycloak::jwkSetUri);
+            registry.add("app.keycloak.server-url", keycloak::serverUrl);
+            registry.add("app.keycloak.admin-client-secret", () -> KeycloakTestContainer.ADMIN_CLIENT_SECRET);
         };
     }
 

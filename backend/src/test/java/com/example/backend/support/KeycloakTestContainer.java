@@ -11,6 +11,7 @@ class KeycloakTestContainer extends GenericContainer<KeycloakTestContainer> {
 
     static final String ADMIN_USERNAME = "admin";
     static final String ADMIN_PASSWORD = "test-admin-password";
+    static final String ADMIN_CLIENT_SECRET = "test-admin-client-secret";
 
     private static final DockerImageName IMAGE = DockerImageName.parse("quay.io/keycloak/keycloak:26.7.5");
     private static final String REALM_FILE = "../infra/keycloak/wolfship-realm.json";
@@ -27,7 +28,7 @@ class KeycloakTestContainer extends GenericContainer<KeycloakTestContainer> {
         withEnv("KC_BOOTSTRAP_ADMIN_USERNAME", ADMIN_USERNAME);
         withEnv("KC_BOOTSTRAP_ADMIN_PASSWORD", ADMIN_PASSWORD);
         withEnv("KC_HEALTH_ENABLED", "true");
-        withEnv("KEYCLOAK_ADMIN_CLIENT_SECRET", "test-admin-client-secret");
+        withEnv("KEYCLOAK_ADMIN_CLIENT_SECRET", ADMIN_CLIENT_SECRET);
         withEnv("WOLFSHIP_ADMIN_INITIAL_PASSWORD", "test-initial-password");
         withCopyFileToContainer(MountableFile.forHostPath(REALM_FILE), IMPORT_PATH);
         withExposedPorts(HTTP_PORT, MANAGEMENT_PORT);
