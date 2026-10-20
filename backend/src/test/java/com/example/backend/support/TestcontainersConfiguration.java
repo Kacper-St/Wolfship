@@ -20,6 +20,11 @@ class TestcontainersConfiguration {
     }
 
     @Bean
+    MailpitTestContainer mailpitContainer() {
+        return new MailpitTestContainer();
+    }
+
+    @Bean
     KeycloakTestContainer keycloakContainer() {
         return new KeycloakTestContainer();
     }

@@ -1,6 +1,7 @@
 package com.example.backend.support;
 
 import org.testcontainers.containers.GenericContainer;
+import org.testcontainers.containers.Network;
 import org.testcontainers.containers.wait.strategy.Wait;
 import org.testcontainers.utility.DockerImageName;
 import org.testcontainers.utility.MountableFile;
@@ -24,6 +25,7 @@ class KeycloakTestContainer extends GenericContainer<KeycloakTestContainer> {
 
     KeycloakTestContainer() {
         super(IMAGE);
+        withNetwork(Network.SHARED);
         withCommand("start-dev", "--import-realm");
         withEnv("KC_BOOTSTRAP_ADMIN_USERNAME", ADMIN_USERNAME);
         withEnv("KC_BOOTSTRAP_ADMIN_PASSWORD", ADMIN_PASSWORD);

@@ -1,13 +1,20 @@
 package com.example.backend.support;
 
 import com.example.backend.shipping.api.dto.ShipmentResponse;
+import com.example.backend.users.api.dto.UserResponse;
+import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpRequest;
 import org.springframework.http.HttpStatusCode;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.client.RestClient;
+import org.springframework.web.client.RestClient.RequestHeadersSpec.ConvertibleClientHttpResponse;
 
+import java.io.IOException;
+import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 
 public class ApiClient {
 
@@ -99,11 +106,64 @@ public class ApiClient {
                 .toEntity(String.class);
     }
 
+    public ResponseEntity<UserResponse> createUser(String token, String email, String role) {
+        return restClient.post()
+                .uri("/api/v1/users")
+                .headers(headers -> authorize(headers, token))
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(Map.of("email", email, "firstName", "Jan", "lastName", "Kowalski", "roles", List.of(role)))
+                .exchange(this::toUserResponse);
+    }
+
+    public ResponseEntity<UserResponse> getUser(String token, UUID userId) {
+        return restClient.get()
+                .uri("/api/v1/users/{id}", userId)
+                .headers(headers -> authorize(headers, token))
+                .exchange(this::toUserResponse);
+    }
+
+    public ResponseEntity<Map<?, ?>> getUsers(String token, int page, int size) {
+        return restClient.get()
+                .uri("/api/v1/users?page={page}&size={size}", page, size)
+                .headers(headers -> authorize(headers, token))
+                .retrieve()
+                .toEntity(new ParameterizedTypeReference<>() {
+                });
+    }
+
+    public ResponseEntity<UserResponse> updateUser(String token, UUID userId, String firstName, String lastName,
+                                                   String role) {
+        return restClient.put()
+                .uri("/api/v1/users/{id}", userId)
+                .headers(headers -> authorize(headers, token))
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(Map.of("firstName", firstName, "lastName", lastName, "roles", List.of(role)))
+                .exchange(this::toUserResponse);
+    }
+
+    public ResponseEntity<Void> disableUser(String token, UUID userId) {
+        return restClient.delete()
+                .uri("/api/v1/users/{id}", userId)
+                .headers(headers -> authorize(headers, token))
+                .retrieve()
+                .toBodilessEntity();
+    }
+
     public ResponseEntity<String> trackingHistory(String trackingNumber) {
         return restClient.get()
                 .uri("/api/v1/tracking/{trackingNumber}/history", trackingNumber)
                 .retrieve()
                 .toEntity(String.class);
+    }
+
+    private ResponseEntity<UserResponse> toUserResponse(HttpRequest request, ConvertibleClientHttpResponse response)
+            throws IOException {
+        ResponseEntity.BodyBuilder entity = ResponseEntity.status(response.getStatusCode())
+                .headers(response.getHeaders());
+        if (response.getStatusCode().isError()) {
+            return entity.build();
+        }
+        return entity.body(response.bodyTo(UserResponse.class));
     }
 
     private void authorize(HttpHeaders headers, String token) {
