@@ -1,7 +1,6 @@
 package com.example.backend.operations.domain.repository;
 
 import com.example.backend.operations.domain.model.Courier;
-import com.example.backend.operations.domain.model.CourierType;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -15,7 +14,8 @@ import java.util.UUID;
 public interface CourierRepository extends JpaRepository<Courier, UUID> {
     Optional<Courier> findBySourceHubIdAndTargetHubIdAndActiveTrue(UUID sourceHubId, UUID targetHubId);
     Optional<Courier> findByUserId(UUID userId);
-    boolean existsByCourierType(CourierType courierType);
+    boolean existsByZoneId(UUID zoneId);
+    boolean existsBySourceHubIdAndTargetHubId(UUID sourceHubId, UUID targetHubId);
 
     @Query("SELECT c FROM Courier c WHERE c.zoneId = :zoneId AND c.active = true " +
             "ORDER BY (SELECT COUNT(t) FROM Task t WHERE t.courier = c " +
