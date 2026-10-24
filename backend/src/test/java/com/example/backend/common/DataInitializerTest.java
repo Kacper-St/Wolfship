@@ -132,7 +132,21 @@ class DataInitializerTest {
     @DisplayName("skips zone that already has courier without calling keycloak")
     void skipsStaffedZone() {
         when(zoneRepository.findAll()).thenReturn(List.of(zone));
-        when(courierRepository.existsByZoneId(zone.getId())).thenReturn(true);
+        when(courierRepository.findAll()).thenReturn(List.of(Courier.builder().zoneId(zone.getId()).build()));
+
+        seed();
+
+        verifyNoInteractions(realm);
+        verify(courierRepository, never()).save(any());
+    }
+
+    @Test
+    @DisplayName("skips hub connection that already has courier without calling keycloak")
+    void skipsStaffedHubConnection() {
+        when(hubConnectionRepository.findAllWithHubs()).thenReturn(
+                List.of(HubConnection.builder().sourceHub(warsaw).targetHub(krakow).build()));
+        when(courierRepository.findAll()).thenReturn(List.of(
+                Courier.builder().sourceHubId(warsaw.getId()).targetHubId(krakow.getId()).build()));
 
         seed();
 

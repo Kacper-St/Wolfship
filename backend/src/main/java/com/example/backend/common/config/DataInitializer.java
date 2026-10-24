@@ -55,16 +55,28 @@ public class DataInitializer implements ApplicationRunner {
     @Override
     public void run(ApplicationArguments args) {
         log.info("Seeding couriers, the first start creates their keycloak accounts and takes longer");
-        zoneRepository.findAll().forEach(this::seedZoneCourier);
-        hubConnectionRepository.findAllWithHubs().forEach(this::seedLineHaulCourier);
+        List<Courier> existingCouriers = courierRepository.findAll();
+        zoneRepository.findAll().stream()
+                .filter(zone -> !hasZoneCourier(existingCouriers, zone))
+                .forEach(this::seedZoneCourier);
+        hubConnectionRepository.findAllWithHubs().stream()
+                .filter(connection -> !hasLineHaulCourier(existingCouriers, connection))
+                .forEach(this::seedLineHaulCourier);
         log.info("Couriers seeded");
     }
 
-    private void seedZoneCourier(Zone zone) {
-        if (courierRepository.existsByZoneId(zone.getId())) {
-            return;
-        }
+    private boolean hasZoneCourier(List<Courier> couriers, Zone zone) {
+        return couriers.stream().anyMatch(courier -> zone.getId().equals(courier.getZoneId()));
+    }
 
+    private boolean hasLineHaulCourier(List<Courier> couriers, HubConnection connection) {
+        UUID sourceHubId = connection.getSourceHub().getId();
+        UUID targetHubId = connection.getTargetHub().getId();
+        return couriers.stream().anyMatch(courier -> sourceHubId.equals(courier.getSourceHubId())
+                && targetHubId.equals(courier.getTargetHubId()));
+    }
+
+    private void seedZoneCourier(Zone zone) {
         UUID userId = ensureCourierAccount("courier." + zone.getTerytCode(), "Kurier", zone.getName());
         courierRepository.save(Courier.builder()
                 .userId(userId)
@@ -76,10 +88,6 @@ public class DataInitializer implements ApplicationRunner {
     private void seedLineHaulCourier(HubConnection connection) {
         Hub source = connection.getSourceHub();
         Hub target = connection.getTargetHub();
-        if (courierRepository.existsBySourceHubIdAndTargetHubId(source.getId(), target.getId())) {
-            return;
-        }
-
         UUID userId = ensureCourierAccount("linehaul." + source.getCode() + "." + target.getCode(),
                 "Przewoźnik", source.getCode() + "-" + target.getCode());
         courierRepository.save(Courier.builder()
