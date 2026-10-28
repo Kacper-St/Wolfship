@@ -1,9 +1,9 @@
 package com.example.backend.support;
 
-import com.example.backend.shipping.domain.model.Money;
 import com.example.backend.shipping.domain.model.Shipment;
 import com.example.backend.shipping.domain.model.ShipmentSize;
 import com.example.backend.shipping.domain.model.ShipmentStatus;
+import com.example.backend.shipping.domain.model.valueobject.Money;
 
 import java.util.UUID;
 

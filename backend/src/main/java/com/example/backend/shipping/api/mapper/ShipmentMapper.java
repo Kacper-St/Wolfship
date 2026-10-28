@@ -4,8 +4,8 @@ import com.example.backend.shipping.api.dto.AddressDto;
 import com.example.backend.shipping.api.dto.ShipmentRequest;
 import com.example.backend.shipping.api.dto.ShipmentResponse;
 import com.example.backend.shipping.domain.model.Address;
-import com.example.backend.shipping.domain.model.Money;
 import com.example.backend.shipping.domain.model.Shipment;
+import com.example.backend.shipping.domain.model.valueobject.Money;
 import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
 
@@ -23,7 +23,7 @@ public interface ShipmentMapper {
     @Mapping(target = "senderId", ignore = true)
     @Mapping(target = "courierId", ignore = true)
     @Mapping(target = "status", ignore = true)
-    @Mapping(target = "price", expression = "java(com.example.backend.shipping.domain.model.Money.ofPln(request.getSize().getBasePrice()))")
+    @Mapping(target = "price", expression = "java(Money.ofPln(request.getSize().getBasePrice()))")
     @Mapping(target = "labelUrl", ignore = true)
     @Mapping(target = "createdAt", ignore = true)
     @Mapping(target = "updatedAt", ignore = true)

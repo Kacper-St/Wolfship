@@ -1,4 +1,4 @@
-package com.example.backend.shipping.domain.model;
+package com.example.backend.shipping.domain.model.valueobject;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Embeddable;

@@ -1,6 +1,7 @@
 package com.example.backend.shipping.domain.model;
 
 import com.example.backend.shipping.domain.exception.IllegalShipmentStateTransitionException;
+import com.example.backend.shipping.domain.model.valueobject.Money;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;

@@ -1,6 +1,6 @@
 package com.example.backend.shipping;
 
-import com.example.backend.shipping.domain.model.Money;
+import com.example.backend.shipping.domain.model.valueobject.Money;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
