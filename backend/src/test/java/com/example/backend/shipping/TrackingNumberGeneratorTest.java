@@ -1,6 +1,7 @@
 package com.example.backend.shipping;
 
 import com.example.backend.shipping.application.TrackingNumberGenerator;
+import com.example.backend.shipping.domain.model.valueobject.TrackingNumber;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -20,8 +21,8 @@ class TrackingNumberGeneratorTest {
     @Test
     @DisplayName("generates number with clock date and 8 uppercase hex characters")
     void generatesNumberWithClockDate() {
-        String trackingNumber = generator.generate();
+        TrackingNumber trackingNumber = generator.generate();
 
-        assertThat(trackingNumber).matches("WLF-20260924-[0-9A-F]{8}");
+        assertThat(trackingNumber.value()).matches("WLF-20260924-[0-9A-F]{8}");
     }
 }

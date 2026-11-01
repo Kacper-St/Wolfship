@@ -41,7 +41,7 @@ class RouteCalculationFailedListenerTest {
     }
 
     private RouteCalculationFailedEvent routingFailed(Shipment shipment) {
-        return new RouteCalculationFailedEvent(shipment.getId(), shipment.getTrackingNumber());
+        return new RouteCalculationFailedEvent(shipment.getId(), shipment.getTrackingNumber().value());
     }
 
     @Test

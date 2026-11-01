@@ -13,6 +13,7 @@ import com.example.backend.shipping.domain.exception.ShipmentNotFoundException;
 import com.example.backend.shipping.domain.model.Address;
 import com.example.backend.shipping.domain.model.Shipment;
 import com.example.backend.shipping.domain.model.ShipmentStatus;
+import com.example.backend.shipping.domain.model.valueobject.TrackingNumber;
 import com.example.backend.shipping.domain.repository.ShipmentRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -70,10 +71,7 @@ public class ShipmentServiceImpl implements ShipmentService {
     public ShipmentResponse getShipmentByTrackingNumber(String trackingNumber, Requester requester) {
         log.info("Getting shipment by tracking number: {}", trackingNumber);
 
-        Shipment shipment = shipmentRepository
-                .findByTrackingNumber(trackingNumber)
-                .orElseThrow(() -> new ShipmentNotFoundException(
-                        "Shipment not found: " + trackingNumber));
+        Shipment shipment = findShipment(trackingNumber);
         assertCanView(shipment, requester);
 
         return shipmentMapper.toResponse(shipment);
@@ -105,14 +103,12 @@ public class ShipmentServiceImpl implements ShipmentService {
     public void cancelShipment(String trackingNumber, Requester requester) {
         log.info("Cancelling shipment: {} by: {}", trackingNumber, requester.id());
 
-        Shipment shipment = shipmentRepository.findByTrackingNumber(trackingNumber)
-                .orElseThrow(() -> new ShipmentNotFoundException(
-                        "Shipment not found: " + trackingNumber));
+        Shipment shipment = findShipment(trackingNumber);
         assertCanCancel(shipment, requester);
 
         if (!shipment.getStatus().canTransitionTo(ShipmentStatus.CANCELLED)) {
             throw new ShipmentCannotBeCancelledException(
-                    shipment.getTrackingNumber(),
+                    shipment.getTrackingNumber().value(),
                     shipment.getStatus().name()
             );
         }
@@ -122,7 +118,7 @@ public class ShipmentServiceImpl implements ShipmentService {
 
         eventPublisher.publishEvent(new ShipmentCancelledEvent(
                 shipment.getId(),
-                shipment.getTrackingNumber(),
+                shipment.getTrackingNumber().value(),
                 shipment.getReceiverAddress().getEmail()
         ));
 
@@ -132,9 +128,7 @@ public class ShipmentServiceImpl implements ShipmentService {
     @Override
     @Transactional(readOnly = true)
     public InputStream getLabelStream(String trackingNumber, Requester requester) {
-        Shipment shipment = shipmentRepository.findByTrackingNumber(trackingNumber)
-                .orElseThrow(() -> new ShipmentNotFoundException(
-                        "Shipment not found: " + trackingNumber));
+        Shipment shipment = findShipment(trackingNumber);
         assertCanView(shipment, requester);
         try {
             return labelService.getLabelStream(shipment.getLabelUrl());
@@ -144,17 +138,22 @@ public class ShipmentServiceImpl implements ShipmentService {
         }
     }
 
+    private Shipment findShipment(String trackingNumber) {
+        return shipmentRepository.findByTrackingNumber(new TrackingNumber(trackingNumber))
+                .orElseThrow(() -> new ShipmentNotFoundException("Shipment not found: " + trackingNumber));
+    }
+
     private void assertCanView(Shipment shipment, Requester requester) {
         boolean canView = isOwner(shipment, requester) || requester.isAdmin() || requester.isCourier();
         if (!canView) {
-            throw new ShipmentAccessDeniedException(shipment.getTrackingNumber());
+            throw new ShipmentAccessDeniedException(shipment.getTrackingNumber().value());
         }
     }
 
     private void assertCanCancel(Shipment shipment, Requester requester) {
         boolean canCancel = isOwner(shipment, requester) || requester.isAdmin();
         if (!canCancel) {
-            throw new ShipmentAccessDeniedException(shipment.getTrackingNumber());
+            throw new ShipmentAccessDeniedException(shipment.getTrackingNumber().value());
         }
     }
 

@@ -43,7 +43,7 @@ class ShipmentStatusUpdateListenerTest {
     }
 
     private ShipmentScannedEvent scanned(Shipment shipment, TaskCompletionStatus completionStatus) {
-        return new ShipmentScannedEvent(shipment.getId(), shipment.getTrackingNumber(), completionStatus,
+        return new ShipmentScannedEvent(shipment.getId(), shipment.getTrackingNumber().value(), completionStatus,
                 UUID.randomUUID(), "Strefa nadawcy", "Paczka odebrana przez kuriera", "receiver@test.com");
     }
 

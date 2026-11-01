@@ -32,6 +32,7 @@ public interface ShipmentMapper {
     @Mapping(target = "cancelledAt", ignore = true)
     Shipment toEntity(ShipmentRequest request);
 
+    @Mapping(target = "trackingNumber", source = "trackingNumber.value")
     @Mapping(target = "price", source = "price.amount")
     @Mapping(target = "currency", source = "price.currency")
     @Mapping(target = "labelDownloadUrl",

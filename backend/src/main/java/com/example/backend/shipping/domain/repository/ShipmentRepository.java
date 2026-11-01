@@ -2,6 +2,7 @@ package com.example.backend.shipping.domain.repository;
 
 import com.example.backend.shipping.domain.model.Shipment;
 import com.example.backend.shipping.domain.model.ShipmentStatus;
+import com.example.backend.shipping.domain.model.valueobject.TrackingNumber;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.EntityGraph;
@@ -16,7 +17,7 @@ import java.util.UUID;
 public interface ShipmentRepository extends JpaRepository<Shipment, UUID> {
 
     @EntityGraph(attributePaths = {"senderAddress", "receiverAddress"})
-    Optional<Shipment> findByTrackingNumber(String trackingNumber);
+    Optional<Shipment> findByTrackingNumber(TrackingNumber trackingNumber);
 
     @EntityGraph(attributePaths = {"senderAddress", "receiverAddress"})
     Page<Shipment> findAllBySenderId(UUID senderId, Pageable pageable);

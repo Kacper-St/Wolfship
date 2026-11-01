@@ -1,5 +1,6 @@
 package com.example.backend.shipping.application;
 
+import com.example.backend.shipping.domain.model.valueobject.TrackingNumber;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
@@ -14,7 +15,7 @@ public class TrackingNumberGenerator {
 
     private final Clock clock;
 
-    public String generate() {
+    public TrackingNumber generate() {
         String date = LocalDate.now(clock)
                 .format(DateTimeFormatter.ofPattern("yyyyMMdd"));
         String unique = UUID.randomUUID()
@@ -22,6 +23,6 @@ public class TrackingNumberGenerator {
                 .replace("-", "")
                 .substring(0, 8)
                 .toUpperCase();
-        return "WLF-" + date + "-" + unique;
+        return new TrackingNumber(TrackingNumber.PREFIX + date + "-" + unique);
     }
 }

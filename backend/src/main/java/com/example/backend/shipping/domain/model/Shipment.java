@@ -2,8 +2,8 @@ package com.example.backend.shipping.domain.model;
 
 import com.example.backend.shipping.domain.exception.IllegalShipmentStateTransitionException;
 import com.example.backend.shipping.domain.model.valueobject.Money;
+import com.example.backend.shipping.domain.model.valueobject.TrackingNumber;
 import jakarta.persistence.*;
-import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import lombok.*;
 import org.springframework.data.annotation.CreatedDate;
@@ -32,9 +32,9 @@ public class Shipment {
     @GeneratedValue(strategy = GenerationType.UUID)
     private UUID id;
 
-    @NotBlank
+    @NotNull
     @Column(unique = true, nullable = false)
-    private String trackingNumber;
+    private TrackingNumber trackingNumber;
 
     @NotNull
     @Column(nullable = false)
@@ -86,7 +86,7 @@ public class Shipment {
 
     public void changeStatus(ShipmentStatus target, Clock clock) {
         if (!status.canTransitionTo(target)) {
-            throw new IllegalShipmentStateTransitionException(trackingNumber, status, target);
+            throw new IllegalShipmentStateTransitionException(trackingNumber.value(), status, target);
         }
 
         status = target;

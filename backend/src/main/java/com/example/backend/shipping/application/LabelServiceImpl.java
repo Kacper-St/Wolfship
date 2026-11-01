@@ -49,7 +49,7 @@ public class LabelServiceImpl implements LabelService {
         log.info("Generating label for shipment: {}", shipment.getTrackingNumber());
 
         try {
-            byte[] qrBytes = generateQrCode(shipment.getTrackingNumber());
+            byte[] qrBytes = generateQrCode(shipment.getTrackingNumber().value());
             byte[] pdfBytes = generatePdf(shipment, qrBytes);
 
             String filePath = "labels/" + shipment.getTrackingNumber() + ".pdf";
@@ -61,7 +61,7 @@ public class LabelServiceImpl implements LabelService {
         } catch (Exception e) {
             log.error("Failed to generate label for shipment: {}",
                     shipment.getTrackingNumber(), e);
-            throw new LabelGenerationException(shipment.getTrackingNumber());
+            throw new LabelGenerationException(shipment.getTrackingNumber().value());
         }
     }
 
@@ -177,6 +177,6 @@ public class LabelServiceImpl implements LabelService {
     @Recover
     public String recoverGenerateAndUploadLabel(Exception e, Shipment shipment) {
         log.error("Label generation failed permanently after 3 attempts for: {}", shipment.getTrackingNumber(), e);
-        throw new LabelGenerationException(shipment.getTrackingNumber());
+        throw new LabelGenerationException(shipment.getTrackingNumber().value());
     }
 }

@@ -29,7 +29,7 @@ public class ShipmentPersistenceService {
 
         eventPublisher.publishEvent(new ShipmentCreatedEvent(
                 shipment.getId(),
-                shipment.getTrackingNumber(),
+                shipment.getTrackingNumber().value(),
                 shipment.getSenderId(),
                 shipment.getReceiverAddress().getEmail(),
                 receiverPoint.getY(),

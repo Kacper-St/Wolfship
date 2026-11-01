@@ -5,6 +5,7 @@ import com.example.backend.operations.domain.model.TaskCompletionStatus;
 import com.example.backend.shipping.domain.exception.ShipmentNotFoundException;
 import com.example.backend.shipping.domain.model.Shipment;
 import com.example.backend.shipping.domain.model.ShipmentStatus;
+import com.example.backend.shipping.domain.model.valueobject.TrackingNumber;
 import com.example.backend.shipping.domain.repository.ShipmentRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -32,7 +33,7 @@ public class ShipmentStatusUpdateListener {
         log.info("Updating shipment status: {} → {}", event.trackingNumber(), event.completionStatus());
 
         Shipment shipment = shipmentRepository
-                .findByTrackingNumber(event.trackingNumber())
+                .findByTrackingNumber(new TrackingNumber(event.trackingNumber()))
                 .orElseThrow(() -> new ShipmentNotFoundException("Shipment not found: " + event.trackingNumber()));
 
         ShipmentStatus newStatus = mapToShipmentStatus(event.completionStatus());

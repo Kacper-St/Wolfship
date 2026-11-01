@@ -16,6 +16,7 @@ import com.example.backend.shipping.domain.exception.ShipmentAccessDeniedExcepti
 import com.example.backend.shipping.domain.exception.ShipmentCannotBeCancelledException;
 import com.example.backend.shipping.domain.model.Shipment;
 import com.example.backend.shipping.domain.model.ShipmentStatus;
+import com.example.backend.shipping.domain.model.valueobject.TrackingNumber;
 import com.example.backend.shipping.domain.repository.ShipmentRepository;
 import com.example.backend.support.GeocodingStubs;
 import com.example.backend.support.Requesters;
@@ -81,7 +82,7 @@ class ShipmentServiceImplTest {
 
     private Shipment storedShipment(ShipmentStatus status) {
         Shipment shipment = aShipment().withSenderId(ownerId).withStatus(status).withLabelUrl(LABEL_PATH).build();
-        when(shipmentRepository.findByTrackingNumber(TRACKING_NUMBER)).thenReturn(Optional.of(shipment));
+        when(shipmentRepository.findByTrackingNumber(new TrackingNumber(TRACKING_NUMBER))).thenReturn(Optional.of(shipment));
         return shipment;
     }
 
@@ -245,7 +246,7 @@ class ShipmentServiceImplTest {
             ShipmentRequest request = new ShipmentRequest();
             DataIntegrityViolationException failure = new DataIntegrityViolationException("duplicate tracking number");
             when(shipmentMapper.toEntity(request)).thenReturn(aShipment().build());
-            when(trackingNumberGenerator.generate()).thenReturn(TRACKING_NUMBER);
+            when(trackingNumberGenerator.generate()).thenReturn(new TrackingNumber(TRACKING_NUMBER));
             when(geocodingService.geocode(any(), any(), any(), any(), any())).thenReturn(GeocodingStubs.WARSAW_POINT);
             when(labelService.generateAndUploadLabel(any())).thenReturn(LABEL_PATH);
             when(shipmentPersistenceService.saveAndPublishCreated(any())).thenThrow(failure);
