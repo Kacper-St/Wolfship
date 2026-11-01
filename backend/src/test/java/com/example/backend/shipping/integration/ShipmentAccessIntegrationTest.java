@@ -56,6 +56,13 @@ class ShipmentAccessIntegrationTest extends IntegrationTest {
     }
 
     @Test
+    @DisplayName("malformed tracking number gives 400, unknown one gives 404")
+    void distinguishesMalformedFromUnknownTrackingNumber() {
+        assertThat(api.getShipment(ownerToken, "abc").getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+        assertThat(api.getShipment(ownerToken, "WLF-20200101-00000000").getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
+    }
+
+    @Test
     @DisplayName("rejects unknown sort property with 400")
     void rejectsUnknownSortProperty() {
         assertThat(api.myShipments(ownerToken, "?sort=foo").getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);

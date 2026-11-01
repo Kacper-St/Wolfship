@@ -12,6 +12,7 @@ import com.example.backend.shipping.application.ShipmentPersistenceService;
 import com.example.backend.shipping.application.ShipmentServiceImpl;
 import com.example.backend.shipping.application.TrackingNumberGenerator;
 import com.example.backend.shipping.application.event.ShipmentCancelledEvent;
+import com.example.backend.shipping.domain.exception.InvalidTrackingNumberException;
 import com.example.backend.shipping.domain.exception.ShipmentAccessDeniedException;
 import com.example.backend.shipping.domain.exception.ShipmentCannotBeCancelledException;
 import com.example.backend.shipping.domain.model.Shipment;
@@ -20,6 +21,7 @@ import com.example.backend.shipping.domain.model.valueobject.TrackingNumber;
 import com.example.backend.shipping.domain.repository.ShipmentRepository;
 import com.example.backend.support.GeocodingStubs;
 import com.example.backend.support.Requesters;
+import org.assertj.core.api.ThrowableAssert.ThrowingCallable;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
@@ -84,6 +86,37 @@ class ShipmentServiceImplTest {
         Shipment shipment = aShipment().withSenderId(ownerId).withStatus(status).withLabelUrl(LABEL_PATH).build();
         when(shipmentRepository.findByTrackingNumber(new TrackingNumber(TRACKING_NUMBER))).thenReturn(Optional.of(shipment));
         return shipment;
+    }
+
+    @Nested
+    @DisplayName("malformed tracking number")
+    class MalformedTrackingNumber {
+
+        private static final String MALFORMED_NUMBER = "abc";
+
+        private void assertRejectedWithoutQuery(ThrowingCallable operation) {
+            assertThatThrownBy(operation).isInstanceOf(InvalidTrackingNumberException.class);
+            verifyNoInteractions(shipmentRepository);
+        }
+
+        @Test
+        @DisplayName("is rejected when viewing shipment")
+        void isRejectedWhenViewing() {
+            assertRejectedWithoutQuery(() ->
+                    shipmentService.getShipmentByTrackingNumber(MALFORMED_NUMBER, Requesters.admin()));
+        }
+
+        @Test
+        @DisplayName("is rejected when downloading label")
+        void isRejectedWhenDownloadingLabel() {
+            assertRejectedWithoutQuery(() -> shipmentService.getLabelStream(MALFORMED_NUMBER, Requesters.admin()));
+        }
+
+        @Test
+        @DisplayName("is rejected when cancelling shipment")
+        void isRejectedWhenCancelling() {
+            assertRejectedWithoutQuery(() -> shipmentService.cancelShipment(MALFORMED_NUMBER, Requesters.admin()));
+        }
     }
 
     @Nested
