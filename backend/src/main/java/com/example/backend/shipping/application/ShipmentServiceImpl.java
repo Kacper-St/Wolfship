@@ -10,9 +10,9 @@ import com.example.backend.shipping.domain.exception.LabelGenerationException;
 import com.example.backend.shipping.domain.exception.ShipmentAccessDeniedException;
 import com.example.backend.shipping.domain.exception.ShipmentCannotBeCancelledException;
 import com.example.backend.shipping.domain.exception.ShipmentNotFoundException;
-import com.example.backend.shipping.domain.model.Address;
 import com.example.backend.shipping.domain.model.Shipment;
 import com.example.backend.shipping.domain.model.ShipmentStatus;
+import com.example.backend.shipping.domain.model.valueobject.Address;
 import com.example.backend.shipping.domain.model.valueobject.TrackingNumber;
 import com.example.backend.shipping.domain.repository.ShipmentRepository;
 import lombok.RequiredArgsConstructor;
@@ -119,7 +119,7 @@ public class ShipmentServiceImpl implements ShipmentService {
         eventPublisher.publishEvent(new ShipmentCancelledEvent(
                 shipment.getId(),
                 shipment.getTrackingNumber().value(),
-                shipment.getReceiverAddress().getEmail()
+                shipment.getReceiverAddress().email()
         ));
 
         log.info("Shipment {} cancelled successfully", trackingNumber);
@@ -179,28 +179,13 @@ public class ShipmentServiceImpl implements ShipmentService {
     }
 
     private void geocodeAddresses(Shipment shipment) {
-        Address sender = shipment.getSenderAddress();
-        Address receiver = shipment.getReceiverAddress();
+        CompletableFuture<Point> senderCoordinates = geocodeAsync(shipment.getSenderAddress());
+        CompletableFuture<Point> receiverCoordinates = geocodeAsync(shipment.getReceiverAddress());
 
-        CompletableFuture<Point> senderFuture = CompletableFuture.supplyAsync(
-                () -> geocodingService.geocode(
-                        sender.getStreet(),
-                        sender.getHouseNumber(),
-                        sender.getCity(),
-                        sender.getZipCode(),
-                        sender.getCountry()
-                ), taskExecutor);
+        shipment.locate(senderCoordinates.join(), receiverCoordinates.join());
+    }
 
-        CompletableFuture<Point> receiverFuture = CompletableFuture.supplyAsync(
-                () -> geocodingService.geocode(
-                        receiver.getStreet(),
-                        receiver.getHouseNumber(),
-                        receiver.getCity(),
-                        receiver.getZipCode(),
-                        receiver.getCountry()
-                ), taskExecutor);
-
-        sender.setCoordinates(senderFuture.join());
-        receiver.setCoordinates(receiverFuture.join());
+    private CompletableFuture<Point> geocodeAsync(Address address) {
+        return CompletableFuture.supplyAsync(() -> geocodingService.geocode(address), taskExecutor);
     }
 }

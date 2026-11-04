@@ -1,11 +1,14 @@
 package com.example.backend.shipping.domain.model;
 
 import com.example.backend.shipping.domain.exception.IllegalShipmentStateTransitionException;
+import com.example.backend.shipping.domain.model.valueobject.Address;
 import com.example.backend.shipping.domain.model.valueobject.Money;
 import com.example.backend.shipping.domain.model.valueobject.TrackingNumber;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.NotNull;
 import lombok.*;
+import org.hibernate.annotations.EmbeddedColumnNaming;
+import org.locationtech.jts.geom.Point;
 import org.springframework.data.annotation.CreatedDate;
 import org.springframework.data.annotation.LastModifiedDate;
 import org.springframework.data.jpa.domain.support.AuditingEntityListener;
@@ -43,13 +46,15 @@ public class Shipment {
     private UUID courierId;
 
     @NotNull
-    @OneToOne(fetch = FetchType.LAZY, cascade = CascadeType.ALL, orphanRemoval = true)
-    @JoinColumn(name = "sender_address_id")
+    @Embedded
+    @EmbeddedColumnNaming("sender_%s")
+    @Setter(AccessLevel.NONE)
     private Address senderAddress;
 
     @NotNull
-    @OneToOne(fetch = FetchType.LAZY, cascade = CascadeType.ALL, orphanRemoval = true)
-    @JoinColumn(name = "receiver_address_id")
+    @Embedded
+    @EmbeddedColumnNaming("receiver_%s")
+    @Setter(AccessLevel.NONE)
     private Address receiverAddress;
 
     @NotNull
@@ -83,6 +88,11 @@ public class Shipment {
     private Instant deliveredAt;
 
     private Instant cancelledAt;
+
+    public void locate(Point senderCoordinates, Point receiverCoordinates) {
+        senderAddress = senderAddress.withCoordinates(senderCoordinates);
+        receiverAddress = receiverAddress.withCoordinates(receiverCoordinates);
+    }
 
     public void changeStatus(ShipmentStatus target, Clock clock) {
         if (!status.canTransitionTo(target)) {

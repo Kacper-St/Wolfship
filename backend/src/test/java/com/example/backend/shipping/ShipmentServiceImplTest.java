@@ -217,7 +217,7 @@ class ShipmentServiceImplTest {
             ArgumentCaptor<ShipmentCancelledEvent> captor = ArgumentCaptor.forClass(ShipmentCancelledEvent.class);
             verify(eventPublisher).publishEvent(captor.capture());
             assertThat(captor.getValue()).isEqualTo(new ShipmentCancelledEvent(
-                    shipment.getId(), TRACKING_NUMBER, shipment.getReceiverAddress().getEmail()));
+                    shipment.getId(), TRACKING_NUMBER, shipment.getReceiverAddress().email()));
         }
 
         private void assertDenied(Requester requester) {
@@ -280,7 +280,7 @@ class ShipmentServiceImplTest {
             DataIntegrityViolationException failure = new DataIntegrityViolationException("duplicate tracking number");
             when(shipmentMapper.toEntity(request)).thenReturn(aShipment().build());
             when(trackingNumberGenerator.generate()).thenReturn(new TrackingNumber(TRACKING_NUMBER));
-            when(geocodingService.geocode(any(), any(), any(), any(), any())).thenReturn(GeocodingStubs.WARSAW_POINT);
+            when(geocodingService.geocode(any())).thenReturn(GeocodingStubs.WARSAW_POINT);
             when(labelService.generateAndUploadLabel(any())).thenReturn(LABEL_PATH);
             when(shipmentPersistenceService.saveAndPublishCreated(any())).thenThrow(failure);
 

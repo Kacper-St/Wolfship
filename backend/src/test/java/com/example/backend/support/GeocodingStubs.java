@@ -1,13 +1,13 @@
 package com.example.backend.support;
 
 import com.example.backend.shipping.application.GeocodingService;
+import com.example.backend.shipping.domain.model.valueobject.Address;
 import org.locationtech.jts.geom.Coordinate;
 import org.locationtech.jts.geom.GeometryFactory;
 import org.locationtech.jts.geom.Point;
 import org.locationtech.jts.geom.PrecisionModel;
 
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.Mockito.when;
 
 public final class GeocodingStubs {
@@ -27,8 +27,12 @@ public final class GeocodingStubs {
     }
 
     static void stubCities(GeocodingService geocodingService) {
-        when(geocodingService.geocode(any(), any(), eq(WARSAW), any(), any())).thenReturn(WARSAW_POINT);
-        when(geocodingService.geocode(any(), any(), eq(KRAKOW), any(), any())).thenReturn(KRAKOW_POINT);
-        when(geocodingService.geocode(any(), any(), eq(BERLIN), any(), any())).thenReturn(BERLIN_POINT);
+        when(geocodingService.geocode(inCity(WARSAW))).thenReturn(WARSAW_POINT);
+        when(geocodingService.geocode(inCity(KRAKOW))).thenReturn(KRAKOW_POINT);
+        when(geocodingService.geocode(inCity(BERLIN))).thenReturn(BERLIN_POINT);
+    }
+
+    private static Address inCity(String city) {
+        return argThat(address -> address != null && address.city().equals(city));
     }
 }

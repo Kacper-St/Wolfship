@@ -24,14 +24,14 @@ public class ShipmentPersistenceService {
     }
 
     private void publishShipmentCreatedEvent(Shipment shipment) {
-        Point senderPoint = shipment.getSenderAddress().getCoordinates();
-        Point receiverPoint = shipment.getReceiverAddress().getCoordinates();
+        Point senderPoint = shipment.getSenderAddress().coordinates();
+        Point receiverPoint = shipment.getReceiverAddress().coordinates();
 
         eventPublisher.publishEvent(new ShipmentCreatedEvent(
                 shipment.getId(),
                 shipment.getTrackingNumber().value(),
                 shipment.getSenderId(),
-                shipment.getReceiverAddress().getEmail(),
+                shipment.getReceiverAddress().email(),
                 receiverPoint.getY(),
                 receiverPoint.getX(),
                 senderPoint.getY(),

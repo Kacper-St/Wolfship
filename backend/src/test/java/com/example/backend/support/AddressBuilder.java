@@ -1,6 +1,6 @@
 package com.example.backend.support;
 
-import com.example.backend.shipping.domain.model.Address;
+import com.example.backend.shipping.domain.model.valueobject.Address;
 
 public final class AddressBuilder {
 
@@ -25,14 +25,7 @@ public final class AddressBuilder {
     }
 
     public Address build() {
-        return Address.builder()
-                .fullName("Jan Kowalski")
-                .email(email)
-                .phoneNumber("123456789")
-                .street("Testowa")
-                .houseNumber("1")
-                .city(city)
-                .zipCode("00-001")
-                .build();
+        return new Address("Jan Kowalski", email, "123456789", "Testowa", "1", null,
+                "PL", city, "00-001", null);
     }
 }

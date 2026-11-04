@@ -1,8 +1,8 @@
 package com.example.backend.shipping.application;
 
+import com.example.backend.shipping.domain.model.valueobject.Address;
 import org.locationtech.jts.geom.Point;
 
 public interface GeocodingService {
-    Point geocode(String street, String houseNumber,
-                  String city, String zipCode, String country);
+    Point geocode(Address address);
 }

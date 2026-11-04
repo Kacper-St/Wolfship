@@ -3,8 +3,8 @@ package com.example.backend.shipping.api.mapper;
 import com.example.backend.shipping.api.dto.AddressDto;
 import com.example.backend.shipping.api.dto.ShipmentRequest;
 import com.example.backend.shipping.api.dto.ShipmentResponse;
-import com.example.backend.shipping.domain.model.Address;
 import com.example.backend.shipping.domain.model.Shipment;
+import com.example.backend.shipping.domain.model.valueobject.Address;
 import com.example.backend.shipping.domain.model.valueobject.Money;
 import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
@@ -12,7 +12,6 @@ import org.mapstruct.Mapping;
 @Mapper(componentModel = "spring", imports = Money.class)
 public interface ShipmentMapper {
 
-    @Mapping(target = "id", ignore = true)
     @Mapping(target = "coordinates", ignore = true)
     Address toEntity(AddressDto dto);
 

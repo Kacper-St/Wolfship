@@ -2,6 +2,7 @@ package com.example.backend.shipping.application;
 
 import com.example.backend.shipping.domain.exception.GeocodingException;
 import com.example.backend.shipping.domain.exception.InvalidAddressException;
+import com.example.backend.shipping.domain.model.valueobject.Address;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.locationtech.jts.geom.Coordinate;
@@ -35,14 +36,12 @@ public class GeocodingServiceImpl implements GeocodingService {
             backoff = @Backoff(delay = 1000, multiplier = 2)
     )
 
-    @Cacheable(value = "geocoding", key = "#street + ':' + #houseNumber + ':' + #city + ':' + #zipCode + ':' + #country")
+    @Cacheable(value = "geocoding", key = "#address.street() + ':' + #address.houseNumber() + ':' "
+            + "+ #address.city() + ':' + #address.zipCode() + ':' + #address.country()")
 
     @Override
-    public Point geocode(String street, String houseNumber,
-                         String city, String zipCode, String country) {
-
-        String query = String.format("%s %s, %s, %s, %s",
-                street, houseNumber, zipCode, city, country);
+    public Point geocode(Address address) {
+        String query = buildQuery(address);
 
         log.info("Geocoding address: {}", query);
 
@@ -71,10 +70,14 @@ public class GeocodingServiceImpl implements GeocodingService {
     }
 
     @Recover
-    public Point recoverGeocode(RestClientException e, String street, String houseNumber,
-                                String city, String zipCode, String country) {
-        String query = String.format("%s %s, %s, %s, %s", street, houseNumber, zipCode, city, country);
+    public Point recoverGeocode(RestClientException e, Address address) {
+        String query = buildQuery(address);
         log.error("Geocoding failed permanently after 3 attempts for: {}. Error: {}", query, e.getMessage());
         throw new GeocodingException("Geocoding service unavailable for address: " + query);
+    }
+
+    private String buildQuery(Address address) {
+        return String.format("%s %s, %s, %s, %s",
+                address.street(), address.houseNumber(), address.zipCode(), address.city(), address.country());
     }
 }
