@@ -10,6 +10,8 @@ import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
 
+import static com.example.backend.support.GeocodingStubs.KRAKOW_POINT;
+import static com.example.backend.support.GeocodingStubs.WARSAW_POINT;
 import static com.example.backend.support.ShipmentBuilder.aShipment;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -20,6 +22,17 @@ class ShipmentTest {
     private static final Instant NOW = Instant.parse("2026-09-24T18:00:00Z");
 
     private final Clock clock = Clock.fixed(NOW, ZoneOffset.UTC);
+
+    @Test
+    @DisplayName("assigns coordinates to sender and receiver addresses")
+    void assignsCoordinatesToAddresses() {
+        Shipment shipment = aShipment().build();
+
+        shipment.locate(WARSAW_POINT, KRAKOW_POINT);
+
+        assertThat(shipment.getSenderAddress().coordinates()).isEqualTo(WARSAW_POINT);
+        assertThat(shipment.getReceiverAddress().coordinates()).isEqualTo(KRAKOW_POINT);
+    }
 
     @Test
     @DisplayName("sets pickedUpAt when picked up")
