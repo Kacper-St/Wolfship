@@ -1,7 +1,6 @@
 package com.example.backend.shipping;
 
 import com.example.backend.common.config.CacheConfig;
-import com.example.backend.common.config.SpatialConfig;
 import com.example.backend.shipping.application.GeocodingService;
 import com.example.backend.shipping.application.GeocodingServiceImpl;
 import com.example.backend.shipping.domain.exception.GeocodingException;
@@ -44,7 +43,7 @@ class GeocodingServiceTest {
     @Configuration
     @EnableCaching
     @EnableRetry
-    @Import({GeocodingServiceImpl.class, CacheConfig.class, SpatialConfig.class})
+    @Import({GeocodingServiceImpl.class, CacheConfig.class})
     static class GeocodingTestConfiguration {
 
         @Bean

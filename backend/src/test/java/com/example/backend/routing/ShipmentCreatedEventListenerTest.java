@@ -48,7 +48,7 @@ class ShipmentCreatedEventListenerTest {
 
     private ShipmentCreatedEvent warsawToKrakow() {
         return new ShipmentCreatedEvent(shipmentId, TRACKING_NUMBER, UUID.randomUUID(), RECEIVER_EMAIL,
-                KRAKOW_POINT.getY(), KRAKOW_POINT.getX(), WARSAW_POINT.getY(), WARSAW_POINT.getX(),
+                KRAKOW_POINT.latitude(), KRAKOW_POINT.longitude(), WARSAW_POINT.latitude(), WARSAW_POINT.longitude(),
                 "labels/test-label.pdf");
     }
 
@@ -63,7 +63,7 @@ class ShipmentCreatedEventListenerTest {
         listener.onShipmentCreated(warsawToKrakow());
 
         verify(routingService).calculateAndSaveRoute(shipmentId, TRACKING_NUMBER, RECEIVER_EMAIL,
-                WARSAW_POINT.getY(), WARSAW_POINT.getX(), KRAKOW_POINT.getY(), KRAKOW_POINT.getX());
+                WARSAW_POINT.latitude(), WARSAW_POINT.longitude(), KRAKOW_POINT.latitude(), KRAKOW_POINT.longitude());
         verifyNoInteractions(eventPublisher);
     }
 

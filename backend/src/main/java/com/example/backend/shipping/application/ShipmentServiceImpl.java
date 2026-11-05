@@ -13,11 +13,11 @@ import com.example.backend.shipping.domain.exception.ShipmentNotFoundException;
 import com.example.backend.shipping.domain.model.Shipment;
 import com.example.backend.shipping.domain.model.ShipmentStatus;
 import com.example.backend.shipping.domain.model.valueobject.Address;
+import com.example.backend.shipping.domain.model.valueobject.GeoPoint;
 import com.example.backend.shipping.domain.model.valueobject.TrackingNumber;
 import com.example.backend.shipping.domain.repository.ShipmentRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.locationtech.jts.geom.Point;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -179,13 +179,13 @@ public class ShipmentServiceImpl implements ShipmentService {
     }
 
     private void geocodeAddresses(Shipment shipment) {
-        CompletableFuture<Point> senderCoordinates = geocodeAsync(shipment.getSenderAddress());
-        CompletableFuture<Point> receiverCoordinates = geocodeAsync(shipment.getReceiverAddress());
+        CompletableFuture<GeoPoint> senderCoordinates = geocodeAsync(shipment.getSenderAddress());
+        CompletableFuture<GeoPoint> receiverCoordinates = geocodeAsync(shipment.getReceiverAddress());
 
         shipment.locate(senderCoordinates.join(), receiverCoordinates.join());
     }
 
-    private CompletableFuture<Point> geocodeAsync(Address address) {
+    private CompletableFuture<GeoPoint> geocodeAsync(Address address) {
         return CompletableFuture.supplyAsync(() -> geocodingService.geocode(address), taskExecutor);
     }
 }

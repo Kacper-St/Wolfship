@@ -9,7 +9,7 @@ import com.example.backend.operations.domain.repository.TaskRepository;
 import com.example.backend.routing.domain.model.HubConnection;
 import com.example.backend.routing.domain.repository.HubConnectionRepository;
 import com.example.backend.routing.domain.repository.ZoneRepository;
-import org.locationtech.jts.geom.Point;
+import com.example.backend.shipping.domain.model.valueobject.GeoPoint;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
 
@@ -25,7 +25,7 @@ public class UserSeeder {
 
     private static final String ADMIN_ROLE = "ADMIN";
     private static final String COURIER_ROLE = "COURIER";
-    private static final List<Point> ZONE_POINTS = List.of(GeocodingStubs.WARSAW_POINT, GeocodingStubs.KRAKOW_POINT);
+    private static final List<GeoPoint> ZONE_POINTS = List.of(GeocodingStubs.WARSAW_POINT, GeocodingStubs.KRAKOW_POINT);
 
     private final ZoneRepository zoneRepository;
     private final HubConnectionRepository hubConnectionRepository;
@@ -53,7 +53,7 @@ public class UserSeeder {
     }
 
     public void seedCouriers() {
-        for (Point point : ZONE_POINTS) {
+        for (GeoPoint point : ZONE_POINTS) {
             seedZoneCourier(zoneIdAt(point));
         }
         for (HubConnection connection : hubConnectionRepository.findAllWithHubs()) {
@@ -61,7 +61,7 @@ public class UserSeeder {
         }
     }
 
-    public String zoneCourierEmail(Point point) {
+    public String zoneCourierEmail(GeoPoint point) {
         return "courier-zone-" + zoneIdAt(point) + "@test.com";
     }
 
@@ -104,7 +104,7 @@ public class UserSeeder {
                 .build());
     }
 
-    private UUID zoneIdAt(Point point) {
-        return zoneRepository.findZoneByCoordinates(point.getX(), point.getY()).orElseThrow().getId();
+    private UUID zoneIdAt(GeoPoint point) {
+        return zoneRepository.findZoneByCoordinates(point.longitude(), point.latitude()).orElseThrow().getId();
     }
 }

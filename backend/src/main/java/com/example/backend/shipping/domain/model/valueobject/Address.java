@@ -2,7 +2,6 @@ package com.example.backend.shipping.domain.model.valueobject;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Embeddable;
-import org.locationtech.jts.geom.Point;
 
 @Embeddable
 public record Address(
@@ -35,7 +34,7 @@ public record Address(
         String zipCode,
 
         @Column(columnDefinition = "geometry(Point, 4326)")
-        Point coordinates
+        GeoPoint coordinates
 ) {
     public Address {
         requireText(fullName, "Full name");
@@ -49,7 +48,7 @@ public record Address(
         country = country.toUpperCase();
     }
 
-    public Address withCoordinates(Point coordinates) {
+    public Address withCoordinates(GeoPoint coordinates) {
         return new Address(fullName, email, phoneNumber, street, houseNumber, apartmentNumber,
                 country, city, zipCode, coordinates);
     }

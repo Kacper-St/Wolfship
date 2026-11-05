@@ -2,13 +2,13 @@ package com.example.backend.shipping.domain.model;
 
 import com.example.backend.shipping.domain.exception.IllegalShipmentStateTransitionException;
 import com.example.backend.shipping.domain.model.valueobject.Address;
+import com.example.backend.shipping.domain.model.valueobject.GeoPoint;
 import com.example.backend.shipping.domain.model.valueobject.Money;
 import com.example.backend.shipping.domain.model.valueobject.TrackingNumber;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.NotNull;
 import lombok.*;
 import org.hibernate.annotations.EmbeddedColumnNaming;
-import org.locationtech.jts.geom.Point;
 import org.springframework.data.annotation.CreatedDate;
 import org.springframework.data.annotation.LastModifiedDate;
 import org.springframework.data.jpa.domain.support.AuditingEntityListener;
@@ -93,7 +93,7 @@ public class Shipment {
 
     private Instant cancelledAt;
 
-    public void locate(Point senderCoordinates, Point receiverCoordinates) {
+    public void locate(GeoPoint senderCoordinates, GeoPoint receiverCoordinates) {
         senderAddress = senderAddress.withCoordinates(senderCoordinates);
         receiverAddress = receiverAddress.withCoordinates(receiverCoordinates);
     }
