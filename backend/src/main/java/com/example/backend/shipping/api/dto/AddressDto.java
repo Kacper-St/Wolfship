@@ -38,5 +38,6 @@ public class AddressDto {
     private String city;
 
     @NotBlank(message = "Zip code is required")
+    @Size(max = 10)
     private String zipCode;
 }

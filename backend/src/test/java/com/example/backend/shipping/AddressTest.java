@@ -1,6 +1,7 @@
 package com.example.backend.shipping;
 
 import com.example.backend.shipping.domain.model.valueobject.Address;
+import com.example.backend.shipping.domain.model.valueobject.ZipCode;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -27,7 +28,7 @@ class AddressTest {
     @DisplayName("converts country to upper case")
     void convertsCountryToUpperCase() {
         Address address = new Address("Jan Kowalski", "jan@test.com", "123456789", "Testowa", "1", null,
-                "pl", "Warszawa", "00-001", null);
+                "pl", "Warszawa", new ZipCode("00-001"), null);
 
         assertThat(address.country()).isEqualTo("PL");
     }
@@ -41,11 +42,11 @@ class AddressTest {
             "Jan Kowalski, jan@test.com, 123456789, Testowa, '', PL, Warszawa, 00-001, House number is required",
             "Jan Kowalski, jan@test.com, 123456789, Testowa, 1, null, Warszawa, 00-001, Country is required",
             "Jan Kowalski, jan@test.com, 123456789, Testowa, 1, PL, ' ', 00-001, City is required",
-            "Jan Kowalski, jan@test.com, 123456789, Testowa, 1, PL, Warszawa, '', Zip code is required"
+            "Jan Kowalski, jan@test.com, 123456789, Testowa, 1, PL, Warszawa, null, Zip code is required"
     })
     @DisplayName("rejects address without required field")
     void rejectsMissingRequiredField(String fullName, String email, String phoneNumber, String street,
-                                     String houseNumber, String country, String city, String zipCode,
+                                     String houseNumber, String country, String city, ZipCode zipCode,
                                      String expectedMessage) {
         assertThatThrownBy(() -> new Address(fullName, email, phoneNumber, street, houseNumber, null,
                 country, city, zipCode, null))

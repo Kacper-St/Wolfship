@@ -1,5 +1,6 @@
 package com.example.backend.shipping.domain.model.valueobject;
 
+import com.example.backend.shipping.domain.exception.InvalidZipCodeException;
 import jakarta.persistence.Column;
 import jakarta.persistence.Embeddable;
 
@@ -31,11 +32,13 @@ public record Address(
         String city,
 
         @Column(nullable = false, length = 10)
-        String zipCode,
+        ZipCode zipCode,
 
         @Column(columnDefinition = "geometry(Point, 4326)")
         GeoPoint coordinates
 ) {
+    private static final String POLAND = "PL";
+
     public Address {
         requireText(fullName, "Full name");
         requireText(email, "Email");
@@ -44,8 +47,13 @@ public record Address(
         requireText(houseNumber, "House number");
         requireText(country, "Country");
         requireText(city, "City");
-        requireText(zipCode, "Zip code");
+        if (zipCode == null) {
+            throw new IllegalArgumentException("Zip code is required");
+        }
         country = country.toUpperCase();
+        if (POLAND.equals(country) && !zipCode.isPolish()) {
+            throw new InvalidZipCodeException(zipCode.value());
+        }
     }
 
     public Address withCoordinates(GeoPoint coordinates) {

@@ -6,15 +6,18 @@ import com.example.backend.shipping.api.dto.ShipmentResponse;
 import com.example.backend.shipping.domain.model.Shipment;
 import com.example.backend.shipping.domain.model.valueobject.Address;
 import com.example.backend.shipping.domain.model.valueobject.Money;
+import com.example.backend.shipping.domain.model.valueobject.ZipCode;
 import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
 
-@Mapper(componentModel = "spring", imports = Money.class)
+@Mapper(componentModel = "spring", imports = {Money.class, ZipCode.class})
 public interface ShipmentMapper {
 
+    @Mapping(target = "zipCode", expression = "java(new ZipCode(dto.getZipCode()))")
     @Mapping(target = "coordinates", ignore = true)
     Address toEntity(AddressDto dto);
 
+    @Mapping(target = "zipCode", source = "zipCode.value")
     AddressDto toDto(Address address);
 
     @Mapping(target = "id", ignore = true)
