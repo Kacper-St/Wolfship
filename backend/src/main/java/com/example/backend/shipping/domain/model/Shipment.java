@@ -73,6 +73,10 @@ public class Shipment {
     @Embedded
     private Money price;
 
+    @Version
+    @Setter(AccessLevel.NONE)
+    private long version;
+
     @CreatedDate
     @Column(nullable = false, updatable = false)
     private Instant createdAt;

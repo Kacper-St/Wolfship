@@ -23,6 +23,7 @@ public interface ShipmentMapper {
     @Mapping(target = "courierId", ignore = true)
     @Mapping(target = "status", ignore = true)
     @Mapping(target = "price", expression = "java(Money.ofPln(request.getSize().getBasePrice()))")
+    @Mapping(target = "version", ignore = true)
     @Mapping(target = "labelUrl", ignore = true)
     @Mapping(target = "createdAt", ignore = true)
     @Mapping(target = "updatedAt", ignore = true)
