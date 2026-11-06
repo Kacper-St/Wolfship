@@ -94,18 +94,6 @@ class ShipmentCancellationIntegrationTest extends IntegrationTest {
     }
 
     @Test
-    @DisplayName("picked up shipment cannot be cancelled")
-    void pickedUpShipmentCannotBeCancelled() {
-        ShipmentResponse shipment = createShipment();
-        awaitTasksCreated(shipment.getId());
-        api.scan(courierToken, shipment.getTrackingNumber());
-        await().atMost(ASYNC_TIMEOUT).until(() ->
-                api.getShipment(ownerToken, shipment.getTrackingNumber()).getBody().getStatus() == ShipmentStatus.PICKED_UP);
-
-        assertThat(api.cancel(ownerToken, shipment.getTrackingNumber()).getStatusCode()).isEqualTo(HttpStatus.CONFLICT);
-    }
-
-    @Test
     @DisplayName("scan with blank tracking number returns 400")
     void blankTrackingNumberIsRejected() {
         assertThat(api.scan(courierToken, "").getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);

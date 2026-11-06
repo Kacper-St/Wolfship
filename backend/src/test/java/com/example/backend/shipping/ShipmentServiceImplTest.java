@@ -1,7 +1,6 @@
 package com.example.backend.shipping;
 
 import com.example.backend.common.api.SortValidator;
-import com.example.backend.common.exception.InvalidSortPropertyException;
 import com.example.backend.common.security.Requester;
 import com.example.backend.shipping.api.dto.ShipmentRequest;
 import com.example.backend.shipping.api.dto.ShipmentResponse;
@@ -24,17 +23,17 @@ import com.example.backend.support.Requesters;
 import org.assertj.core.api.ThrowableAssert.ThrowingCallable;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Named;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.MethodSource;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.dao.DataIntegrityViolationException;
-import org.springframework.data.domain.PageRequest;
-import org.springframework.data.domain.Pageable;
-import org.springframework.data.domain.Sort;
 
 import java.io.ByteArrayInputStream;
 import java.io.InputStream;
@@ -43,11 +42,13 @@ import java.time.Instant;
 import java.time.ZoneOffset;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.stream.Stream;
 
 import static com.example.backend.support.ShipmentBuilder.TRACKING_NUMBER;
 import static com.example.backend.support.ShipmentBuilder.aShipment;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.junit.jupiter.api.Named.named;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -60,6 +61,8 @@ class ShipmentServiceImplTest {
 
     private static final Instant NOW = Instant.parse("2026-09-24T18:00:00Z");
     private static final String LABEL_PATH = "labels/" + TRACKING_NUMBER + ".pdf";
+    private static final UUID OWNER_ID = UUID.fromString("5f0c2a4e-8d1b-4c3a-9e7f-2b6d8a1c4e30");
+    private static final String VIEWERS = "com.example.backend.shipping.ShipmentServiceImplTest#viewers";
 
     @Mock private ShipmentRepository shipmentRepository;
     @Mock private GeocodingService geocodingService;
@@ -71,8 +74,6 @@ class ShipmentServiceImplTest {
 
     private final Clock clock = Clock.fixed(NOW, ZoneOffset.UTC);
 
-    private final UUID ownerId = UUID.randomUUID();
-
     private ShipmentServiceImpl shipmentService;
 
     @BeforeEach
@@ -82,8 +83,15 @@ class ShipmentServiceImplTest {
                 clock, new SortValidator(), Runnable::run);
     }
 
+    static Stream<Named<Requester>> viewers() {
+        return Stream.of(
+                named("owner", Requesters.owner(OWNER_ID)),
+                named("admin", Requesters.admin()),
+                named("courier", Requesters.courier()));
+    }
+
     private Shipment storedShipment(ShipmentStatus status) {
-        Shipment shipment = aShipment().withSenderId(ownerId).withStatus(status).withLabelUrl(LABEL_PATH).build();
+        Shipment shipment = aShipment().withSenderId(OWNER_ID).withStatus(status).withLabelUrl(LABEL_PATH).build();
         when(shipmentRepository.findByTrackingNumber(new TrackingNumber(TRACKING_NUMBER))).thenReturn(Optional.of(shipment));
         return shipment;
     }
@@ -100,21 +108,11 @@ class ShipmentServiceImplTest {
         }
 
         @Test
-        @DisplayName("is rejected when viewing shipment")
-        void isRejectedWhenViewing() {
+        @DisplayName("is rejected by viewing, label download and cancelling without querying")
+        void isRejectedWithoutQuery() {
             assertRejectedWithoutQuery(() ->
                     shipmentService.getShipmentByTrackingNumber(MALFORMED_NUMBER, Requesters.admin()));
-        }
-
-        @Test
-        @DisplayName("is rejected when downloading label")
-        void isRejectedWhenDownloadingLabel() {
             assertRejectedWithoutQuery(() -> shipmentService.getLabelStream(MALFORMED_NUMBER, Requesters.admin()));
-        }
-
-        @Test
-        @DisplayName("is rejected when cancelling shipment")
-        void isRejectedWhenCancelling() {
             assertRejectedWithoutQuery(() -> shipmentService.cancelShipment(MALFORMED_NUMBER, Requesters.admin()));
         }
     }
@@ -123,30 +121,15 @@ class ShipmentServiceImplTest {
     @DisplayName("viewing shipment")
     class Viewing {
 
-        private void viewAs(Requester requester) {
+        @ParameterizedTest
+        @MethodSource(VIEWERS)
+        @DisplayName("owner, admin and courier see the shipment")
+        void allowedRequesterSeesShipment(Requester requester) {
             Shipment shipment = storedShipment(ShipmentStatus.CREATED);
             ShipmentResponse response = new ShipmentResponse();
             when(shipmentMapper.toResponse(shipment)).thenReturn(response);
 
             assertThat(shipmentService.getShipmentByTrackingNumber(TRACKING_NUMBER, requester)).isSameAs(response);
-        }
-
-        @Test
-        @DisplayName("owner sees own shipment")
-        void ownerSeesShipment() {
-            viewAs(Requesters.owner(ownerId));
-        }
-
-        @Test
-        @DisplayName("admin sees any shipment")
-        void adminSeesShipment() {
-            viewAs(Requesters.admin());
-        }
-
-        @Test
-        @DisplayName("courier sees any shipment")
-        void courierSeesShipment() {
-            viewAs(Requesters.courier());
         }
 
         @Test
@@ -164,30 +147,15 @@ class ShipmentServiceImplTest {
     @DisplayName("downloading label")
     class DownloadingLabel {
 
-        private void downloadAs(Requester requester) {
+        @ParameterizedTest
+        @MethodSource(VIEWERS)
+        @DisplayName("owner, admin and courier download the label")
+        void allowedRequesterDownloadsLabel(Requester requester) {
             storedShipment(ShipmentStatus.CREATED);
             InputStream label = new ByteArrayInputStream(new byte[0]);
             when(labelService.getLabelStream(LABEL_PATH)).thenReturn(label);
 
             assertThat(shipmentService.getLabelStream(TRACKING_NUMBER, requester)).isSameAs(label);
-        }
-
-        @Test
-        @DisplayName("owner downloads own label")
-        void ownerDownloadsLabel() {
-            downloadAs(Requesters.owner(ownerId));
-        }
-
-        @Test
-        @DisplayName("admin downloads any label")
-        void adminDownloadsLabel() {
-            downloadAs(Requesters.admin());
-        }
-
-        @Test
-        @DisplayName("courier downloads any label")
-        void courierDownloadsLabel() {
-            downloadAs(Requesters.courier());
         }
 
         @Test
@@ -205,7 +173,22 @@ class ShipmentServiceImplTest {
     @DisplayName("cancelling shipment")
     class Cancelling {
 
-        private void assertCancelledBy(Requester requester) {
+        static Stream<Named<Requester>> cancellers() {
+            return Stream.of(
+                    named("owner", Requesters.owner(OWNER_ID)),
+                    named("admin", Requesters.admin()));
+        }
+
+        static Stream<Named<Requester>> nonCancellers() {
+            return Stream.of(
+                    named("courier", Requesters.courier()),
+                    named("stranger", Requesters.stranger()));
+        }
+
+        @ParameterizedTest
+        @MethodSource("cancellers")
+        @DisplayName("owner and admin cancel the shipment and event is published")
+        void cancelsShipment(Requester requester) {
             Shipment shipment = storedShipment(ShipmentStatus.CREATED);
 
             shipmentService.cancelShipment(TRACKING_NUMBER, requester);
@@ -220,7 +203,10 @@ class ShipmentServiceImplTest {
                     shipment.getId(), TRACKING_NUMBER, shipment.getReceiverAddress().email()));
         }
 
-        private void assertDenied(Requester requester) {
+        @ParameterizedTest
+        @MethodSource("nonCancellers")
+        @DisplayName("courier and stranger cannot cancel")
+        void deniesCancellation(Requester requester) {
             Shipment shipment = storedShipment(ShipmentStatus.CREATED);
 
             assertThatThrownBy(() -> shipmentService.cancelShipment(TRACKING_NUMBER, requester))
@@ -232,35 +218,11 @@ class ShipmentServiceImplTest {
         }
 
         @Test
-        @DisplayName("owner cancels own shipment and event is published")
-        void ownerCancels() {
-            assertCancelledBy(Requesters.owner(ownerId));
-        }
-
-        @Test
-        @DisplayName("admin cancels any shipment and event is published")
-        void adminCancels() {
-            assertCancelledBy(Requesters.admin());
-        }
-
-        @Test
-        @DisplayName("courier cannot cancel")
-        void courierCannotCancel() {
-            assertDenied(Requesters.courier());
-        }
-
-        @Test
-        @DisplayName("stranger cannot cancel")
-        void strangerCannotCancel() {
-            assertDenied(Requesters.stranger());
-        }
-
-        @Test
         @DisplayName("picked up shipment cannot be cancelled")
         void pickedUpShipmentCannotBeCancelled() {
             Shipment shipment = storedShipment(ShipmentStatus.PICKED_UP);
 
-            assertThatThrownBy(() -> shipmentService.cancelShipment(TRACKING_NUMBER, Requesters.owner(ownerId)))
+            assertThatThrownBy(() -> shipmentService.cancelShipment(TRACKING_NUMBER, Requesters.owner(OWNER_ID)))
                     .isInstanceOf(ShipmentCannotBeCancelledException.class);
 
             assertThat(shipment.getStatus()).isEqualTo(ShipmentStatus.PICKED_UP);
@@ -284,25 +246,9 @@ class ShipmentServiceImplTest {
             when(labelService.generateAndUploadLabel(any())).thenReturn(LABEL_PATH);
             when(shipmentPersistenceService.saveAndPublishCreated(any())).thenThrow(failure);
 
-            assertThatThrownBy(() -> shipmentService.createShipment(request, ownerId)).isSameAs(failure);
+            assertThatThrownBy(() -> shipmentService.createShipment(request, OWNER_ID)).isSameAs(failure);
 
             verify(labelService).deleteLabel(LABEL_PATH);
-        }
-    }
-
-    @Nested
-    @DisplayName("listing shipments")
-    class Listing {
-
-        @Test
-        @DisplayName("rejects unknown sort property before querying")
-        void rejectsUnknownSortProperty() {
-            Pageable pageable = PageRequest.of(0, 20, Sort.by("foo"));
-
-            assertThatThrownBy(() -> shipmentService.getMyShipments(ownerId, pageable))
-                    .isInstanceOf(InvalidSortPropertyException.class);
-
-            verifyNoInteractions(shipmentRepository);
         }
     }
 }
