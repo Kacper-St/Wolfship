@@ -1,5 +1,6 @@
 package com.example.backend.shipping;
 
+import com.example.backend.shipping.domain.exception.InvalidZipCodeException;
 import com.example.backend.shipping.domain.model.valueobject.Address;
 import com.example.backend.shipping.domain.model.valueobject.ZipCode;
 import org.junit.jupiter.api.DisplayName;
@@ -52,6 +53,24 @@ class AddressTest {
                 country, city, zipCode, null))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessage(expectedMessage);
+    }
+
+    @ParameterizedTest
+    @CsvSource({"PL, 00-026", "DE, 10117"})
+    @DisplayName("accepts zip code valid for its country")
+    void acceptsZipCodeValidForCountry(String country, ZipCode zipCode) {
+        Address address = new Address("Jan Kowalski", "jan@test.com", "123456789", "Testowa", "1", null,
+                country, "Miasto", zipCode, null);
+
+        assertThat(address.zipCode()).isEqualTo(zipCode);
+    }
+
+    @Test
+    @DisplayName("rejects polish address with zip code in foreign format")
+    void rejectsPolishAddressWithForeignZipCode() {
+        assertThatThrownBy(() -> new Address("Jan Kowalski", "jan@test.com", "123456789", "Testowa", "1", null,
+                "PL", "Warszawa", new ZipCode("00026"), null))
+                .isInstanceOf(InvalidZipCodeException.class);
     }
 
     @Test
