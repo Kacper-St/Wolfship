@@ -73,6 +73,16 @@ class AddressTest {
                 .isInstanceOf(InvalidZipCodeException.class);
     }
 
+    @ParameterizedTest
+    @CsvSource(nullValues = "null", value = {"2A, Testowa 1/2A", "null, Testowa 1"})
+    @DisplayName("street line includes apartment number when present")
+    void buildsStreetLine(String apartmentNumber, String expectedLine) {
+        Address address = new Address("Jan Kowalski", "jan@test.com", "123456789", "Testowa", "1", apartmentNumber,
+                "PL", "Warszawa", new ZipCode("00-001"), null);
+
+        assertThat(address.streetLine()).isEqualTo(expectedLine);
+    }
+
     @Test
     @DisplayName("returns copy with coordinates and keeps original unchanged")
     void returnsCopyWithCoordinates() {

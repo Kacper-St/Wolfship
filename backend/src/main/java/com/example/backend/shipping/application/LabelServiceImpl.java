@@ -115,23 +115,15 @@ public class LabelServiceImpl implements LabelService {
         document.add(new Paragraph("NADAWCA:"));
         document.add(new Paragraph(
                 shipment.getSenderAddress().fullName()));
-        document.add(new Paragraph(
-                shipment.getSenderAddress().street() + " "
-                        + shipment.getSenderAddress().houseNumber()));
-        document.add(new Paragraph(
-                shipment.getSenderAddress().zipCode() + " "
-                        + shipment.getSenderAddress().city()));
+        document.add(new Paragraph(shipment.getSenderAddress().streetLine()));
+        document.add(new Paragraph(shipment.getSenderAddress().cityLine()));
         document.add(new Paragraph(" "));
 
         document.add(new Paragraph("ODBIORCA:"));
         document.add(new Paragraph(
                 shipment.getReceiverAddress().fullName()));
-        document.add(new Paragraph(
-                shipment.getReceiverAddress().street() + " "
-                        + shipment.getReceiverAddress().houseNumber()));
-        document.add(new Paragraph(
-                shipment.getReceiverAddress().zipCode() + " "
-                        + shipment.getReceiverAddress().city()));
+        document.add(new Paragraph(shipment.getReceiverAddress().streetLine()));
+        document.add(new Paragraph(shipment.getReceiverAddress().cityLine()));
         document.add(new Paragraph(" "));
 
         document.add(new Paragraph("Rozmiar: "

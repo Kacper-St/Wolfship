@@ -61,6 +61,18 @@ public record Address(
                 country, city, zipCode, coordinates);
     }
 
+    public String streetLine() {
+        String streetAndHouse = street + " " + houseNumber;
+        if (apartmentNumber == null || apartmentNumber.isBlank()) {
+            return streetAndHouse;
+        }
+        return streetAndHouse + "/" + apartmentNumber;
+    }
+
+    public String cityLine() {
+        return zipCode + " " + city;
+    }
+
     private static void requireText(String text, String fieldName) {
         if (text == null || text.isBlank()) {
             throw new IllegalArgumentException(fieldName + " is required");
