@@ -26,7 +26,7 @@ public class RouteCalculationFailedListener {
     private final Clock clock;
 
     @Async
-    @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
+    @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT, fallbackExecution = true)
     @Transactional(propagation = Propagation.REQUIRES_NEW)
     public void onRouteCalculationFailed(RouteCalculationFailedEvent event) {
         log.info("Marking shipment {} as {}", event.trackingNumber(), ShipmentStatus.ROUTING_FAILED);

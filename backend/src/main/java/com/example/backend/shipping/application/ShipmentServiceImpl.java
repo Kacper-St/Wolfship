@@ -48,7 +48,7 @@ public class ShipmentServiceImpl implements ShipmentService {
     private final ShipmentPersistenceService shipmentPersistenceService;
     private final Clock clock;
     private final SortValidator sortValidator;
-    private final Executor taskExecutor;
+    private final Executor applicationTaskExecutor;
 
     @Override
     public ShipmentResponse createShipment(ShipmentRequest request, UUID senderId) {
@@ -186,6 +186,6 @@ public class ShipmentServiceImpl implements ShipmentService {
     }
 
     private CompletableFuture<GeoPoint> geocodeAsync(Address address) {
-        return CompletableFuture.supplyAsync(() -> geocodingService.geocode(address), taskExecutor);
+        return CompletableFuture.supplyAsync(() -> geocodingService.geocode(address), applicationTaskExecutor);
     }
 }

@@ -2,6 +2,15 @@ spring:
   application:
     name: Wolfship
 
+  threads:
+    virtual:
+      enabled: true
+
+  task:
+    execution:
+      simple:
+        concurrency-limit: 8
+
   datasource:
     url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5433/wolfship_db}
     username: ${SPRING_DATASOURCE_USERNAME:postgres}

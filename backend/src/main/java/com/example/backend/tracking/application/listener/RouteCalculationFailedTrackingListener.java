@@ -21,7 +21,7 @@ public class RouteCalculationFailedTrackingListener {
     private final TrackingService trackingService;
 
     @Async
-    @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
+    @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT, fallbackExecution = true)
     @Transactional(propagation = Propagation.REQUIRES_NEW)
     public void onRouteCalculationFailed(RouteCalculationFailedEvent event) {
         log.info("Recording ROUTING_FAILED tracking event for: {}", event.trackingNumber());
