@@ -12,10 +12,9 @@ import com.example.backend.routing.application.event.RouteCalculatedEvent;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.dao.DataAccessException;
-import org.springframework.retry.annotation.Backoff;
-import org.springframework.retry.annotation.Recover;
-import org.springframework.retry.annotation.Retryable;
+import org.springframework.resilience.annotation.Retryable;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.ArrayList;
@@ -33,14 +32,13 @@ public class CourierServiceImpl implements CourierService {
     private final CancelledShipmentRepository cancelledShipmentRepository;
 
     @Retryable(
-            retryFor = {DataAccessException.class},
-            noRetryFor = {CourierNotFoundException.class},
-            maxAttempts = 3,
-            backoff = @Backoff(delay = 1000, multiplier = 2)
+            includes = DataAccessException.class,
+            maxRetries = 2,
+            delayString = "${app.persistence.retry.delay:1s}",
+            multiplier = 2
     )
-
     @Override
-    @Transactional
+    @Transactional(propagation = Propagation.REQUIRES_NEW)
     public void createTasksForRoute(RouteCalculatedEvent event) {
         log.info("Creating tasks for shipment: {}", event.trackingNumber());
 
@@ -182,11 +180,5 @@ public class CourierServiceImpl implements CourierService {
                     log.warn("No active line-haul courier found for route: {} → {}", sourceHubId, targetHubId);
                     return null;
                 });
-    }
-
-    @Recover
-    public void recoverCreateTasksForRoute(Exception e, RouteCalculatedEvent event) {
-        log.error("Task creation failed permanently for shipment: {}. Manual intervention required.",
-                event.trackingNumber(), e);
     }
 }

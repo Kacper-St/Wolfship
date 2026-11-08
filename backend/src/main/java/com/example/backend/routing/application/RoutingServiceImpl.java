@@ -3,9 +3,7 @@ package com.example.backend.routing.application;
 import com.example.backend.routing.api.dto.RouteResponse;
 import com.example.backend.routing.api.mapper.RoutingMapper;
 import com.example.backend.routing.application.graph.HubGraphService;
-import com.example.backend.routing.domain.exception.RouteCalculationException;
 import com.example.backend.routing.domain.exception.RouteNotFoundException;
-import com.example.backend.routing.domain.exception.ZoneNotFoundException;
 import com.example.backend.routing.domain.model.ShipmentRoute;
 import com.example.backend.routing.domain.model.Zone;
 import com.example.backend.routing.domain.repository.ShipmentRouteRepository;
@@ -14,8 +12,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.dao.DataAccessException;
-import org.springframework.retry.annotation.Backoff;
-import org.springframework.retry.annotation.Retryable;
+import org.springframework.resilience.annotation.Retryable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
@@ -35,12 +32,11 @@ public class RoutingServiceImpl implements RoutingService {
     private final RoutingMapper routingMapper;
 
     @Retryable(
-            retryFor = {DataAccessException.class},
-            noRetryFor = {RouteCalculationException.class, ZoneNotFoundException.class},
-            maxAttempts = 3,
-            backoff = @Backoff(delay = 1000, multiplier = 2)
+            includes = DataAccessException.class,
+            maxRetries = 2,
+            delayString = "${app.persistence.retry.delay:1s}",
+            multiplier = 2
     )
-
     @Override
     @Transactional(propagation = Propagation.REQUIRES_NEW)
     public ShipmentRoute calculateAndSaveRoute(UUID shipmentId, String trackingNumber, String receiverEmail,

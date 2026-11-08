@@ -1,6 +1,5 @@
 package com.example.backend.shipping.application;
 
-import com.example.backend.shipping.domain.exception.GeocodingException;
 import com.example.backend.shipping.domain.exception.InvalidAddressException;
 import com.example.backend.shipping.domain.model.valueobject.Address;
 import com.example.backend.shipping.domain.model.valueobject.GeoPoint;
@@ -8,11 +7,9 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.cache.annotation.Cacheable;
 import org.springframework.core.ParameterizedTypeReference;
-import org.springframework.retry.annotation.Backoff;
-import org.springframework.retry.annotation.Recover;
-import org.springframework.retry.annotation.Retryable;
+import org.springframework.resilience.annotation.Retryable;
 import org.springframework.stereotype.Service;
-import org.springframework.web.client.ResourceAccessException;
+import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.web.client.RestClientException;
 import org.springframework.web.client.RestClient;
 
@@ -27,20 +24,18 @@ public class GeocodingServiceImpl implements GeocodingService {
     private final RestClient nominatimRestClient;
 
     @Retryable(
-            retryFor = {RestClientException.class, ResourceAccessException.class},
-            noRetryFor = {InvalidAddressException.class},
-            maxAttempts = 3,
-            backoff = @Backoff(delay = 1000, multiplier = 2)
+            includes = RestClientException.class,
+            excludes = HttpClientErrorException.class,
+            maxRetries = 2,
+            delayString = "${app.geocoding.retry.delay:1s}",
+            multiplier = 2
     )
-
     @Cacheable(value = "geocoding", key = "#address.street() + ':' + #address.houseNumber() + ':' "
             + "+ #address.city() + ':' + #address.zipCode() + ':' + #address.country()")
 
     @Override
     public GeoPoint geocode(Address address) {
         String query = buildQuery(address);
-
-        log.info("Geocoding address: {}", query);
 
         List<Map<String, Object>> results = nominatimRestClient.get()
                 .uri(uriBuilder -> uriBuilder
@@ -53,8 +48,8 @@ public class GeocodingServiceImpl implements GeocodingService {
                 .body(new ParameterizedTypeReference<>() {});
 
         if (results == null || results.isEmpty()) {
-            log.warn("Geocoding failed for address: {}", query);
-            throw new InvalidAddressException("Cannot find coordinates for address: " + query);
+            log.warn("Geocoding found no coordinates for address");
+            throw new InvalidAddressException("Cannot find coordinates for address");
         }
 
         Map<String, Object> result = results.get(0);
@@ -64,13 +59,6 @@ public class GeocodingServiceImpl implements GeocodingService {
         log.info("Geocoding successful: lat={}, lon={}", lat, lon);
 
         return new GeoPoint(lat, lon);
-    }
-
-    @Recover
-    public GeoPoint recoverGeocode(RestClientException e, Address address) {
-        String query = buildQuery(address);
-        log.error("Geocoding failed permanently after 3 attempts for: {}. Error: {}", query, e.getMessage());
-        throw new GeocodingException("Geocoding service unavailable for address: " + query);
     }
 
     private String buildQuery(Address address) {

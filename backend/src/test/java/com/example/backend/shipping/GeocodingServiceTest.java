@@ -3,7 +3,6 @@ package com.example.backend.shipping;
 import com.example.backend.common.config.CacheConfig;
 import com.example.backend.shipping.application.GeocodingService;
 import com.example.backend.shipping.application.GeocodingServiceImpl;
-import com.example.backend.shipping.domain.exception.GeocodingException;
 import com.example.backend.shipping.domain.model.valueobject.Address;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.DisplayName;
@@ -14,9 +13,11 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
-import org.springframework.retry.annotation.EnableRetry;
+import org.springframework.resilience.annotation.EnableResilientMethods;
+import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.context.junit.jupiter.SpringJUnitConfig;
 import org.springframework.test.web.client.MockRestServiceServer;
+import org.springframework.web.client.HttpServerErrorException;
 import org.springframework.web.client.RestClient;
 
 import static com.example.backend.support.AddressBuilder.anAddress;
@@ -35,14 +36,15 @@ import static org.springframework.test.web.client.response.MockRestResponseCreat
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withSuccess;
 
 @SpringJUnitConfig(GeocodingServiceTest.GeocodingTestConfiguration.class)
+@TestPropertySource(properties = "app.geocoding.retry.delay=1ms")
 @DisplayName("GeocodingService")
 class GeocodingServiceTest {
 
     private static final int MAX_ATTEMPTS = 3;
 
     @Configuration
-    @EnableCaching
-    @EnableRetry
+    @EnableCaching(proxyTargetClass = true)
+    @EnableResilientMethods
     @Import({GeocodingServiceImpl.class, CacheConfig.class})
     static class GeocodingTestConfiguration {
 
@@ -87,12 +89,12 @@ class GeocodingServiceTest {
     }
 
     @Test
-    @DisplayName("reports unavailable service after three failed attempts")
-    void reportsUnavailableServiceAfterRetries() {
+    @DisplayName("gives up after three failed attempts")
+    void givesUpAfterThreeFailedAttempts() {
         nominatimServer.expect(times(MAX_ATTEMPTS), requestTo(containsString(BERLIN))).andRespond(withServerError());
 
         assertThatThrownBy(() -> geocodingService.geocode(anAddress().withCity(BERLIN).build()))
-                .isInstanceOf(GeocodingException.class);
+                .isInstanceOf(HttpServerErrorException.class);
 
         nominatimServer.verify();
     }
