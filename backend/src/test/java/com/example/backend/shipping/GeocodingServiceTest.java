@@ -3,6 +3,7 @@ package com.example.backend.shipping;
 import com.example.backend.common.config.CacheConfig;
 import com.example.backend.shipping.application.GeocodingService;
 import com.example.backend.shipping.application.GeocodingServiceImpl;
+import com.example.backend.shipping.domain.exception.GeocodingException;
 import com.example.backend.shipping.domain.model.valueobject.Address;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.DisplayName;
@@ -17,7 +18,6 @@ import org.springframework.resilience.annotation.EnableResilientMethods;
 import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.context.junit.jupiter.SpringJUnitConfig;
 import org.springframework.test.web.client.MockRestServiceServer;
-import org.springframework.web.client.HttpServerErrorException;
 import org.springframework.web.client.RestClient;
 
 import static com.example.backend.support.AddressBuilder.anAddress;
@@ -94,7 +94,7 @@ class GeocodingServiceTest {
         nominatimServer.expect(times(MAX_ATTEMPTS), requestTo(containsString(BERLIN))).andRespond(withServerError());
 
         assertThatThrownBy(() -> geocodingService.geocode(anAddress().withCity(BERLIN).build()))
-                .isInstanceOf(HttpServerErrorException.class);
+                .isInstanceOf(GeocodingException.class);
 
         nominatimServer.verify();
     }

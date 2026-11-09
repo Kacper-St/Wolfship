@@ -14,6 +14,7 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 import java.time.LocalDateTime;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.concurrent.CompletionException;
 
 @Slf4j
 @RestControllerAdvice
@@ -30,6 +31,14 @@ public class GlobalExceptionHandler {
         );
 
         return new ResponseEntity<>(response, ex.getHttpStatus());
+    }
+
+    @ExceptionHandler(CompletionException.class)
+    public ResponseEntity<ApiResponse<Void>> handleCompletionException(CompletionException ex) {
+        if (ex.getCause() instanceof BaseBusinessException businessException) {
+            return handleBusinessException(businessException);
+        }
+        return handleGeneralException(ex);
     }
 
     @ExceptionHandler(MethodArgumentNotValidException.class)

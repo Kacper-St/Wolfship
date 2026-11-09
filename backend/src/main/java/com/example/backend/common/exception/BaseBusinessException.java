@@ -12,4 +12,9 @@ public abstract class BaseBusinessException extends RuntimeException {
         super(message);
         this.httpStatus = httpStatus;
     }
+
+    public BaseBusinessException(String message, HttpStatus httpStatus, Throwable cause) {
+        super(message, cause);
+        this.httpStatus = httpStatus;
+    }
 }

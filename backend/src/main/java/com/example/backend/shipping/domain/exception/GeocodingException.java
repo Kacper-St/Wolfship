@@ -5,7 +5,7 @@ import org.springframework.http.HttpStatus;
 
 public class GeocodingException extends BaseBusinessException {
 
-    public GeocodingException(String message) {
-        super(message, HttpStatus.SERVICE_UNAVAILABLE);
+    public GeocodingException(String message, Throwable cause) {
+        super(message, HttpStatus.SERVICE_UNAVAILABLE, cause);
     }
 }

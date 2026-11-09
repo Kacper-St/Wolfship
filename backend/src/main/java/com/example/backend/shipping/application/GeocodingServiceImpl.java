@@ -1,5 +1,6 @@
 package com.example.backend.shipping.application;
 
+import com.example.backend.shipping.domain.exception.GeocodingException;
 import com.example.backend.shipping.domain.exception.InvalidAddressException;
 import com.example.backend.shipping.domain.model.valueobject.Address;
 import com.example.backend.shipping.domain.model.valueobject.GeoPoint;
@@ -35,17 +36,7 @@ public class GeocodingServiceImpl implements GeocodingService {
 
     @Override
     public GeoPoint geocode(Address address) {
-        String query = buildQuery(address);
-
-        List<Map<String, Object>> results = nominatimRestClient.get()
-                .uri(uriBuilder -> uriBuilder
-                        .path("/search")
-                        .queryParam("q", query)
-                        .queryParam("format", "json")
-                        .queryParam("limit", 1)
-                        .build())
-                .retrieve()
-                .body(new ParameterizedTypeReference<>() {});
+        List<Map<String, Object>> results = search(buildQuery(address));
 
         if (results == null || results.isEmpty()) {
             log.warn("Geocoding found no coordinates for address");
@@ -59,6 +50,22 @@ public class GeocodingServiceImpl implements GeocodingService {
         log.info("Geocoding successful: lat={}, lon={}", lat, lon);
 
         return new GeoPoint(lat, lon);
+    }
+
+    private List<Map<String, Object>> search(String query) {
+        try {
+            return nominatimRestClient.get()
+                    .uri(uriBuilder -> uriBuilder
+                            .path("/search")
+                            .queryParam("q", query)
+                            .queryParam("format", "json")
+                            .queryParam("limit", 1)
+                            .build())
+                    .retrieve()
+                    .body(new ParameterizedTypeReference<>() {});
+        } catch (RestClientException e) {
+            throw new GeocodingException("Geocoding service is unavailable", e);
+        }
     }
 
     private String buildQuery(Address address) {
