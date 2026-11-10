@@ -4,10 +4,14 @@ import com.example.backend.common.config.CacheConfig;
 import com.example.backend.shipping.application.GeocodingService;
 import com.example.backend.shipping.application.GeocodingServiceImpl;
 import com.example.backend.shipping.domain.exception.GeocodingException;
+import com.example.backend.shipping.domain.exception.InvalidAddressException;
 import com.example.backend.shipping.domain.model.valueobject.Address;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.cache.annotation.EnableCaching;
 import org.springframework.context.annotation.Bean;
@@ -18,7 +22,10 @@ import org.springframework.resilience.annotation.EnableResilientMethods;
 import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.context.junit.jupiter.SpringJUnitConfig;
 import org.springframework.test.web.client.MockRestServiceServer;
+import org.springframework.test.web.client.ResponseCreator;
 import org.springframework.web.client.RestClient;
+
+import java.util.stream.Stream;
 
 import static com.example.backend.support.AddressBuilder.anAddress;
 import static com.example.backend.support.GeocodingStubs.BERLIN;
@@ -32,6 +39,7 @@ import static org.hamcrest.Matchers.containsString;
 import static org.springframework.test.web.client.ExpectedCount.once;
 import static org.springframework.test.web.client.ExpectedCount.times;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.requestTo;
+import static org.springframework.test.web.client.response.MockRestResponseCreators.withBadRequest;
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withServerError;
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withSuccess;
 
@@ -95,6 +103,24 @@ class GeocodingServiceTest {
 
         assertThatThrownBy(() -> geocodingService.geocode(anAddress().withCity(BERLIN).build()))
                 .isInstanceOf(GeocodingException.class);
+
+        nominatimServer.verify();
+    }
+
+    static Stream<Arguments> nonRetryableResponses() {
+        return Stream.of(
+                Arguments.of(withBadRequest(), GeocodingException.class),
+                Arguments.of(withSuccess("[]", MediaType.APPLICATION_JSON), InvalidAddressException.class));
+    }
+
+    @ParameterizedTest
+    @MethodSource("nonRetryableResponses")
+    @DisplayName("does not retry client error or missing address")
+    void doesNotRetryClientErrorOrMissingAddress(ResponseCreator response, Class<? extends Exception> expected) {
+        nominatimServer.expect(once(), requestTo(containsString(BERLIN))).andRespond(response);
+
+        assertThatThrownBy(() -> geocodingService.geocode(anAddress().withCity(BERLIN).build()))
+                .isInstanceOf(expected);
 
         nominatimServer.verify();
     }
