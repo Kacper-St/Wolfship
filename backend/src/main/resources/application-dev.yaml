@@ -4,7 +4,7 @@ spring:
 
 logging:
   level:
-    com.example.backend: DEBUG
+    pl.wolfship: DEBUG
 
 app:
   seed:

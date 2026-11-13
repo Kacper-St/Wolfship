@@ -8,10 +8,10 @@
 		<version>4.0.7</version>
 		<relativePath/>
 	</parent>
-	<groupId>com.example</groupId>
-	<artifactId>backend</artifactId>
+	<groupId>pl.wolfship</groupId>
+	<artifactId>wolfship-core</artifactId>
 	<version>0.0.1-SNAPSHOT</version>
-	<name>backend</name>
+	<name>wolfship-core</name>
 	<description>Wolfship delivery App</description>
 
 	<properties>
