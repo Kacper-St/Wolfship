@@ -101,8 +101,8 @@
 
 		<dependency>
 			<groupId>org.keycloak</groupId>
-			<artifactId>keycloak-admin-client</artifactId>
-			<version>26.0.12</version>
+			<artifactId>keycloak-admin-client-jackson3</artifactId>
+			<version>26.0.13</version>
 		</dependency>
 
 		<dependency>
