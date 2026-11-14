@@ -2,7 +2,7 @@ package pl.wolfship.operations;
 
 import pl.wolfship.operations.api.mapper.OperationsMapper;
 import pl.wolfship.operations.application.CourierService;
-import pl.wolfship.operations.application.CourierServiceImpl;
+import pl.wolfship.operations.application.CourierService;
 import pl.wolfship.operations.domain.repository.CancelledShipmentRepository;
 import pl.wolfship.operations.domain.repository.CourierRepository;
 import pl.wolfship.operations.domain.repository.TaskRepository;
@@ -41,8 +41,8 @@ class CourierServiceRetryTest {
 
     @Configuration
     @EnableResilientMethods
-    @EnableTransactionManagement(proxyTargetClass = true)
-    @Import(CourierServiceImpl.class)
+    @EnableTransactionManagement
+    @Import(CourierService.class)
     static class RetryTestConfiguration {
     }
 

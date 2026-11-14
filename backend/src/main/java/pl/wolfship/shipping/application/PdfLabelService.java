@@ -27,7 +27,7 @@ import java.io.InputStream;
 @Slf4j
 @Service
 @RequiredArgsConstructor
-public class LabelServiceImpl implements LabelService {
+public class PdfLabelService implements LabelService {
 
     private final MinioClient minioClient;
 

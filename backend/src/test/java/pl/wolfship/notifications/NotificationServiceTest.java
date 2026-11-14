@@ -1,6 +1,6 @@
 package pl.wolfship.notifications;
 
-import pl.wolfship.notifications.application.NotificationServiceImpl;
+import pl.wolfship.notifications.application.NotificationService;
 import pl.wolfship.notifications.domain.model.NotificationStatus;
 import pl.wolfship.notifications.infrastructure.EmailService;
 import org.junit.jupiter.api.BeforeEach;
@@ -17,8 +17,8 @@ import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.verify;
 
 @ExtendWith(MockitoExtension.class)
-@DisplayName("NotificationServiceImpl")
-class NotificationServiceImplTest {
+@DisplayName("NotificationService")
+class NotificationServiceTest {
 
     private static final String PUBLIC_BASE_URL = "https://wolfship.test";
     private static final String RECIPIENT = "receiver@test.com";
@@ -28,11 +28,11 @@ class NotificationServiceImplTest {
     @Mock
     private EmailService emailService;
 
-    private NotificationServiceImpl notificationService;
+    private NotificationService notificationService;
 
     @BeforeEach
     void setUp() {
-        notificationService = new NotificationServiceImpl(emailService, PUBLIC_BASE_URL);
+        notificationService = new NotificationService(emailService, PUBLIC_BASE_URL);
     }
 
     private String sentBody() {

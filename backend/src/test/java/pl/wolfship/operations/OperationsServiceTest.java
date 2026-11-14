@@ -3,7 +3,7 @@ package pl.wolfship.operations;
 import pl.wolfship.operations.api.dto.ScanRequest;
 import pl.wolfship.operations.api.mapper.OperationsMapper;
 import pl.wolfship.operations.application.CourierService;
-import pl.wolfship.operations.application.OperationsServiceImpl;
+import pl.wolfship.operations.application.OperationsService;
 import pl.wolfship.operations.application.event.ShipmentScannedEvent;
 import pl.wolfship.operations.domain.exception.TaskNotCompletedException;
 import pl.wolfship.operations.domain.exception.TaskNotFoundException;
@@ -37,8 +37,8 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
-@DisplayName("OperationsServiceImpl")
-class OperationsServiceImplTest {
+@DisplayName("OperationsService")
+class OperationsServiceTest {
 
     private static final Instant NOW = Instant.parse("2026-09-19T10:00:00Z");
 
@@ -50,7 +50,7 @@ class OperationsServiceImplTest {
 
     private final Clock clock = Clock.fixed(NOW, ZoneOffset.UTC);
 
-    private OperationsServiceImpl operationsService;
+    private OperationsService operationsService;
 
     private final UUID userId = UUID.randomUUID();
     private final UUID courierId = UUID.randomUUID();
@@ -59,7 +59,7 @@ class OperationsServiceImplTest {
 
     @BeforeEach
     void setUp() {
-        operationsService = new OperationsServiceImpl(
+        operationsService = new OperationsService(
                 taskRepository, courierService, operationsMapper, eventPublisher,
                 cancelledShipmentRepository, clock);
     }

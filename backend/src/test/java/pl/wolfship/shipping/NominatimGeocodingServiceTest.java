@@ -2,7 +2,7 @@ package pl.wolfship.shipping;
 
 import pl.wolfship.common.config.CacheConfig;
 import pl.wolfship.shipping.application.GeocodingService;
-import pl.wolfship.shipping.application.GeocodingServiceImpl;
+import pl.wolfship.shipping.application.NominatimGeocodingService;
 import pl.wolfship.shipping.domain.exception.GeocodingException;
 import pl.wolfship.shipping.domain.exception.InvalidAddressException;
 import pl.wolfship.shipping.domain.model.valueobject.Address;
@@ -43,17 +43,17 @@ import static org.springframework.test.web.client.response.MockRestResponseCreat
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withServerError;
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withSuccess;
 
-@SpringJUnitConfig(GeocodingServiceTest.GeocodingTestConfiguration.class)
+@SpringJUnitConfig(NominatimGeocodingServiceTest.GeocodingTestConfiguration.class)
 @TestPropertySource(properties = "app.geocoding.retry.delay=1ms")
-@DisplayName("GeocodingService")
-class GeocodingServiceTest {
+@DisplayName("NominatimGeocodingService")
+class NominatimGeocodingServiceTest {
 
     private static final int MAX_ATTEMPTS = 3;
 
     @Configuration
     @EnableCaching(proxyTargetClass = true)
     @EnableResilientMethods
-    @Import({GeocodingServiceImpl.class, CacheConfig.class})
+    @Import({NominatimGeocodingService.class, CacheConfig.class})
     static class GeocodingTestConfiguration {
 
         @Bean

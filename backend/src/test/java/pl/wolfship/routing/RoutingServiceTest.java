@@ -2,7 +2,7 @@ package pl.wolfship.routing;
 
 import pl.wolfship.routing.api.dto.RouteResponse;
 import pl.wolfship.routing.api.mapper.RoutingMapper;
-import pl.wolfship.routing.application.RoutingServiceImpl;
+import pl.wolfship.routing.application.RoutingService;
 import pl.wolfship.routing.application.ZoneResolverService;
 import pl.wolfship.routing.application.event.RouteCalculatedEvent;
 import pl.wolfship.routing.application.graph.HubGraphService;
@@ -31,8 +31,8 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
-@DisplayName("RoutingServiceImpl")
-class RoutingServiceImplTest {
+@DisplayName("RoutingService")
+class RoutingServiceTest {
 
     @Mock private ZoneResolverService zoneResolverService;
     @Mock private HubGraphService hubGraphService;
@@ -40,7 +40,7 @@ class RoutingServiceImplTest {
     @Mock private ApplicationEventPublisher eventPublisher;
     @Mock private RoutingMapper routingMapper;
 
-    private RoutingServiceImpl routingService;
+    private RoutingService routingService;
 
     private final UUID shipmentId = UUID.randomUUID();
     private final UUID sourceHubId = UUID.randomUUID();
@@ -50,7 +50,7 @@ class RoutingServiceImplTest {
 
     @BeforeEach
     void setUp() {
-        routingService = new RoutingServiceImpl(
+        routingService = new RoutingService(
                 zoneResolverService, hubGraphService,
                 shipmentRouteRepository, eventPublisher, routingMapper);
     }

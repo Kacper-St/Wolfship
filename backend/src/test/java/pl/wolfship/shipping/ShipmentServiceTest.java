@@ -8,7 +8,7 @@ import pl.wolfship.shipping.api.mapper.ShipmentMapper;
 import pl.wolfship.shipping.application.GeocodingService;
 import pl.wolfship.shipping.application.LabelService;
 import pl.wolfship.shipping.application.ShipmentPersistenceService;
-import pl.wolfship.shipping.application.ShipmentServiceImpl;
+import pl.wolfship.shipping.application.ShipmentService;
 import pl.wolfship.shipping.application.TrackingNumberGenerator;
 import pl.wolfship.shipping.application.event.ShipmentCancelledEvent;
 import pl.wolfship.shipping.domain.exception.InvalidTrackingNumberException;
@@ -56,13 +56,13 @@ import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
-@DisplayName("ShipmentServiceImpl")
-class ShipmentServiceImplTest {
+@DisplayName("ShipmentService")
+class ShipmentServiceTest {
 
     private static final Instant NOW = Instant.parse("2026-09-24T18:00:00Z");
     private static final String LABEL_PATH = "labels/" + TRACKING_NUMBER + ".pdf";
     private static final UUID OWNER_ID = UUID.fromString("5f0c2a4e-8d1b-4c3a-9e7f-2b6d8a1c4e30");
-    private static final String VIEWERS = "pl.wolfship.shipping.ShipmentServiceImplTest#viewers";
+    private static final String VIEWERS = "pl.wolfship.shipping.ShipmentServiceTest#viewers";
 
     @Mock private ShipmentRepository shipmentRepository;
     @Mock private GeocodingService geocodingService;
@@ -74,11 +74,11 @@ class ShipmentServiceImplTest {
 
     private final Clock clock = Clock.fixed(NOW, ZoneOffset.UTC);
 
-    private ShipmentServiceImpl shipmentService;
+    private ShipmentService shipmentService;
 
     @BeforeEach
     void setUp() {
-        shipmentService = new ShipmentServiceImpl(shipmentRepository, geocodingService, labelService,
+        shipmentService = new ShipmentService(shipmentRepository, geocodingService, labelService,
                 trackingNumberGenerator, shipmentMapper, eventPublisher, shipmentPersistenceService,
                 clock, new SortValidator(), Runnable::run);
     }

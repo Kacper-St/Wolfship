@@ -1,10 +1,57 @@
 package pl.wolfship.tracking.application;
 
 import pl.wolfship.tracking.api.dto.TrackingEventResponse;
+import pl.wolfship.tracking.api.mapper.TrackingMapper;
+import pl.wolfship.tracking.domain.exception.TrackingEventNotFoundException;
+import pl.wolfship.tracking.domain.model.TrackingEvent;
+import pl.wolfship.tracking.domain.model.TrackingStatus;
+import pl.wolfship.tracking.domain.repository.TrackingEventRepository;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
+import java.util.UUID;
 
-public interface TrackingService {
-    void recordEvent(TrackingEventCommand command);
-    List<TrackingEventResponse> getHistory(String trackingNumber);
+@Slf4j
+@Service
+@RequiredArgsConstructor
+public class TrackingService {
+
+    private final TrackingEventRepository trackingEventRepository;
+    private final TrackingMapper trackingMapper;
+
+    @Transactional
+    public void recordEvent(TrackingEventCommand command) {
+
+        log.info("Recording tracking event for shipment: {} status: {}", command.trackingNumber(), command.status());
+
+        TrackingEvent event = TrackingEvent.builder()
+                .shipmentId(command.shipmentId())
+                .trackingNumber(command.trackingNumber())
+                .status(command.status())
+                .description(command.description())
+                .location(command.location())
+                .build();
+
+        trackingEventRepository.save(event);
+
+        log.info("Tracking event recorded successfully for: {}", command.trackingNumber());
+    }
+
+    @Transactional(readOnly = true)
+    public List<TrackingEventResponse> getHistory(String trackingNumber) {
+        log.info("Getting tracking history for: {}", trackingNumber);
+
+        List<TrackingEvent> events = trackingEventRepository.findAllByTrackingNumberOrderByCreatedAtDesc(trackingNumber);
+
+        if (events.isEmpty()) {
+            throw new TrackingEventNotFoundException(trackingNumber);
+        }
+
+        return events.stream()
+                .map(trackingMapper::toResponse)
+                .toList();
+    }
 }

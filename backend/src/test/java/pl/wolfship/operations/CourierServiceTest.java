@@ -2,7 +2,7 @@ package pl.wolfship.operations;
 
 import pl.wolfship.operations.api.dto.AssignCourierRequest;
 import pl.wolfship.operations.api.mapper.OperationsMapper;
-import pl.wolfship.operations.application.CourierServiceImpl;
+import pl.wolfship.operations.application.CourierService;
 import pl.wolfship.operations.domain.model.*;
 import pl.wolfship.operations.domain.repository.CancelledShipmentRepository;
 import pl.wolfship.operations.domain.repository.CourierRepository;
@@ -27,15 +27,15 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
-@DisplayName("CourierServiceImpl")
-class CourierServiceImplTest {
+@DisplayName("CourierService")
+class CourierServiceTest {
 
     @Mock private CourierRepository courierRepository;
     @Mock private TaskRepository taskRepository;
     @Mock private OperationsMapper operationsMapper;
     @Mock private CancelledShipmentRepository cancelledShipmentRepository;
 
-    private CourierServiceImpl courierService;
+    private CourierService courierService;
 
     private final UUID shipmentId = UUID.randomUUID();
     private final UUID sourceZoneId = UUID.randomUUID();
@@ -47,7 +47,7 @@ class CourierServiceImplTest {
 
     @BeforeEach
     void setUp() {
-        courierService = new CourierServiceImpl(
+        courierService = new CourierService(
                 courierRepository, taskRepository, operationsMapper, cancelledShipmentRepository);
     }
 
