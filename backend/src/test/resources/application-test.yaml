@@ -6,6 +6,6 @@ spring:
     password: test
 
 app:
-  minio:
+  s3:
     access-key: test
     secret-key: test
