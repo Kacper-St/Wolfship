@@ -22,7 +22,6 @@ jobs:
           cache: maven
 
       - name: Build
-        working-directory: backend
         run: ./mvnw clean verify -B
 
       - name: Upload test reports
@@ -36,8 +35,7 @@ jobs:
             backend/target/site/jacoco
 
       - name: Build Docker image
-        working-directory: backend
-        run: docker build -t wolfship-backend:${{ github.sha }} .
+        run: docker build -f backend/Dockerfile -t wolfship-backend:${{ github.sha }} .
 
       - name: Scan image for vulnerabilities
         uses: aquasecurity/trivy-action@v0.36.0
