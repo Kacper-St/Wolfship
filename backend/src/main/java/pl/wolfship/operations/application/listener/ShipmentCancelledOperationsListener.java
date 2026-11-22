@@ -1,7 +1,7 @@
 package pl.wolfship.operations.application.listener;
 
 import pl.wolfship.operations.application.OperationsService;
-import pl.wolfship.shipping.application.event.ShipmentCancelledEvent;
+import pl.wolfship.events.ShipmentCancelledEvent;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.scheduling.annotation.Async;

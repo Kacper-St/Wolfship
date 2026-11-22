@@ -5,7 +5,7 @@ import pl.wolfship.common.security.Requester;
 import pl.wolfship.shipping.api.dto.ShipmentRequest;
 import pl.wolfship.shipping.api.dto.ShipmentResponse;
 import pl.wolfship.shipping.api.mapper.ShipmentMapper;
-import pl.wolfship.shipping.application.event.ShipmentCancelledEvent;
+import pl.wolfship.events.ShipmentCancelledEvent;
 import pl.wolfship.shipping.domain.exception.LabelGenerationException;
 import pl.wolfship.shipping.domain.exception.ShipmentAccessDeniedException;
 import pl.wolfship.shipping.domain.exception.ShipmentCannotBeCancelledException;

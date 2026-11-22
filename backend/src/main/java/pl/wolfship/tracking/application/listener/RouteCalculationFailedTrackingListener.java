@@ -1,6 +1,6 @@
 package pl.wolfship.tracking.application.listener;
 
-import pl.wolfship.routing.application.event.RouteCalculationFailedEvent;
+import pl.wolfship.events.RouteCalculationFailedEvent;
 import pl.wolfship.tracking.application.TrackingEventCommand;
 import pl.wolfship.tracking.application.TrackingService;
 import pl.wolfship.tracking.domain.model.TrackingStatus;

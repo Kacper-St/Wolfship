@@ -1,9 +1,9 @@
 package pl.wolfship.notifications.application.listener;
 
-import pl.wolfship.operations.application.event.ShipmentScannedEvent;
+import pl.wolfship.events.ShipmentScannedEvent;
 import pl.wolfship.notifications.application.NotificationService;
 import pl.wolfship.notifications.domain.model.NotificationStatus;
-import pl.wolfship.operations.domain.model.TaskCompletionStatus;
+import pl.wolfship.events.TaskCompletionStatus;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.scheduling.annotation.Async;

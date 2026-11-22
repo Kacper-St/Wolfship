@@ -1,6 +1,6 @@
 package pl.wolfship.tracking.application.listener;
 
-import pl.wolfship.shipping.application.event.ShipmentCreatedEvent;
+import pl.wolfship.events.ShipmentCreatedEvent;
 import pl.wolfship.tracking.application.TrackingEventCommand;
 import pl.wolfship.tracking.application.TrackingService;
 import pl.wolfship.tracking.domain.model.TrackingStatus;

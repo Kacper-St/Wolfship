@@ -1,4 +1,4 @@
-package pl.wolfship.routing.application.event;
+package pl.wolfship.events;
 
 import java.util.UUID;
 

@@ -1,6 +1,6 @@
 package pl.wolfship.shipping.application;
 
-import pl.wolfship.shipping.application.event.ShipmentCreatedEvent;
+import pl.wolfship.events.ShipmentCreatedEvent;
 import pl.wolfship.shipping.domain.model.Shipment;
 import pl.wolfship.shipping.domain.model.valueobject.GeoPoint;
 import pl.wolfship.shipping.domain.repository.ShipmentRepository;

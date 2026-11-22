@@ -7,7 +7,7 @@ import pl.wolfship.operations.domain.model.*;
 import pl.wolfship.operations.domain.repository.CancelledShipmentRepository;
 import pl.wolfship.operations.domain.repository.CourierRepository;
 import pl.wolfship.operations.domain.repository.TaskRepository;
-import pl.wolfship.routing.application.event.RouteCalculatedEvent;
+import pl.wolfship.events.RouteCalculatedEvent;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;

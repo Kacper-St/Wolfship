@@ -8,7 +8,7 @@ import pl.wolfship.operations.domain.model.*;
 import pl.wolfship.operations.domain.repository.CancelledShipmentRepository;
 import pl.wolfship.operations.domain.repository.CourierRepository;
 import pl.wolfship.operations.domain.repository.TaskRepository;
-import pl.wolfship.routing.application.event.RouteCalculatedEvent;
+import pl.wolfship.events.RouteCalculatedEvent;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.dao.DataAccessException;

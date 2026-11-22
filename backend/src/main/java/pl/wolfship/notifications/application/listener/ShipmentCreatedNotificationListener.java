@@ -1,6 +1,6 @@
 package pl.wolfship.notifications.application.listener;
 
-import pl.wolfship.shipping.application.event.ShipmentCreatedEvent;
+import pl.wolfship.events.ShipmentCreatedEvent;
 import pl.wolfship.notifications.application.NotificationService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;

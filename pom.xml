@@ -16,6 +16,7 @@
 	<description>Wolfship delivery App</description>
 
 	<modules>
+		<module>wolfship-events</module>
 		<module>backend</module>
 	</modules>
 
@@ -27,6 +28,11 @@
 
 	<dependencyManagement>
 		<dependencies>
+			<dependency>
+				<groupId>pl.wolfship</groupId>
+				<artifactId>wolfship-events</artifactId>
+				<version>${project.version}</version>
+			</dependency>
 			<dependency>
 				<groupId>software.amazon.awssdk</groupId>
 				<artifactId>bom</artifactId>

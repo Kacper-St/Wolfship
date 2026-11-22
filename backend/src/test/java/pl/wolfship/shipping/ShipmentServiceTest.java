@@ -10,7 +10,7 @@ import pl.wolfship.shipping.application.LabelService;
 import pl.wolfship.shipping.application.ShipmentPersistenceService;
 import pl.wolfship.shipping.application.ShipmentService;
 import pl.wolfship.shipping.application.TrackingNumberGenerator;
-import pl.wolfship.shipping.application.event.ShipmentCancelledEvent;
+import pl.wolfship.events.ShipmentCancelledEvent;
 import pl.wolfship.shipping.domain.exception.InvalidTrackingNumberException;
 import pl.wolfship.shipping.domain.exception.ShipmentAccessDeniedException;
 import pl.wolfship.shipping.domain.exception.ShipmentCannotBeCancelledException;

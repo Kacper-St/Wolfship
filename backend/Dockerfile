@@ -1,6 +1,7 @@
 FROM maven:3.9-eclipse-temurin-25-alpine AS build
 WORKDIR /app
 COPY pom.xml .
+COPY wolfship-events wolfship-events
 COPY backend backend
 RUN mvn -pl backend -am clean package -DskipTests -B
 

@@ -1,6 +1,6 @@
 package pl.wolfship.shipping;
 
-import pl.wolfship.routing.application.event.RouteCalculationFailedEvent;
+import pl.wolfship.events.RouteCalculationFailedEvent;
 import pl.wolfship.shipping.application.listener.RouteCalculationFailedListener;
 import pl.wolfship.shipping.domain.model.Shipment;
 import pl.wolfship.shipping.domain.model.ShipmentStatus;

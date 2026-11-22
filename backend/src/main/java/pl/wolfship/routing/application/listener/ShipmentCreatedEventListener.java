@@ -1,8 +1,8 @@
 package pl.wolfship.routing.application.listener;
 
 import pl.wolfship.routing.application.RoutingService;
-import pl.wolfship.routing.application.event.RouteCalculationFailedEvent;
-import pl.wolfship.shipping.application.event.ShipmentCreatedEvent;
+import pl.wolfship.events.RouteCalculationFailedEvent;
+import pl.wolfship.events.ShipmentCreatedEvent;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.ApplicationEventPublisher;

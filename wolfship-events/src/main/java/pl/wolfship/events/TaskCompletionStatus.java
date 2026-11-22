@@ -1,4 +1,4 @@
-package pl.wolfship.operations.domain.model;
+package pl.wolfship.events;
 
 public enum TaskCompletionStatus {
     PICKED_UP,

@@ -1,6 +1,4 @@
-package pl.wolfship.operations.application.event;
-
-import pl.wolfship.operations.domain.model.TaskCompletionStatus;
+package pl.wolfship.events;
 
 import java.util.UUID;
 

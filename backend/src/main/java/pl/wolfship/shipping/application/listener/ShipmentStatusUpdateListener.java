@@ -1,7 +1,7 @@
 package pl.wolfship.shipping.application.listener;
 
-import pl.wolfship.operations.application.event.ShipmentScannedEvent;
-import pl.wolfship.operations.domain.model.TaskCompletionStatus;
+import pl.wolfship.events.ShipmentScannedEvent;
+import pl.wolfship.events.TaskCompletionStatus;
 import pl.wolfship.shipping.domain.exception.ShipmentNotFoundException;
 import pl.wolfship.shipping.domain.model.Shipment;
 import pl.wolfship.shipping.domain.model.ShipmentStatus;

@@ -1,11 +1,11 @@
 package pl.wolfship.routing;
 
 import pl.wolfship.routing.application.RoutingService;
-import pl.wolfship.routing.application.event.RouteCalculationFailedEvent;
+import pl.wolfship.events.RouteCalculationFailedEvent;
 import pl.wolfship.routing.application.listener.ShipmentCreatedEventListener;
 import pl.wolfship.routing.domain.exception.RouteCalculationException;
 import pl.wolfship.routing.domain.exception.ZoneNotFoundException;
-import pl.wolfship.shipping.application.event.ShipmentCreatedEvent;
+import pl.wolfship.events.ShipmentCreatedEvent;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;

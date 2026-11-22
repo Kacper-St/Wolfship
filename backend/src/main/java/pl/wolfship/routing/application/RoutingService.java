@@ -7,7 +7,7 @@ import pl.wolfship.routing.domain.exception.RouteNotFoundException;
 import pl.wolfship.routing.domain.model.ShipmentRoute;
 import pl.wolfship.routing.domain.model.Zone;
 import pl.wolfship.routing.domain.repository.ShipmentRouteRepository;
-import pl.wolfship.routing.application.event.RouteCalculatedEvent;
+import pl.wolfship.events.RouteCalculatedEvent;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.ApplicationEventPublisher;

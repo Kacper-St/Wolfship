@@ -1,7 +1,7 @@
 package pl.wolfship.operations.application.listener;
 
 import pl.wolfship.operations.application.CourierService;
-import pl.wolfship.routing.application.event.RouteCalculatedEvent;
+import pl.wolfship.events.RouteCalculatedEvent;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.scheduling.annotation.Async;

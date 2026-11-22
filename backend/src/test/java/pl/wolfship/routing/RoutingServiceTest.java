@@ -4,7 +4,7 @@ import pl.wolfship.routing.api.dto.RouteResponse;
 import pl.wolfship.routing.api.mapper.RoutingMapper;
 import pl.wolfship.routing.application.RoutingService;
 import pl.wolfship.routing.application.ZoneResolverService;
-import pl.wolfship.routing.application.event.RouteCalculatedEvent;
+import pl.wolfship.events.RouteCalculatedEvent;
 import pl.wolfship.routing.application.graph.HubGraphService;
 import pl.wolfship.routing.domain.exception.RouteNotFoundException;
 import pl.wolfship.routing.domain.model.Hub;
