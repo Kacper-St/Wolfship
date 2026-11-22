@@ -30,12 +30,12 @@ jobs:
         with:
           name: test-reports
           path: |
-            backend/target/surefire-reports
-            backend/target/failsafe-reports
-            backend/target/site/jacoco
+            **/target/surefire-reports
+            **/target/failsafe-reports
+            **/target/site/jacoco
 
       - name: Build Docker image
-        run: docker build -f backend/Dockerfile -t wolfship-backend:${{ github.sha }} .
+        run: docker build -f wolfship-core/core-app/Dockerfile -t wolfship-backend:${{ github.sha }} .
 
       - name: Scan image for vulnerabilities
         uses: aquasecurity/trivy-action@v0.36.0
