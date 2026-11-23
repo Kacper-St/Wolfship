@@ -15,6 +15,7 @@
 	<modules>
 		<module>core-common</module>
 		<module>core-tracking</module>
+		<module>core-notifications</module>
 		<module>core-app</module>
 	</modules>
 </project>
