@@ -16,8 +16,6 @@ import org.springframework.context.ApplicationEventPublisher;
 
 import java.util.UUID;
 
-import static pl.wolfship.support.GeocodingStubs.KRAKOW_POINT;
-import static pl.wolfship.support.GeocodingStubs.WARSAW_POINT;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyDouble;
 import static org.mockito.Mockito.verify;
@@ -30,6 +28,10 @@ class ShipmentCreatedEventListenerTest {
 
     private static final String TRACKING_NUMBER = "WLF-20260927-ABCD1234";
     private static final String RECEIVER_EMAIL = "receiver@test.com";
+    private static final double WARSAW_LATITUDE = 52.2297;
+    private static final double WARSAW_LONGITUDE = 21.0122;
+    private static final double KRAKOW_LATITUDE = 50.0614;
+    private static final double KRAKOW_LONGITUDE = 19.9366;
 
     @Mock
     private RoutingService routingService;
@@ -48,7 +50,7 @@ class ShipmentCreatedEventListenerTest {
 
     private ShipmentCreatedEvent warsawToKrakow() {
         return new ShipmentCreatedEvent(shipmentId, TRACKING_NUMBER, UUID.randomUUID(), RECEIVER_EMAIL,
-                KRAKOW_POINT.latitude(), KRAKOW_POINT.longitude(), WARSAW_POINT.latitude(), WARSAW_POINT.longitude(),
+                KRAKOW_LATITUDE, KRAKOW_LONGITUDE, WARSAW_LATITUDE, WARSAW_LONGITUDE,
                 "labels/test-label.pdf");
     }
 
@@ -63,7 +65,7 @@ class ShipmentCreatedEventListenerTest {
         listener.onShipmentCreated(warsawToKrakow());
 
         verify(routingService).calculateAndSaveRoute(shipmentId, TRACKING_NUMBER, RECEIVER_EMAIL,
-                WARSAW_POINT.latitude(), WARSAW_POINT.longitude(), KRAKOW_POINT.latitude(), KRAKOW_POINT.longitude());
+                WARSAW_LATITUDE, WARSAW_LONGITUDE, KRAKOW_LATITUDE, KRAKOW_LONGITUDE);
         verifyNoInteractions(eventPublisher);
     }
 
