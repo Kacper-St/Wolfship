@@ -18,6 +18,7 @@
 		<module>core-notifications</module>
 		<module>core-routing</module>
 		<module>core-operations</module>
+		<module>core-shipping</module>
 		<module>core-app</module>
 	</modules>
 </project>

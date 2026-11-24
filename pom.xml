@@ -59,6 +59,17 @@
 				<version>${project.version}</version>
 			</dependency>
 			<dependency>
+				<groupId>pl.wolfship</groupId>
+				<artifactId>core-shipping</artifactId>
+				<version>${project.version}</version>
+			</dependency>
+			<dependency>
+				<groupId>pl.wolfship</groupId>
+				<artifactId>core-shipping</artifactId>
+				<version>${project.version}</version>
+				<type>test-jar</type>
+			</dependency>
+			<dependency>
 				<groupId>software.amazon.awssdk</groupId>
 				<artifactId>bom</artifactId>
 				<version>${awssdk.version}</version>
