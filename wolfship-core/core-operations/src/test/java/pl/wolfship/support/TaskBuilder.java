@@ -9,8 +9,10 @@ import java.util.UUID;
 
 public final class TaskBuilder {
 
+    private static final String TRACKING_NUMBER = "WLF-20260924-ABCD1234";
+
     private UUID shipmentId = UUID.randomUUID();
-    private String trackingNumber = ShipmentBuilder.TRACKING_NUMBER;
+    private String trackingNumber = TRACKING_NUMBER;
     private Courier courier;
     private TaskType type = TaskType.PICKUP;
     private TaskStatus status = TaskStatus.PENDING;
