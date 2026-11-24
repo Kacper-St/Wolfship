@@ -14,11 +14,6 @@
 	<dependencies>
 		<dependency>
 			<groupId>pl.wolfship</groupId>
-			<artifactId>wolfship-events</artifactId>
-		</dependency>
-
-		<dependency>
-			<groupId>pl.wolfship</groupId>
 			<artifactId>core-common</artifactId>
 		</dependency>
 
@@ -45,6 +40,11 @@
 		<dependency>
 			<groupId>pl.wolfship</groupId>
 			<artifactId>core-shipping</artifactId>
+		</dependency>
+
+		<dependency>
+			<groupId>pl.wolfship</groupId>
+			<artifactId>core-users</artifactId>
 		</dependency>
 
 		<dependency>
@@ -95,11 +95,6 @@
 		</dependency>
 
 		<dependency>
-			<groupId>org.mapstruct</groupId>
-			<artifactId>mapstruct</artifactId>
-		</dependency>
-
-		<dependency>
 			<groupId>org.springdoc</groupId>
 			<artifactId>springdoc-openapi-starter-webmvc-ui</artifactId>
 		</dependency>
@@ -120,52 +115,6 @@
 			<artifactId>core-shipping</artifactId>
 			<type>test-jar</type>
 			<scope>test</scope>
-		</dependency>
-
-		<dependency>
-			<groupId>org.hibernate.orm</groupId>
-			<artifactId>hibernate-spatial</artifactId>
-		</dependency>
-
-		<dependency>
-			<groupId>software.amazon.awssdk</groupId>
-			<artifactId>s3</artifactId>
-			<exclusions>
-				<exclusion>
-					<groupId>software.amazon.awssdk</groupId>
-					<artifactId>netty-nio-client</artifactId>
-				</exclusion>
-			</exclusions>
-		</dependency>
-
-		<dependency>
-			<groupId>com.github.librepdf</groupId>
-			<artifactId>openpdf</artifactId>
-		</dependency>
-
-		<dependency>
-			<groupId>com.google.zxing</groupId>
-			<artifactId>core</artifactId>
-		</dependency>
-
-		<dependency>
-			<groupId>com.google.zxing</groupId>
-			<artifactId>javase</artifactId>
-		</dependency>
-
-		<dependency>
-			<groupId>org.jgrapht</groupId>
-			<artifactId>jgrapht-core</artifactId>
-		</dependency>
-
-		<dependency>
-			<groupId>org.springframework.boot</groupId>
-			<artifactId>spring-boot-starter-mail</artifactId>
-		</dependency>
-
-		<dependency>
-			<groupId>com.github.ben-manes.caffeine</groupId>
-			<artifactId>caffeine</artifactId>
 		</dependency>
 
 		<dependency>
