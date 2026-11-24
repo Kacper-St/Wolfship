@@ -24,6 +24,7 @@
 		<java.version>25</java.version>
 		<mapstruct.version>1.6.3</mapstruct.version>
 		<awssdk.version>2.59.1</awssdk.version>
+		<archunit.version>1.5.1</archunit.version>
 	</properties>
 
 	<dependencyManagement>
@@ -73,6 +74,11 @@
 				<groupId>pl.wolfship</groupId>
 				<artifactId>core-users</artifactId>
 				<version>${project.version}</version>
+			</dependency>
+			<dependency>
+				<groupId>com.tngtech.archunit</groupId>
+				<artifactId>archunit-junit5</artifactId>
+				<version>${archunit.version}</version>
 			</dependency>
 			<dependency>
 				<groupId>software.amazon.awssdk</groupId>
