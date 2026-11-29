@@ -6,6 +6,10 @@ spring:
     virtual:
       enabled: true
 
+  docker:
+    compose:
+      enabled: false
+
   task:
     execution:
       simple:

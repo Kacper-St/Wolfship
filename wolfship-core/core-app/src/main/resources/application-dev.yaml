@@ -1,4 +1,9 @@
 spring:
+  docker:
+    compose:
+      enabled: true
+      file: ../../infra/docker-compose.yml
+
   jpa:
     show-sql: true
 
