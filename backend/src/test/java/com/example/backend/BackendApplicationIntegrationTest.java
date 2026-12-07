@@ -1,11 +1,9 @@
 package com.example.backend;
 
-import com.example.backend.integration.BaseIntegrationTest;
+import com.example.backend.support.IntegrationTest;
 import org.junit.jupiter.api.Test;
-import org.springframework.boot.test.context.SpringBootTest;
 
-@SpringBootTest
-class BackendApplicationIntegrationTest extends BaseIntegrationTest {
+class BackendApplicationIntegrationTest extends IntegrationTest {
 
 	@Test
 	void contextLoads() {

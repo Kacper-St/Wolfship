@@ -1,0 +1,84 @@
+package com.example.backend.shipping.integration;
+
+import com.example.backend.support.IntegrationTest;
+import com.example.backend.support.UserSeeder;
+import com.jayway.jsonpath.JsonPath;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+
+import java.util.UUID;
+
+import static com.example.backend.support.GeocodingStubs.KRAKOW;
+import static com.example.backend.support.GeocodingStubs.WARSAW;
+import static org.assertj.core.api.Assertions.assertThat;
+
+@DisplayName("Shipment access — integration")
+class ShipmentAccessIntegrationTest extends IntegrationTest {
+
+    private static final int MAX_PAGE_SIZE = 100;
+
+    @Autowired private UserSeeder userSeeder;
+
+    private String ownerToken;
+    private String trackingNumber;
+
+    @BeforeEach
+    void createOwnedShipment() {
+        ownerToken = registerUser();
+        trackingNumber = api.createShipment(ownerToken, WARSAW, KRAKOW).getBody().getTrackingNumber();
+    }
+
+    private String registerUser() {
+        return api.register("user-" + UUID.randomUUID() + "@test.com");
+    }
+
+    @Test
+    @DisplayName("stranger cannot view, download label of or cancel someone else's shipment")
+    void strangerIsForbidden() {
+        String strangerToken = registerUser();
+
+        assertThat(api.getShipment(strangerToken, trackingNumber).getStatusCode()).isEqualTo(HttpStatus.FORBIDDEN);
+        assertThat(api.getLabel(strangerToken, trackingNumber).getStatusCode()).isEqualTo(HttpStatus.FORBIDDEN);
+        assertThat(api.cancel(strangerToken, trackingNumber).getStatusCode()).isEqualTo(HttpStatus.FORBIDDEN);
+    }
+
+    @Test
+    @DisplayName("admin views someone else's shipment")
+    void adminViewsAnyShipment() {
+        userSeeder.seedAdmin();
+        String adminToken = api.login(UserSeeder.ADMIN_EMAIL, UserSeeder.PASSWORD);
+
+        assertThat(api.getShipment(adminToken, trackingNumber).getStatusCode()).isEqualTo(HttpStatus.OK);
+    }
+
+    @Test
+    @DisplayName("rejects unknown sort property with 400")
+    void rejectsUnknownSortProperty() {
+        assertThat(api.myShipments(ownerToken, "?sort=foo").getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+    }
+
+    @Test
+    @DisplayName("lists own shipments newest first by default")
+    void listsNewestFirstByDefault() {
+        String newerTrackingNumber = api.createShipment(ownerToken, WARSAW, KRAKOW).getBody().getTrackingNumber();
+
+        ResponseEntity<String> page = api.myShipments(ownerToken, "");
+
+        assertThat(page.getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(JsonPath.<String>read(page.getBody(), "$.content[0].trackingNumber")).isEqualTo(newerTrackingNumber);
+        assertThat(JsonPath.<String>read(page.getBody(), "$.content[1].trackingNumber")).isEqualTo(trackingNumber);
+    }
+
+    @Test
+    @DisplayName("caps requested page size at 100")
+    void capsPageSize() {
+        ResponseEntity<String> page = api.myShipments(ownerToken, "?size=500");
+
+        assertThat(page.getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(JsonPath.<Integer>read(page.getBody(), "$.size")).isEqualTo(MAX_PAGE_SIZE);
+    }
+}

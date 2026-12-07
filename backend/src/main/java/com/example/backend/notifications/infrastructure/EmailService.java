@@ -24,7 +24,7 @@ public class EmailService {
             retryFor = {MailException.class},
             noRetryFor = {MailPreparationException.class},
             maxAttempts = 3,
-            backoff = @Backoff(delay = 2000, multiplier = 2)
+            backoff = @Backoff(delayExpression = "${app.mail.retry.delay-ms:2000}", multiplier = 2)
     )
 
     public void sendEmail(String to, String subject, String body) {

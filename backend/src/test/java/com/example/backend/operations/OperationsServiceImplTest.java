@@ -9,6 +9,7 @@ import com.example.backend.operations.domain.exception.TaskNotCompletedException
 import com.example.backend.operations.domain.exception.TaskNotFoundException;
 import com.example.backend.operations.domain.exception.UnauthorizedScanException;
 import com.example.backend.operations.domain.model.*;
+import com.example.backend.operations.domain.repository.CancelledShipmentRepository;
 import com.example.backend.operations.domain.repository.TaskRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -20,9 +21,14 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.context.ApplicationEventPublisher;
 
+import java.time.Clock;
+import java.time.Instant;
+import java.time.ZoneOffset;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
+import static com.example.backend.support.TaskBuilder.aTask;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
@@ -32,10 +38,15 @@ import static org.mockito.Mockito.*;
 @DisplayName("OperationsServiceImpl")
 class OperationsServiceImplTest {
 
+    private static final Instant NOW = Instant.parse("2026-09-19T10:00:00Z");
+
     @Mock private TaskRepository taskRepository;
     @Mock private CourierService courierService;
     @Mock private OperationsMapper operationsMapper;
     @Mock private ApplicationEventPublisher eventPublisher;
+    @Mock private CancelledShipmentRepository cancelledShipmentRepository;
+
+    private final Clock clock = Clock.fixed(NOW, ZoneOffset.UTC);
 
     private OperationsServiceImpl operationsService;
 
@@ -47,7 +58,8 @@ class OperationsServiceImplTest {
     @BeforeEach
     void setUp() {
         operationsService = new OperationsServiceImpl(
-                taskRepository, courierService, operationsMapper, eventPublisher);
+                taskRepository, courierService, operationsMapper, eventPublisher,
+                cancelledShipmentRepository, clock);
     }
 
     private Courier courier(UUID id) {
@@ -59,29 +71,26 @@ class OperationsServiceImplTest {
                 .build();
     }
 
-    private Task task(Courier courier, TaskType type, int sequenceOrder, TaskStatus status) {
-        return Task.builder()
-                .id(UUID.randomUUID())
-                .shipmentId(shipmentId)
-                .trackingNumber(trackingNumber)
-                .courier(courier)
-                .taskType(type)
-                .taskStatus(status)
-                .sequenceOrder(sequenceOrder)
-                .receiverEmail("receiver@test.com")
+    private Task pendingTask(Courier courier, TaskType type, int sequenceOrder) {
+        return aTask()
+                .withShipmentId(shipmentId)
+                .withTrackingNumber(trackingNumber)
+                .withCourier(courier)
+                .withType(type)
+                .withSequenceOrder(sequenceOrder)
                 .build();
     }
 
     private void mockScanSetup(Task task, Courier scanningCourier) {
         when(courierService.getCourierByUserId(userId)).thenReturn(scanningCourier);
-        when(taskRepository.findFirstByShipmentIdAndTaskStatusOrderBySequenceOrder(
-                shipmentId, TaskStatus.PENDING)).thenReturn(Optional.of(task));
+        when(taskRepository.findFirstByTrackingNumberAndTaskStatusOrderBySequenceOrder(
+                trackingNumber, TaskStatus.PENDING)).thenReturn(Optional.of(task));
 
         if (task.getSequenceOrder() > 1) {
-            Task previous = Task.builder()
-                    .taskType(TaskType.PICKUP)
-                    .taskStatus(TaskStatus.COMPLETED)
-                    .sequenceOrder(task.getSequenceOrder() - 1)
+            Task previous = aTask()
+                    .withShipmentId(shipmentId)
+                    .withStatus(TaskStatus.COMPLETED)
+                    .withSequenceOrder(task.getSequenceOrder() - 1)
                     .build();
             when(taskRepository.findByShipmentIdAndSequenceOrder(
                     shipmentId, task.getSequenceOrder() - 1))
@@ -96,21 +105,15 @@ class OperationsServiceImplTest {
         @Test
         @DisplayName("should complete first task and publish PICKED_UP event")
         void shouldCompleteFirstTask() {
-            // given
             Courier courier = courier(courierId);
-            Task task = task(courier, TaskType.PICKUP, 1, TaskStatus.PENDING);
+            Task task = pendingTask(courier, TaskType.PICKUP, 1);
             mockScanSetup(task, courier);
 
-            ScanRequest request = new ScanRequest(shipmentId, trackingNumber);
+            operationsService.scanShipment(new ScanRequest(trackingNumber), userId);
 
-            // when
-            operationsService.scanShipment(request, userId);
-
-            // then
             assertThat(task.getTaskStatus()).isEqualTo(TaskStatus.COMPLETED);
             verify(taskRepository).save(task);
 
-            // then
             ArgumentCaptor<ShipmentScannedEvent> captor =
                     ArgumentCaptor.forClass(ShipmentScannedEvent.class);
             verify(eventPublisher).publishEvent(captor.capture());
@@ -126,17 +129,12 @@ class OperationsServiceImplTest {
         @Test
         @DisplayName("should complete later task when previous is completed")
         void shouldCompleteTaskWhenPreviousCompleted() {
-            // given
             Courier courier = courier(courierId);
-            Task task = task(courier, TaskType.LINE_HAUL, 3, TaskStatus.PENDING);
+            Task task = pendingTask(courier, TaskType.LINE_HAUL, 3);
             mockScanSetup(task, courier);
 
-            ScanRequest request = new ScanRequest(shipmentId, trackingNumber);
+            operationsService.scanShipment(new ScanRequest(trackingNumber), userId);
 
-            // when
-            operationsService.scanShipment(request, userId);
-
-            // then
             assertThat(task.getTaskStatus()).isEqualTo(TaskStatus.COMPLETED);
 
             ArgumentCaptor<ShipmentScannedEvent> captor = ArgumentCaptor.forClass(ShipmentScannedEvent.class);
@@ -150,17 +148,15 @@ class OperationsServiceImplTest {
     class ScanErrors {
 
         @Test
-        @DisplayName("should throw when no pending task exists")
+        @DisplayName("should throw when shipment has no pending task (e.g. all cancelled)")
         void shouldThrowWhenNoPendingTask() {
-            // given
             Courier courier = courier(courierId);
             when(courierService.getCourierByUserId(userId)).thenReturn(courier);
-            when(taskRepository.findFirstByShipmentIdAndTaskStatusOrderBySequenceOrder(
-                    shipmentId, TaskStatus.PENDING)).thenReturn(Optional.empty());
+            when(taskRepository.findFirstByTrackingNumberAndTaskStatusOrderBySequenceOrder(
+                    trackingNumber, TaskStatus.PENDING)).thenReturn(Optional.empty());
 
-            ScanRequest request = new ScanRequest(shipmentId, trackingNumber);
+            ScanRequest request = new ScanRequest(trackingNumber);
 
-            // when & then
             assertThatThrownBy(() -> operationsService.scanShipment(request, userId))
                     .isInstanceOf(TaskNotFoundException.class);
 
@@ -171,25 +167,19 @@ class OperationsServiceImplTest {
         @Test
         @DisplayName("should throw when previous task not completed")
         void shouldThrowWhenPreviousNotCompleted() {
-            // given
             Courier courier = courier(courierId);
-            Task task = task(courier, TaskType.LINE_HAUL, 3, TaskStatus.PENDING);
+            Task task = pendingTask(courier, TaskType.LINE_HAUL, 3);
 
             when(courierService.getCourierByUserId(userId)).thenReturn(courier);
-            when(taskRepository.findFirstByShipmentIdAndTaskStatusOrderBySequenceOrder(
-                    shipmentId, TaskStatus.PENDING)).thenReturn(Optional.of(task));
+            when(taskRepository.findFirstByTrackingNumberAndTaskStatusOrderBySequenceOrder(
+                    trackingNumber, TaskStatus.PENDING)).thenReturn(Optional.of(task));
 
-            Task previousPending = Task.builder()
-                    .taskType(TaskType.HUB_DROPOFF)
-                    .taskStatus(TaskStatus.PENDING)
-                    .sequenceOrder(2)
-                    .build();
+            Task previousPending = pendingTask(courier, TaskType.HUB_DROPOFF, 2);
             when(taskRepository.findByShipmentIdAndSequenceOrder(shipmentId, 2))
                     .thenReturn(Optional.of(previousPending));
 
-            ScanRequest request = new ScanRequest(shipmentId, trackingNumber);
+            ScanRequest request = new ScanRequest(trackingNumber);
 
-            // when & then
             assertThatThrownBy(() -> operationsService.scanShipment(request, userId))
                     .isInstanceOf(TaskNotCompletedException.class);
 
@@ -200,18 +190,16 @@ class OperationsServiceImplTest {
         @Test
         @DisplayName("should throw when courier is not authorized for the task")
         void shouldThrowWhenCourierNotAuthorized() {
-            // given
             Courier scanningCourier = courier(courierId);
             Courier assignedCourier = courier(UUID.randomUUID());
-            Task task = task(assignedCourier, TaskType.PICKUP, 1, TaskStatus.PENDING);
+            Task task = pendingTask(assignedCourier, TaskType.PICKUP, 1);
 
             when(courierService.getCourierByUserId(userId)).thenReturn(scanningCourier);
-            when(taskRepository.findFirstByShipmentIdAndTaskStatusOrderBySequenceOrder(
-                    shipmentId, TaskStatus.PENDING)).thenReturn(Optional.of(task));
+            when(taskRepository.findFirstByTrackingNumberAndTaskStatusOrderBySequenceOrder(
+                    trackingNumber, TaskStatus.PENDING)).thenReturn(Optional.of(task));
 
-            ScanRequest request = new ScanRequest(shipmentId, trackingNumber);
+            ScanRequest request = new ScanRequest(trackingNumber);
 
-            // when & then
             assertThatThrownBy(() -> operationsService.scanShipment(request, userId))
                     .isInstanceOf(UnauthorizedScanException.class);
 
@@ -221,17 +209,15 @@ class OperationsServiceImplTest {
         @Test
         @DisplayName("should throw when task has no courier assigned")
         void shouldThrowWhenTaskHasNoCourier() {
-            // given
             Courier scanningCourier = courier(courierId);
-            Task task = task(null, TaskType.PICKUP, 1, TaskStatus.PENDING);
+            Task task = pendingTask(null, TaskType.PICKUP, 1);
 
             when(courierService.getCourierByUserId(userId)).thenReturn(scanningCourier);
-            when(taskRepository.findFirstByShipmentIdAndTaskStatusOrderBySequenceOrder(
-                    shipmentId, TaskStatus.PENDING)).thenReturn(Optional.of(task));
+            when(taskRepository.findFirstByTrackingNumberAndTaskStatusOrderBySequenceOrder(
+                    trackingNumber, TaskStatus.PENDING)).thenReturn(Optional.of(task));
 
-            ScanRequest request = new ScanRequest(shipmentId, trackingNumber);
+            ScanRequest request = new ScanRequest(trackingNumber);
 
-            // when & then
             assertThatThrownBy(() -> operationsService.scanShipment(request, userId))
                     .isInstanceOf(UnauthorizedScanException.class);
 
@@ -245,10 +231,10 @@ class OperationsServiceImplTest {
 
         private TaskCompletionStatus scanAndCaptureStatus(TaskType type, int sequenceOrder) {
             Courier courier = courier(courierId);
-            Task task = task(courier, type, sequenceOrder, TaskStatus.PENDING);
+            Task task = pendingTask(courier, type, sequenceOrder);
             mockScanSetup(task, courier);
 
-            operationsService.scanShipment(new ScanRequest(shipmentId, trackingNumber), userId);
+            operationsService.scanShipment(new ScanRequest(trackingNumber), userId);
 
             ArgumentCaptor<ShipmentScannedEvent> captor =
                     ArgumentCaptor.forClass(ShipmentScannedEvent.class);
@@ -278,10 +264,10 @@ class OperationsServiceImplTest {
         }
 
         @Test
-        @DisplayName("HUB_PICKUP → IN_HUB")
+        @DisplayName("HUB_PICKUP → OUT_FOR_DELIVERY")
         void hubPickup() {
             assertThat(scanAndCaptureStatus(TaskType.HUB_PICKUP, 4))
-                    .isEqualTo(TaskCompletionStatus.IN_HUB);
+                    .isEqualTo(TaskCompletionStatus.OUT_FOR_DELIVERY);
         }
 
         @Test
@@ -289,6 +275,38 @@ class OperationsServiceImplTest {
         void delivery() {
             assertThat(scanAndCaptureStatus(TaskType.DELIVERY, 5))
                     .isEqualTo(TaskCompletionStatus.DELIVERED);
+        }
+    }
+
+    @Nested
+    @DisplayName("cancelShipmentOperations")
+    class CancelShipmentOperations {
+
+        @Test
+        @DisplayName("records shipment as cancelled at clock time")
+        void recordsCancelledShipment() {
+            when(taskRepository.findAllByShipmentIdAndTaskStatus(shipmentId, TaskStatus.PENDING)).thenReturn(List.of());
+
+            operationsService.cancelShipmentOperations(shipmentId);
+
+            ArgumentCaptor<CancelledShipment> captor = ArgumentCaptor.forClass(CancelledShipment.class);
+            verify(cancelledShipmentRepository).save(captor.capture());
+            assertThat(captor.getValue().getShipmentId()).isEqualTo(shipmentId);
+            assertThat(captor.getValue().getCancelledAt()).isEqualTo(NOW);
+        }
+
+        @Test
+        @DisplayName("cancels pending tasks of the shipment")
+        void cancelsPendingTasks() {
+            Task pickup = pendingTask(courier(courierId), TaskType.PICKUP, 1);
+            Task dropoff = pendingTask(courier(courierId), TaskType.HUB_DROPOFF, 2);
+            when(taskRepository.findAllByShipmentIdAndTaskStatus(shipmentId, TaskStatus.PENDING))
+                    .thenReturn(List.of(pickup, dropoff));
+
+            operationsService.cancelShipmentOperations(shipmentId);
+
+            assertThat(List.of(pickup, dropoff)).extracting(Task::getTaskStatus)
+                    .containsOnly(TaskStatus.CANCELLED);
         }
     }
 }
