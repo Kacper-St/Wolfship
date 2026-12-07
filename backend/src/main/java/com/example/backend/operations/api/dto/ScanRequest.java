@@ -1,8 +1,7 @@
 package com.example.backend.operations.api.dto;
 
-import java.util.UUID;
+import jakarta.validation.constraints.NotBlank;
 
 public record ScanRequest(
-        UUID shipmentId,
-        String trackingNumber
+        @NotBlank String trackingNumber
 ) {}

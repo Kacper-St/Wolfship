@@ -2,16 +2,22 @@ package com.example.backend.notifications.application;
 
 import com.example.backend.notifications.domain.model.NotificationStatus;
 import com.example.backend.notifications.infrastructure.EmailService;
-import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
 @Slf4j
 @Service
-@RequiredArgsConstructor
 public class NotificationServiceImpl implements NotificationService {
 
     private final EmailService emailService;
+    private final String publicBaseUrl;
+
+    public NotificationServiceImpl(EmailService emailService,
+                                   @Value("${app.public-base-url}") String publicBaseUrl) {
+        this.emailService = emailService;
+        this.publicBaseUrl = publicBaseUrl;
+    }
 
     @Override
     public void notifyShipmentCreated(String to, String trackingNumber, String labelUrl) {
@@ -22,12 +28,12 @@ public class NotificationServiceImpl implements NotificationService {
                 <h2>Paczka przyjęta w systemie</h2>
                 <p>Numer śledzenia: <strong>%s</strong></p>
                 <p>Pobierz etykietę:
-                <a href="http://localhost:8080/api/v1/shipments/%s/label">
+                <a href="%s/api/v1/shipments/%s/label">
                 Pobierz PDF</a></p>
                 <p>Śledź paczkę:
-                <a href="http://localhost:8080/api/v1/tracking/%s/history">
+                <a href="%s/api/v1/tracking/%s/history">
                 Historia przesyłki</a></p>
-                """.formatted(trackingNumber, trackingNumber, trackingNumber);
+                """.formatted(trackingNumber, publicBaseUrl, trackingNumber, publicBaseUrl, trackingNumber);
 
         emailService.sendEmail(to, subject, body);
     }
@@ -43,10 +49,10 @@ public class NotificationServiceImpl implements NotificationService {
                 <p>Aktualny status: <strong>%s</strong></p>
                 <p>%s</p>
                 <p>Śledź paczkę:
-                <a href="http://localhost:8080/api/v1/tracking/%s/history">
+                <a href="%s/api/v1/tracking/%s/history">
                 Historia przesyłki</a></p>
                 """.formatted(trackingNumber, status.name(),
-                description, trackingNumber);
+                description, publicBaseUrl, trackingNumber);
 
         emailService.sendEmail(to, subject, body);
     }

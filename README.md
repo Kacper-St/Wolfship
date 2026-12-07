@@ -446,6 +446,8 @@ Skopiuj `.env.example` do `.env` i uzupełnij wartości:
 
 
 ```env
+SPRING_PROFILES_ACTIVE=dev
+
 # Baza danych
 POSTGRES_USER=postgres
 POSTGRES_PASSWORD=your_password
@@ -480,8 +482,19 @@ docker-compose up --build
 ```
 
 Aplikacja wystartuje na `http://localhost:8080`. Przy pierwszym uruchomieniu:
-- Flyway wykonuje migracje (tabele, huby, strefy, połączenia)
-- DataInitializer tworzy role, admina i 397 testowych kurierów
+- Flyway wykonuje migracje (tabele, role, huby, strefy, połączenia)
+- DataInitializer tworzy admina i 397 testowych kurierów (tylko w profilu `dev`)
+
+### Profile uruchomieniowe
+
+Profil wybiera zmienna środowiskowa `SPRING_PROFILES_ACTIVE` (w `docker-compose.yml` domyślnie `dev`).
+
+| Profil | Zachowanie |
+|--------|------------|
+| `dev` | konta testowe (admin i kurierzy), zapytania SQL i logi `DEBUG` w konsoli |
+| `prod` | logi w formacie JSON (ECS), bez kont testowych i bez SQL w logach |
+
+Uruchamiając backend z IDE, ustaw w konfiguracji uruchomieniowej zmienną środowiskową `SPRING_PROFILES_ACTIVE=dev`.
 
 
 

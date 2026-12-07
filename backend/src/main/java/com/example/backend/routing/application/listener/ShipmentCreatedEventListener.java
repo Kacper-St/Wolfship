@@ -1,9 +1,11 @@
 package com.example.backend.routing.application.listener;
 
 import com.example.backend.routing.application.RoutingService;
+import com.example.backend.routing.application.event.RouteCalculationFailedEvent;
 import com.example.backend.shipping.application.event.ShipmentCreatedEvent;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Propagation;
@@ -17,6 +19,7 @@ import org.springframework.transaction.event.TransactionalEventListener;
 public class ShipmentCreatedEventListener {
 
     private final RoutingService routingService;
+    private final ApplicationEventPublisher eventPublisher;
 
     @Async
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
@@ -39,7 +42,7 @@ public class ShipmentCreatedEventListener {
     }
 
     private void handleRoutingFailure(ShipmentCreatedEvent event, Exception e) {
-        log.error("Permanent failure to calculate route for shipment: {}. Manual intervention required.", 
-                  event.trackingNumber(), e);
+        log.error("Permanent failure to calculate route for shipment: {}", event.trackingNumber(), e);
+        eventPublisher.publishEvent(new RouteCalculationFailedEvent(event.shipmentId(), event.trackingNumber()));
     }
 }

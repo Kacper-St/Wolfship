@@ -13,6 +13,7 @@ import com.lowagie.text.Paragraph;
 import com.lowagie.text.pdf.PdfWriter;
 import io.minio.MinioClient;
 import io.minio.PutObjectArgs;
+import io.minio.RemoveObjectArgs;
 import io.minio.errors.MinioException;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -144,6 +145,19 @@ public class LabelServiceImpl implements LabelService {
 
         document.close();
         return out.toByteArray();
+    }
+
+    @Override
+    public void deleteLabel(String filePath) {
+        try {
+            minioClient.removeObject(RemoveObjectArgs.builder()
+                    .bucket(bucketName)
+                    .object(filePath)
+                    .build());
+            log.info("Label deleted: {}", filePath);
+        } catch (Exception e) {
+            log.error("Failed to delete label: {}", filePath, e);
+        }
     }
 
     private void uploadToMinio(byte[] pdfBytes, String fileName)

@@ -5,6 +5,7 @@ import com.example.backend.operations.api.dto.CourierResponse;
 import com.example.backend.operations.api.mapper.OperationsMapper;
 import com.example.backend.operations.domain.exception.CourierNotFoundException;
 import com.example.backend.operations.domain.model.*;
+import com.example.backend.operations.domain.repository.CancelledShipmentRepository;
 import com.example.backend.operations.domain.repository.CourierRepository;
 import com.example.backend.operations.domain.repository.TaskRepository;
 import com.example.backend.routing.application.event.RouteCalculatedEvent;
@@ -29,6 +30,7 @@ public class CourierServiceImpl implements CourierService {
     private final CourierRepository courierRepository;
     private final TaskRepository taskRepository;
     private final OperationsMapper operationsMapper;
+    private final CancelledShipmentRepository cancelledShipmentRepository;
 
     @Retryable(
             retryFor = {DataAccessException.class},
@@ -41,6 +43,11 @@ public class CourierServiceImpl implements CourierService {
     @Transactional
     public void createTasksForRoute(RouteCalculatedEvent event) {
         log.info("Creating tasks for shipment: {}", event.trackingNumber());
+
+        if (cancelledShipmentRepository.existsById(event.shipmentId())) {
+            log.info("Shipment {} was cancelled before routing finished, skipping task creation", event.trackingNumber());
+            return;
+        }
 
         List<Task> tasks = new ArrayList<>();
         int sequence = 1;

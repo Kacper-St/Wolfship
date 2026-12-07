@@ -1,11 +1,13 @@
 package com.example.backend.shipping.application;
 
+import com.example.backend.common.api.SortValidator;
+import com.example.backend.common.security.Requester;
 import com.example.backend.shipping.api.dto.ShipmentRequest;
 import com.example.backend.shipping.api.dto.ShipmentResponse;
 import com.example.backend.shipping.api.mapper.ShipmentMapper;
 import com.example.backend.shipping.application.event.ShipmentCancelledEvent;
-import com.example.backend.shipping.application.event.ShipmentCreatedEvent;
 import com.example.backend.shipping.domain.exception.LabelGenerationException;
+import com.example.backend.shipping.domain.exception.ShipmentAccessDeniedException;
 import com.example.backend.shipping.domain.exception.ShipmentCannotBeCancelledException;
 import com.example.backend.shipping.domain.exception.ShipmentNotFoundException;
 import com.example.backend.shipping.domain.model.Address;
@@ -22,14 +24,19 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.io.InputStream;
+import java.time.Clock;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.Executor;
 
 @Slf4j
 @Service
 @RequiredArgsConstructor
 public class ShipmentServiceImpl implements ShipmentService {
+
+    private static final Set<String> SORTABLE_PROPERTIES = Set.of("createdAt", "updatedAt", "status", "trackingNumber");
 
     private final ShipmentRepository shipmentRepository;
     private final GeocodingService geocodingService;
@@ -38,9 +45,11 @@ public class ShipmentServiceImpl implements ShipmentService {
     private final ShipmentMapper shipmentMapper;
     private final ApplicationEventPublisher eventPublisher;
     private final ShipmentPersistenceService shipmentPersistenceService;
+    private final Clock clock;
+    private final SortValidator sortValidator;
+    private final Executor taskExecutor;
 
     @Override
-    @Transactional
     public ShipmentResponse createShipment(ShipmentRequest request, UUID senderId) {
         log.info("Creating shipment for sender: {}", senderId);
 
@@ -50,9 +59,7 @@ public class ShipmentServiceImpl implements ShipmentService {
         String labelUrl = labelService.generateAndUploadLabel(shipment);
         shipment.setLabelUrl(labelUrl);
 
-        Shipment saved = shipmentPersistenceService.save(shipment);
-
-        publishShipmentCreatedEvent(saved);
+        Shipment saved = saveOrDeleteLabel(shipment, labelUrl);
 
         log.info("Shipment created successfully: {}", saved.getTrackingNumber());
         return shipmentMapper.toResponse(saved);
@@ -60,13 +67,14 @@ public class ShipmentServiceImpl implements ShipmentService {
 
     @Override
     @Transactional(readOnly = true)
-    public ShipmentResponse getShipmentByTrackingNumber(String trackingNumber) {
+    public ShipmentResponse getShipmentByTrackingNumber(String trackingNumber, Requester requester) {
         log.info("Getting shipment by tracking number: {}", trackingNumber);
 
         Shipment shipment = shipmentRepository
                 .findByTrackingNumber(trackingNumber)
                 .orElseThrow(() -> new ShipmentNotFoundException(
                         "Shipment not found: " + trackingNumber));
+        assertCanView(shipment, requester);
 
         return shipmentMapper.toResponse(shipment);
     }
@@ -75,6 +83,7 @@ public class ShipmentServiceImpl implements ShipmentService {
     @Transactional(readOnly = true)
     public Page<ShipmentResponse> getMyShipments(UUID senderId, Pageable pageable) {
         log.info("Getting shipments for sender: {}, page: {}", senderId, pageable.getPageNumber());
+        sortValidator.validate(pageable, SORTABLE_PROPERTIES);
 
         Page<Shipment> shipments = shipmentRepository.findAllBySenderId(senderId, pageable);
 
@@ -82,22 +91,33 @@ public class ShipmentServiceImpl implements ShipmentService {
     }
 
     @Override
+    @Transactional(readOnly = true)
+    public Page<ShipmentResponse> getRoutingFailures(Pageable pageable) {
+        log.info("Getting shipments with failed routing, page: {}", pageable.getPageNumber());
+        sortValidator.validate(pageable, SORTABLE_PROPERTIES);
+
+        return shipmentRepository.findAllByStatus(ShipmentStatus.ROUTING_FAILED, pageable)
+                .map(shipmentMapper::toResponse);
+    }
+
+    @Override
     @Transactional
-    public void cancelShipment(String trackingNumber, UUID requesterId) {
-        log.info("Cancelling shipment: {} by: {}", trackingNumber, requesterId);
+    public void cancelShipment(String trackingNumber, Requester requester) {
+        log.info("Cancelling shipment: {} by: {}", trackingNumber, requester.id());
 
         Shipment shipment = shipmentRepository.findByTrackingNumber(trackingNumber)
                 .orElseThrow(() -> new ShipmentNotFoundException(
                         "Shipment not found: " + trackingNumber));
+        assertCanCancel(shipment, requester);
 
-        if (shipment.getStatus() != ShipmentStatus.CREATED) {
+        if (!shipment.getStatus().canTransitionTo(ShipmentStatus.CANCELLED)) {
             throw new ShipmentCannotBeCancelledException(
                     shipment.getTrackingNumber(),
                     shipment.getStatus().name()
             );
         }
 
-        shipment.setStatus(ShipmentStatus.CANCELLED);
+        shipment.changeStatus(ShipmentStatus.CANCELLED, clock);
         shipmentRepository.save(shipment);
 
         eventPublisher.publishEvent(new ShipmentCancelledEvent(
@@ -111,15 +131,44 @@ public class ShipmentServiceImpl implements ShipmentService {
 
     @Override
     @Transactional(readOnly = true)
-    public InputStream getLabelStream(String trackingNumber) {
+    public InputStream getLabelStream(String trackingNumber, Requester requester) {
         Shipment shipment = shipmentRepository.findByTrackingNumber(trackingNumber)
                 .orElseThrow(() -> new ShipmentNotFoundException(
                         "Shipment not found: " + trackingNumber));
+        assertCanView(shipment, requester);
         try {
             return labelService.getLabelStream(shipment.getLabelUrl());
         } catch (Exception e) {
             log.error("Failed to get label stream for: {}", trackingNumber, e);
             throw new LabelGenerationException(trackingNumber);
+        }
+    }
+
+    private void assertCanView(Shipment shipment, Requester requester) {
+        boolean canView = isOwner(shipment, requester) || requester.isAdmin() || requester.isCourier();
+        if (!canView) {
+            throw new ShipmentAccessDeniedException(shipment.getTrackingNumber());
+        }
+    }
+
+    private void assertCanCancel(Shipment shipment, Requester requester) {
+        boolean canCancel = isOwner(shipment, requester) || requester.isAdmin();
+        if (!canCancel) {
+            throw new ShipmentAccessDeniedException(shipment.getTrackingNumber());
+        }
+    }
+
+    private boolean isOwner(Shipment shipment, Requester requester) {
+        return shipment.getSenderId().equals(requester.id());
+    }
+
+    private Shipment saveOrDeleteLabel(Shipment shipment, String labelUrl) {
+        try {
+            return shipmentPersistenceService.saveAndPublishCreated(shipment);
+        } catch (RuntimeException e) {
+            log.error("Saving shipment {} failed, deleting its label", shipment.getTrackingNumber());
+            labelService.deleteLabel(labelUrl);
+            throw e;
         }
     }
 
@@ -141,7 +190,7 @@ public class ShipmentServiceImpl implements ShipmentService {
                         sender.getCity(),
                         sender.getZipCode(),
                         sender.getCountry()
-                ));
+                ), taskExecutor);
 
         CompletableFuture<Point> receiverFuture = CompletableFuture.supplyAsync(
                 () -> geocodingService.geocode(
@@ -150,26 +199,9 @@ public class ShipmentServiceImpl implements ShipmentService {
                         receiver.getCity(),
                         receiver.getZipCode(),
                         receiver.getCountry()
-                ));
+                ), taskExecutor);
 
         sender.setCoordinates(senderFuture.join());
         receiver.setCoordinates(receiverFuture.join());
-    }
-
-    private void publishShipmentCreatedEvent(Shipment shipment) {
-        Point senderPoint = shipment.getSenderAddress().getCoordinates();
-        Point receiverPoint = shipment.getReceiverAddress().getCoordinates();
-
-        eventPublisher.publishEvent(new ShipmentCreatedEvent(
-                shipment.getId(),
-                shipment.getTrackingNumber(),
-                shipment.getSenderId(),
-                shipment.getReceiverAddress().getEmail(),
-                receiverPoint.getY(),
-                receiverPoint.getX(),
-                senderPoint.getY(),
-                senderPoint.getX(),
-                shipment.getLabelUrl()
-        ));
     }
 }

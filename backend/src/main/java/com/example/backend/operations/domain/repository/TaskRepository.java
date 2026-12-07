@@ -20,7 +20,8 @@ public interface TaskRepository extends JpaRepository<Task, UUID> {
            "ORDER BY t.sequenceOrder ASC")
     List<Task> findActiveByCourierId(UUID courierId);
 
-    Optional<Task> findFirstByShipmentIdAndTaskStatusOrderBySequenceOrder(UUID shipmentId, TaskStatus taskStatus);
+    Optional<Task> findFirstByTrackingNumberAndTaskStatusOrderBySequenceOrder(String trackingNumber, TaskStatus taskStatus);
     List<Task> findAllByCourierIsNullAndTaskStatus(TaskStatus taskStatus);
     Optional<Task> findByShipmentIdAndSequenceOrder(UUID shipmentId, Integer sequenceOrder);
+    List<Task> findAllByShipmentIdAndTaskStatus(UUID shipmentId, TaskStatus taskStatus);
 }

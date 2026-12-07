@@ -6,13 +6,12 @@ import com.example.backend.operations.api.dto.ScanRequest;
 import com.example.backend.operations.api.dto.TaskResponse;
 import com.example.backend.operations.application.CourierService;
 import com.example.backend.operations.application.OperationsService;
-import com.example.backend.security.CustomUserDetails;
+import com.example.backend.common.security.Requester;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
-import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -29,15 +28,15 @@ public class OperationsController {
     @PostMapping("/scan")
     @PreAuthorize("hasRole('COURIER')")
     public ResponseEntity<Void> scan(@Valid @RequestBody ScanRequest request,
-                                     @AuthenticationPrincipal CustomUserDetails userDetails) {
-        operationsService.scanShipment(request, userDetails.getId());
+                                     Requester requester) {
+        operationsService.scanShipment(request, requester.id());
         return ResponseEntity.ok().build();
     }
 
     @GetMapping("/my-tasks")
     @PreAuthorize("hasRole('COURIER')")
-    public ResponseEntity<List<TaskResponse>> getMyTasks(@AuthenticationPrincipal CustomUserDetails userDetails) {
-        return ResponseEntity.ok(operationsService.getMyCourierTasks(userDetails.getId()));
+    public ResponseEntity<List<TaskResponse>> getMyTasks(Requester requester) {
+        return ResponseEntity.ok(operationsService.getMyCourierTasks(requester.id()));
     }
 
     @GetMapping("/unassigned-tasks")

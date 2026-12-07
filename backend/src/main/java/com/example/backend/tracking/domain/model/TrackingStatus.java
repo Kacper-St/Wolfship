@@ -7,5 +7,6 @@ public enum TrackingStatus {
     IN_TRANSIT,
     OUT_FOR_DELIVERY,
     DELIVERED,
-    CANCELLED
+    CANCELLED,
+    ROUTING_FAILED
 }
