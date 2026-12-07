@@ -5,11 +5,6 @@ spring:
     username: test
     password: test
 
-jwt:
-  secret: dGhpcyBpcyBhIHNlY3JldCBrZXkgZm9yIGp3dCB0b2tlbiBnZW5lcmF0aW9u
-  expiration-ms: 86400000
-  refresh-expiration-ms: 604800000
-
 app:
   minio:
     access-key: test

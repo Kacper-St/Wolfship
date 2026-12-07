@@ -71,20 +71,4 @@ public class NotificationServiceImpl implements NotificationService {
 
         emailService.sendEmail(to, subject, body);
     }
-
-    @Override
-    public void notifyAccountCreated(String to, String tempPassword) {
-        log.info("Sending account creation notification to: {}", to);
-
-        String subject = "Wolfship — Twoje konto zostało utworzone";
-        String body = """
-            <h2>Witaj w Wolfship!</h2>
-            <p>Twoje konto zostało utworzone przez administratora.</p>
-            <p>Dane do logowania:</p>
-            <p>Email: <strong>%s</strong></p>
-            <p>Hasło tymczasowe: <strong>%s</strong></p>
-            """.formatted(to, tempPassword);
-
-        emailService.sendEmail(to, subject, body);
-    }
 }

@@ -5,6 +5,7 @@ import com.example.backend.shipping.application.LabelService;
 import jakarta.mail.Session;
 import jakarta.mail.internet.MimeMessage;
 import org.junit.jupiter.api.BeforeEach;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.annotation.Import;
@@ -34,11 +35,14 @@ public abstract class IntegrationTest {
     @Value("${local.server.port}")
     private int port;
 
+    @Autowired
+    private KeycloakTestRealm keycloakTestRealm;
+
     protected ApiClient api;
 
     @BeforeEach
     void setUpIntegrationTest() {
-        api = new ApiClient(port);
+        api = new ApiClient(port, keycloakTestRealm);
         GeocodingStubs.stubCities(geocodingService);
         when(labelService.generateAndUploadLabel(any())).thenReturn(LABEL_PATH);
         when(mailSender.createMimeMessage()).thenAnswer(invocation -> new MimeMessage((Session) null));

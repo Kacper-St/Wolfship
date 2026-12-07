@@ -2,9 +2,9 @@ package com.example.backend.security;
 
 import com.example.backend.common.security.Requester;
 import org.springframework.core.MethodParameter;
-import org.springframework.security.core.Authentication;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
 import org.springframework.stereotype.Component;
 import org.springframework.web.bind.support.WebDataBinderFactory;
 import org.springframework.web.context.request.NativeWebRequest;
@@ -13,6 +13,7 @@ import org.springframework.web.method.support.ModelAndViewContainer;
 
 import java.util.HashSet;
 import java.util.Set;
+import java.util.UUID;
 
 @Component
 public class RequesterArgumentResolver implements HandlerMethodArgumentResolver {
@@ -28,14 +29,14 @@ public class RequesterArgumentResolver implements HandlerMethodArgumentResolver 
                                      NativeWebRequest webRequest,
                                      WebDataBinderFactory binderFactory) {
 
-        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
-        CustomUserDetails userDetails = (CustomUserDetails) authentication.getPrincipal();
+        JwtAuthenticationToken authentication =
+                (JwtAuthenticationToken) SecurityContextHolder.getContext().getAuthentication();
 
         Set<String> roles = new HashSet<>();
-        for (GrantedAuthority authority : userDetails.getAuthorities()) {
+        for (GrantedAuthority authority : authentication.getAuthorities()) {
             roles.add(authority.getAuthority());
         }
 
-        return new Requester(userDetails.getId(), roles);
+        return new Requester(UUID.fromString(authentication.getName()), roles);
     }
 }

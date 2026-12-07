@@ -9,53 +9,46 @@ import com.example.backend.operations.domain.repository.TaskRepository;
 import com.example.backend.routing.domain.model.HubConnection;
 import com.example.backend.routing.domain.repository.HubConnectionRepository;
 import com.example.backend.routing.domain.repository.ZoneRepository;
-import com.example.backend.users.domain.model.Role;
-import com.example.backend.users.domain.model.RoleName;
-import com.example.backend.users.domain.model.User;
-import com.example.backend.users.domain.repository.RoleRepository;
-import com.example.backend.users.domain.repository.UserRepository;
 import org.locationtech.jts.geom.Point;
-import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
 
+import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 
 public class UserSeeder {
 
-    public static final String PASSWORD = "seeded-password";
+    public static final String PASSWORD = KeycloakTestRealm.PASSWORD;
     public static final String ADMIN_EMAIL = "admin@test.com";
 
+    private static final String ADMIN_ROLE = "ADMIN";
+    private static final String COURIER_ROLE = "COURIER";
     private static final List<Point> ZONE_POINTS = List.of(GeocodingStubs.WARSAW_POINT, GeocodingStubs.KRAKOW_POINT);
 
     private final ZoneRepository zoneRepository;
     private final HubConnectionRepository hubConnectionRepository;
-    private final RoleRepository roleRepository;
-    private final UserRepository userRepository;
     private final CourierRepository courierRepository;
     private final TaskRepository taskRepository;
+    private final KeycloakTestRealm keycloak;
     private final TransactionTemplate transactionTemplate;
-    private final String encodedPassword;
+    private final Set<String> seededEmails = new HashSet<>();
 
     UserSeeder(ZoneRepository zoneRepository, HubConnectionRepository hubConnectionRepository,
-               RoleRepository roleRepository, UserRepository userRepository, CourierRepository courierRepository,
-               TaskRepository taskRepository, PlatformTransactionManager transactionManager,
-               PasswordEncoder passwordEncoder) {
+               CourierRepository courierRepository, TaskRepository taskRepository, KeycloakTestRealm keycloak,
+               PlatformTransactionManager transactionManager) {
         this.zoneRepository = zoneRepository;
         this.hubConnectionRepository = hubConnectionRepository;
-        this.roleRepository = roleRepository;
-        this.userRepository = userRepository;
         this.courierRepository = courierRepository;
         this.taskRepository = taskRepository;
+        this.keycloak = keycloak;
         this.transactionTemplate = new TransactionTemplate(transactionManager);
-        this.encodedPassword = passwordEncoder.encode(PASSWORD);
     }
 
     public void seedAdmin() {
-        if (!userRepository.existsByEmail(ADMIN_EMAIL)) {
-            userRepository.save(user(ADMIN_EMAIL, RoleName.ROLE_ADMIN));
+        if (seededEmails.add(ADMIN_EMAIL)) {
+            keycloak.createUser(ADMIN_EMAIL, ADMIN_ROLE);
         }
     }
 
@@ -73,22 +66,23 @@ public class UserSeeder {
     }
 
     public String courierEmailForNextTask(String trackingNumber) {
-        return transactionTemplate.execute(status -> {
+        UUID courierUserId = transactionTemplate.execute(status -> {
             Task task = taskRepository
                     .findFirstByTrackingNumberAndTaskStatusOrderBySequenceOrder(trackingNumber, TaskStatus.PENDING)
                     .orElseThrow();
-            return userRepository.findById(task.getCourier().getUserId()).orElseThrow().getEmail();
+            return task.getCourier().getUserId();
         });
+        return keycloak.emailOf(courierUserId);
     }
 
     private void seedZoneCourier(UUID zoneId) {
         String email = "courier-zone-" + zoneId + "@test.com";
-        if (userRepository.existsByEmail(email)) {
+        if (!seededEmails.add(email)) {
             return;
         }
-        User user = userRepository.save(user(email, RoleName.ROLE_COURIER));
+        UUID userId = keycloak.createUser(email, COURIER_ROLE);
         courierRepository.save(Courier.builder()
-                .userId(user.getId())
+                .userId(userId)
                 .courierType(CourierType.ZONE_COURIER)
                 .zoneId(zoneId)
                 .active(true)
@@ -97,12 +91,12 @@ public class UserSeeder {
 
     private void seedLineHaulCourier(HubConnection connection) {
         String email = "line-haul-" + connection.getId() + "@test.com";
-        if (userRepository.existsByEmail(email)) {
+        if (!seededEmails.add(email)) {
             return;
         }
-        User user = userRepository.save(user(email, RoleName.ROLE_COURIER));
+        UUID userId = keycloak.createUser(email, COURIER_ROLE);
         courierRepository.save(Courier.builder()
-                .userId(user.getId())
+                .userId(userId)
                 .courierType(CourierType.LINE_HAUL_COURIER)
                 .sourceHubId(connection.getSourceHub().getId())
                 .targetHubId(connection.getTargetHub().getId())
@@ -112,20 +106,5 @@ public class UserSeeder {
 
     private UUID zoneIdAt(Point point) {
         return zoneRepository.findZoneByCoordinates(point.getX(), point.getY()).orElseThrow().getId();
-    }
-
-    private User user(String email, RoleName roleName) {
-        Role role = roleRepository.findByName(roleName)
-                .orElseGet(() -> roleRepository.save(new Role(roleName)));
-
-        User user = new User();
-        user.setEmail(email);
-        user.setFirstName("Jan");
-        user.setLastName("Testowy");
-        user.setPassword(encodedPassword);
-        user.setActive(true);
-        user.setForcePasswordChange(false);
-        user.setRoles(Set.of(role));
-        return user;
     }
 }

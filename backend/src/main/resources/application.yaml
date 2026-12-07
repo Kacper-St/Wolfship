@@ -35,6 +35,14 @@ spring:
     ansi:
       enabled: always
 
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: ${KEYCLOAK_ISSUER_URI:http://localhost:8180/realms/wolfship}
+          jwk-set-uri: ${KEYCLOAK_JWK_SET_URI:http://localhost:8180/realms/wolfship/protocol/openid-connect/certs}
+          audiences: wolfship-api
+
   mail:
     host: ${MAIL_HOST}
     port: ${MAIL_PORT}
@@ -47,8 +55,19 @@ spring:
           starttls:
             enable: true
 
+springdoc:
+  swagger-ui:
+    oauth:
+      client-id: wolfship-swagger
+      use-pkce-with-authorization-code-grant: true
+
 app:
   public-base-url: ${APP_PUBLIC_BASE_URL:http://localhost:8080}
+  keycloak:
+    server-url: ${KEYCLOAK_SERVER_URL:http://localhost:8180}
+    realm: wolfship
+    admin-client-id: wolfship-core-admin
+    admin-client-secret: ${KEYCLOAK_ADMIN_CLIENT_SECRET}
   minio:
     endpoint: ${MINIO_ENDPOINT:http://localhost:9000}
     access-key: ${MINIO_ROOT_USER}
@@ -57,8 +76,3 @@ app:
   nominatim:
     url: https://nominatim.openstreetmap.org
     user-agent: Wolfship/1.0 (wolfshipcontact@gmail.com)
-
-jwt:
-  secret: ${JWT_SECRET}
-  expiration-ms: ${JWT_EXPIRATION_MS}
-  refresh-expiration-ms: ${JWT_REFRESH_EXPIRATION_MS}

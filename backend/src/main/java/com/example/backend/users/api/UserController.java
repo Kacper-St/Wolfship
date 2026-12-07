@@ -1,74 +1,68 @@
 package com.example.backend.users.api;
 
-import com.example.backend.users.api.dto.UserRequest;
+import com.example.backend.users.api.dto.CreateUserRequest;
+import com.example.backend.users.api.dto.UpdateUserRequest;
 import com.example.backend.users.api.dto.UserResponse;
-import com.example.backend.users.application.UserService;
+import com.example.backend.users.api.dto.UserSummaryResponse;
+import com.example.backend.users.application.UserAdministrationService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
-import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
-import org.springframework.data.domain.Sort;
+import org.springframework.data.web.PageableDefault;
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.*;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
 import java.net.URI;
-import java.util.List;
 import java.util.UUID;
 
 @RestController
 @RequestMapping("/api/v1/users")
 @RequiredArgsConstructor
-@Slf4j
 public class UserController {
 
-    private final UserService userService;
+    private final UserAdministrationService userAdministrationService;
 
     @PostMapping
-    public ResponseEntity<UserResponse> createUser(@Valid @RequestBody UserRequest userRequest){
-
-        UserResponse userResponse = userService.createUser(userRequest);
+    public ResponseEntity<UserResponse> createUser(@Valid @RequestBody CreateUserRequest request) {
+        UserResponse user = userAdministrationService.createUser(request);
 
         URI location = ServletUriComponentsBuilder
                 .fromCurrentRequest()
                 .path("/{id}")
-                .buildAndExpand(userResponse.getId())
+                .buildAndExpand(user.id())
                 .toUri();
 
-        return ResponseEntity.created(location).body(userResponse);
+        return ResponseEntity.created(location).body(user);
     }
 
     @DeleteMapping("/{id}")
-    public ResponseEntity<Void> deleteUser(@PathVariable UUID id) {
-        userService.deleteUserById(id);
+    public ResponseEntity<Void> disableUser(@PathVariable UUID id) {
+        userAdministrationService.disableUser(id);
         return ResponseEntity.noContent().build();
     }
 
     @GetMapping("/{id}")
     public ResponseEntity<UserResponse> getUser(@PathVariable UUID id) {
-        return ResponseEntity.ok(userService.getUserById(id));
+        return ResponseEntity.ok(userAdministrationService.getUser(id));
     }
 
     @GetMapping
-    public ResponseEntity<Page<UserResponse>> getAllUsers(@RequestParam(defaultValue = "0") int page,
-                                                          @RequestParam(defaultValue = "20") int size,
-                                                          @RequestParam(defaultValue = "createdAt") String sortBy,
-                                                          @RequestParam(defaultValue = "desc") String direction) {
-
-        Sort sort = direction.equalsIgnoreCase("asc")
-                ? Sort.by(sortBy).ascending()
-                : Sort.by(sortBy).descending();
-
-        Pageable pageable = PageRequest.of(page, size, sort);
-
-        return ResponseEntity.ok(userService.getAllUsers(pageable));
+    public ResponseEntity<Page<UserSummaryResponse>> getUsers(@PageableDefault(size = 20) Pageable pageable) {
+        return ResponseEntity.ok(userAdministrationService.getUsers(pageable));
     }
 
     @PutMapping("/{id}")
     public ResponseEntity<UserResponse> updateUser(@PathVariable UUID id,
-                                                   @Valid @RequestBody UserRequest userRequest) {
-        return ResponseEntity.ok(userService.updateUserById(id, userRequest));
+                                                   @Valid @RequestBody UpdateUserRequest request) {
+        return ResponseEntity.ok(userAdministrationService.updateUser(id, request));
     }
 }

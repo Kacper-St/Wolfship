@@ -5,3 +5,7 @@ spring:
 logging:
   level:
     com.example.backend: DEBUG
+
+app:
+  seed:
+    courier-password: ${DEV_SEED_PASSWORD}
