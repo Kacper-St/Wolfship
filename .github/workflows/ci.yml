@@ -14,15 +14,14 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v4
 
-      - name: Set up JDK 21
+      - name: Set up JDK 25
         uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: '21'
+          java-version: '25'
           cache: maven
 
       - name: Build
-        working-directory: backend
         run: ./mvnw clean verify -B
 
       - name: Upload test reports
@@ -31,13 +30,12 @@ jobs:
         with:
           name: test-reports
           path: |
-            backend/target/surefire-reports
-            backend/target/failsafe-reports
-            backend/target/site/jacoco
+            **/target/surefire-reports
+            **/target/failsafe-reports
+            wolfship-core/core-app/target/site/jacoco-aggregate
 
       - name: Build Docker image
-        working-directory: backend
-        run: docker build -t wolfship-backend:${{ github.sha }} .
+        run: docker build -f wolfship-core/core-app/Dockerfile -t wolfship-backend:${{ github.sha }} .
 
       - name: Scan image for vulnerabilities
         uses: aquasecurity/trivy-action@v0.36.0

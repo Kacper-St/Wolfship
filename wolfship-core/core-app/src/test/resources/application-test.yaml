@@ -1,0 +1,11 @@
+spring:
+  mail:
+    host: localhost
+    port: 3025
+    username: test
+    password: test
+
+app:
+  s3:
+    access-key: test
+    secret-key: test

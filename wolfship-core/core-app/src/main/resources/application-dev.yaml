@@ -1,0 +1,16 @@
+spring:
+  docker:
+    compose:
+      enabled: true
+      file: ../../infra/docker-compose.yml
+
+  jpa:
+    show-sql: true
+
+logging:
+  level:
+    pl.wolfship: DEBUG
+
+app:
+  seed:
+    courier-password: ${DEV_SEED_PASSWORD}
