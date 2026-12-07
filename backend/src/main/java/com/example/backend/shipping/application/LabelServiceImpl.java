@@ -49,7 +49,7 @@ public class LabelServiceImpl implements LabelService {
         log.info("Generating label for shipment: {}", shipment.getTrackingNumber());
 
         try {
-            byte[] qrBytes = generateQrCode(shipment.getTrackingNumber());
+            byte[] qrBytes = generateQrCode(shipment.getTrackingNumber().value());
             byte[] pdfBytes = generatePdf(shipment, qrBytes);
 
             String filePath = "labels/" + shipment.getTrackingNumber() + ".pdf";
@@ -61,7 +61,7 @@ public class LabelServiceImpl implements LabelService {
         } catch (Exception e) {
             log.error("Failed to generate label for shipment: {}",
                     shipment.getTrackingNumber(), e);
-            throw new LabelGenerationException(shipment.getTrackingNumber());
+            throw new LabelGenerationException(shipment.getTrackingNumber().value());
         }
     }
 
@@ -114,24 +114,16 @@ public class LabelServiceImpl implements LabelService {
 
         document.add(new Paragraph("NADAWCA:"));
         document.add(new Paragraph(
-                shipment.getSenderAddress().getFullName()));
-        document.add(new Paragraph(
-                shipment.getSenderAddress().getStreet() + " "
-                        + shipment.getSenderAddress().getHouseNumber()));
-        document.add(new Paragraph(
-                shipment.getSenderAddress().getZipCode() + " "
-                        + shipment.getSenderAddress().getCity()));
+                shipment.getSenderAddress().fullName()));
+        document.add(new Paragraph(shipment.getSenderAddress().streetLine()));
+        document.add(new Paragraph(shipment.getSenderAddress().cityLine()));
         document.add(new Paragraph(" "));
 
         document.add(new Paragraph("ODBIORCA:"));
         document.add(new Paragraph(
-                shipment.getReceiverAddress().getFullName()));
-        document.add(new Paragraph(
-                shipment.getReceiverAddress().getStreet() + " "
-                        + shipment.getReceiverAddress().getHouseNumber()));
-        document.add(new Paragraph(
-                shipment.getReceiverAddress().getZipCode() + " "
-                        + shipment.getReceiverAddress().getCity()));
+                shipment.getReceiverAddress().fullName()));
+        document.add(new Paragraph(shipment.getReceiverAddress().streetLine()));
+        document.add(new Paragraph(shipment.getReceiverAddress().cityLine()));
         document.add(new Paragraph(" "));
 
         document.add(new Paragraph("Rozmiar: "
@@ -177,6 +169,6 @@ public class LabelServiceImpl implements LabelService {
     @Recover
     public String recoverGenerateAndUploadLabel(Exception e, Shipment shipment) {
         log.error("Label generation failed permanently after 3 attempts for: {}", shipment.getTrackingNumber(), e);
-        throw new LabelGenerationException(shipment.getTrackingNumber());
+        throw new LabelGenerationException(shipment.getTrackingNumber().value());
     }
 }

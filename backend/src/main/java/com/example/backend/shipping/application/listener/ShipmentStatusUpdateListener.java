@@ -5,9 +5,13 @@ import com.example.backend.operations.domain.model.TaskCompletionStatus;
 import com.example.backend.shipping.domain.exception.ShipmentNotFoundException;
 import com.example.backend.shipping.domain.model.Shipment;
 import com.example.backend.shipping.domain.model.ShipmentStatus;
+import com.example.backend.shipping.domain.model.valueobject.TrackingNumber;
 import com.example.backend.shipping.domain.repository.ShipmentRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.orm.ObjectOptimisticLockingFailureException;
+import org.springframework.retry.annotation.Backoff;
+import org.springframework.retry.annotation.Retryable;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Propagation;
@@ -26,13 +30,18 @@ public class ShipmentStatusUpdateListener {
     private final Clock clock;
 
     @Async
+    @Retryable(
+            retryFor = {ObjectOptimisticLockingFailureException.class},
+            maxAttempts = 3,
+            backoff = @Backoff(delay = 100, multiplier = 2)
+    )
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
     @Transactional(propagation = Propagation.REQUIRES_NEW)
     public void onShipmentScanned(ShipmentScannedEvent event) {
         log.info("Updating shipment status: {} → {}", event.trackingNumber(), event.completionStatus());
 
         Shipment shipment = shipmentRepository
-                .findByTrackingNumber(event.trackingNumber())
+                .findByTrackingNumber(new TrackingNumber(event.trackingNumber()))
                 .orElseThrow(() -> new ShipmentNotFoundException("Shipment not found: " + event.trackingNumber()));
 
         ShipmentStatus newStatus = mapToShipmentStatus(event.completionStatus());

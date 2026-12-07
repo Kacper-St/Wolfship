@@ -15,6 +15,8 @@ import java.util.UUID;
 import static com.example.backend.support.GeocodingStubs.KRAKOW;
 import static com.example.backend.support.GeocodingStubs.WARSAW;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.Mockito.clearInvocations;
+import static org.mockito.Mockito.verifyNoInteractions;
 
 @DisplayName("Shipment access — integration")
 class ShipmentAccessIntegrationTest extends IntegrationTest {
@@ -53,6 +55,23 @@ class ShipmentAccessIntegrationTest extends IntegrationTest {
         String adminToken = api.login(UserSeeder.ADMIN_EMAIL, UserSeeder.PASSWORD);
 
         assertThat(api.getShipment(adminToken, trackingNumber).getStatusCode()).isEqualTo(HttpStatus.OK);
+    }
+
+    @Test
+    @DisplayName("malformed tracking number gives 400, unknown one gives 404")
+    void distinguishesMalformedFromUnknownTrackingNumber() {
+        assertThat(api.getShipment(ownerToken, "abc").getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+        assertThat(api.getShipment(ownerToken, "WLF-20200101-00000000").getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
+    }
+
+    @Test
+    @DisplayName("rejects polish address with invalid zip code before geocoding")
+    void rejectsInvalidPolishZipCodeBeforeGeocoding() {
+        clearInvocations(geocodingService);
+
+        assertThat(api.createShipment(ownerToken, WARSAW, KRAKOW, "12345").getStatusCode())
+                .isEqualTo(HttpStatus.BAD_REQUEST);
+        verifyNoInteractions(geocodingService);
     }
 
     @Test

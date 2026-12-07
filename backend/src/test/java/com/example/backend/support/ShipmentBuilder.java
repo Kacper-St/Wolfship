@@ -1,9 +1,10 @@
 package com.example.backend.support;
 
-import com.example.backend.shipping.domain.model.Money;
 import com.example.backend.shipping.domain.model.Shipment;
 import com.example.backend.shipping.domain.model.ShipmentSize;
 import com.example.backend.shipping.domain.model.ShipmentStatus;
+import com.example.backend.shipping.domain.model.valueobject.Money;
+import com.example.backend.shipping.domain.model.valueobject.TrackingNumber;
 
 import java.util.UUID;
 
@@ -48,7 +49,7 @@ public final class ShipmentBuilder {
     public Shipment build() {
         return Shipment.builder()
                 .id(id)
-                .trackingNumber(TRACKING_NUMBER)
+                .trackingNumber(new TrackingNumber(TRACKING_NUMBER))
                 .senderId(senderId)
                 .senderAddress(AddressBuilder.anAddress()
                         .withCity(GeocodingStubs.WARSAW)

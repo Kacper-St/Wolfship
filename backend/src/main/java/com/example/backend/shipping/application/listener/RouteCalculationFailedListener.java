@@ -4,6 +4,7 @@ import com.example.backend.routing.application.event.RouteCalculationFailedEvent
 import com.example.backend.shipping.domain.exception.ShipmentNotFoundException;
 import com.example.backend.shipping.domain.model.Shipment;
 import com.example.backend.shipping.domain.model.ShipmentStatus;
+import com.example.backend.shipping.domain.model.valueobject.TrackingNumber;
 import com.example.backend.shipping.domain.repository.ShipmentRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -31,7 +32,7 @@ public class RouteCalculationFailedListener {
         log.info("Marking shipment {} as {}", event.trackingNumber(), ShipmentStatus.ROUTING_FAILED);
 
         Shipment shipment = shipmentRepository
-                .findByTrackingNumber(event.trackingNumber())
+                .findByTrackingNumber(new TrackingNumber(event.trackingNumber()))
                 .orElseThrow(() -> new ShipmentNotFoundException("Shipment not found: " + event.trackingNumber()));
 
         if (!shipment.getStatus().canTransitionTo(ShipmentStatus.ROUTING_FAILED)) {

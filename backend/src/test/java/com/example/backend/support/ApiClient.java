@@ -20,6 +20,7 @@ public class ApiClient {
 
     private static final String BEARER_PREFIX = "Bearer ";
     private static final String DEFAULT_SIZE = "M";
+    private static final String DEFAULT_ZIP_CODE = "00-001";
     private static final String USER_ROLE = "USER";
 
     private final RestClient restClient;
@@ -44,13 +45,18 @@ public class ApiClient {
     }
 
     public ResponseEntity<ShipmentResponse> createShipment(String token, String senderCity, String receiverCity) {
+        return createShipment(token, senderCity, receiverCity, DEFAULT_ZIP_CODE);
+    }
+
+    public ResponseEntity<ShipmentResponse> createShipment(String token, String senderCity, String receiverCity,
+                                                           String receiverZipCode) {
         return restClient.post()
                 .uri("/api/v1/shipments")
                 .header(HttpHeaders.AUTHORIZATION, BEARER_PREFIX + token)
                 .contentType(MediaType.APPLICATION_JSON)
                 .body(Map.of(
-                        "senderAddress", address(senderCity, "sender@test.com"),
-                        "receiverAddress", address(receiverCity, "receiver@test.com"),
+                        "senderAddress", address(senderCity, DEFAULT_ZIP_CODE, "sender@test.com"),
+                        "receiverAddress", address(receiverCity, receiverZipCode, "receiver@test.com"),
                         "size", DEFAULT_SIZE))
                 .retrieve()
                 .toEntity(ShipmentResponse.class);
@@ -172,7 +178,7 @@ public class ApiClient {
         }
     }
 
-    private Map<String, Object> address(String city, String email) {
+    private Map<String, Object> address(String city, String zipCode, String email) {
         return Map.of(
                 "fullName", "Jan Kowalski",
                 "email", email,
@@ -181,6 +187,6 @@ public class ApiClient {
                 "houseNumber", "1",
                 "country", "PL",
                 "city", city,
-                "zipCode", "00-001");
+                "zipCode", zipCode);
     }
 }

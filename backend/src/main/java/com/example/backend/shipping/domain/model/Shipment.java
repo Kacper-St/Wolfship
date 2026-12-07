@@ -1,10 +1,14 @@
 package com.example.backend.shipping.domain.model;
 
 import com.example.backend.shipping.domain.exception.IllegalShipmentStateTransitionException;
+import com.example.backend.shipping.domain.model.valueobject.Address;
+import com.example.backend.shipping.domain.model.valueobject.GeoPoint;
+import com.example.backend.shipping.domain.model.valueobject.Money;
+import com.example.backend.shipping.domain.model.valueobject.TrackingNumber;
 import jakarta.persistence.*;
-import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import lombok.*;
+import org.hibernate.annotations.EmbeddedColumnNaming;
 import org.springframework.data.annotation.CreatedDate;
 import org.springframework.data.annotation.LastModifiedDate;
 import org.springframework.data.jpa.domain.support.AuditingEntityListener;
@@ -31,9 +35,9 @@ public class Shipment {
     @GeneratedValue(strategy = GenerationType.UUID)
     private UUID id;
 
-    @NotBlank
+    @NotNull
     @Column(unique = true, nullable = false)
-    private String trackingNumber;
+    private TrackingNumber trackingNumber;
 
     @NotNull
     @Column(nullable = false)
@@ -42,13 +46,15 @@ public class Shipment {
     private UUID courierId;
 
     @NotNull
-    @OneToOne(fetch = FetchType.LAZY, cascade = CascadeType.ALL, orphanRemoval = true)
-    @JoinColumn(name = "sender_address_id")
+    @Embedded
+    @EmbeddedColumnNaming("sender_%s")
+    @Setter(AccessLevel.NONE)
     private Address senderAddress;
 
     @NotNull
-    @OneToOne(fetch = FetchType.LAZY, cascade = CascadeType.ALL, orphanRemoval = true)
-    @JoinColumn(name = "receiver_address_id")
+    @Embedded
+    @EmbeddedColumnNaming("receiver_%s")
+    @Setter(AccessLevel.NONE)
     private Address receiverAddress;
 
     @NotNull
@@ -67,6 +73,10 @@ public class Shipment {
     @Embedded
     private Money price;
 
+    @Version
+    @Setter(AccessLevel.NONE)
+    private long version;
+
     @CreatedDate
     @Column(nullable = false, updatable = false)
     private Instant createdAt;
@@ -83,9 +93,14 @@ public class Shipment {
 
     private Instant cancelledAt;
 
+    public void locate(GeoPoint senderCoordinates, GeoPoint receiverCoordinates) {
+        senderAddress = senderAddress.withCoordinates(senderCoordinates);
+        receiverAddress = receiverAddress.withCoordinates(receiverCoordinates);
+    }
+
     public void changeStatus(ShipmentStatus target, Clock clock) {
         if (!status.canTransitionTo(target)) {
-            throw new IllegalShipmentStateTransitionException(trackingNumber, status, target);
+            throw new IllegalShipmentStateTransitionException(trackingNumber.value(), status, target);
         }
 
         status = target;

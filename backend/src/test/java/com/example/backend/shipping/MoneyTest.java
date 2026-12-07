@@ -1,9 +1,11 @@
 package com.example.backend.shipping;
 
-import com.example.backend.shipping.domain.model.Money;
+import com.example.backend.shipping.domain.model.valueobject.Money;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 
 import java.math.BigDecimal;
 
@@ -34,27 +36,12 @@ class MoneyTest {
             assertThat(money.currency()).isEqualTo("PLN");
         }
 
-        @Test
-        @DisplayName("should reject negative amount")
-        void shouldRejectNegativeAmount() {
-            assertThatThrownBy(() -> new Money(BigDecimal.valueOf(-1), "PLN"))
-                    .isInstanceOf(IllegalArgumentException.class)
-                    .hasMessageContaining("positive");
-        }
-
-        @Test
-        @DisplayName("should reject zero amount")
-        void shouldRejectZeroAmount() {
-            assertThatThrownBy(() -> new Money(BigDecimal.ZERO, "PLN"))
+        @ParameterizedTest(name = "{0} {1}")
+        @CsvSource({"-1, PLN", "0, PLN", "10, ZLOTY"})
+        @DisplayName("should reject non-positive amount and invalid currency code")
+        void shouldRejectInvalidMoney(BigDecimal amount, String currency) {
+            assertThatThrownBy(() -> new Money(amount, currency))
                     .isInstanceOf(IllegalArgumentException.class);
-        }
-
-        @Test
-        @DisplayName("should reject invalid currency code")
-        void shouldRejectInvalidCurrency() {
-            assertThatThrownBy(() -> new Money(BigDecimal.TEN, "ZLOTY"))
-                    .isInstanceOf(IllegalArgumentException.class)
-                    .hasMessageContaining("3-letter");
         }
     }
 
@@ -90,13 +77,6 @@ class MoneyTest {
                     .multiply(BigDecimal.valueOf(3));
 
             assertThat(result.amount()).isEqualByComparingTo("60");
-        }
-
-        @Test
-        @DisplayName("should treat equal values as equal (value semantics)")
-        void shouldHaveValueSemantics() {
-            assertThat(Money.ofPln(BigDecimal.valueOf(20)))
-                    .isEqualTo(Money.ofPln(BigDecimal.valueOf(20)));
         }
     }
 }

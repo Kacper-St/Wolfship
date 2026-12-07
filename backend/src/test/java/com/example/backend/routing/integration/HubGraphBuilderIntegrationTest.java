@@ -15,49 +15,20 @@ import static org.assertj.core.api.Assertions.assertThat;
 @DisplayName("HubGraphBuilder — integration with real DB")
 class HubGraphBuilderIntegrationTest extends IntegrationTest {
 
+    private static final int HUB_COUNT = 10;
+    private static final int CONNECTION_COUNT = 34;
+
     @Autowired
     private HubGraphBuilder hubGraphBuilder;
 
     @Test
-    @DisplayName("should build graph with all 10 hubs as vertices")
-    void shouldBuildGraphWithAllHubs() {
-        var graph = hubGraphBuilder.getGraph();
+    @DisplayName("builds connected graph of all hubs with positive travel times")
+    void buildsCompleteGraph() {
+        SimpleDirectedWeightedGraph<UUID, DefaultWeightedEdge> graph = hubGraphBuilder.getGraph();
 
-        assertThat(graph.vertexSet()).hasSize(10);
-    }
-
-    @Test
-    @DisplayName("should build all hub connections as directed edges")
-    void shouldBuildAllConnections() {
-        var graph = hubGraphBuilder.getGraph();
-
-        assertThat(graph.edgeSet()).hasSize(34);
-    }
-
-    @Test
-    @DisplayName("should assign positive travel time weight to every edge")
-    void shouldHavePositiveWeights() {
-        SimpleDirectedWeightedGraph<UUID, DefaultWeightedEdge> graph =
-                hubGraphBuilder.getGraph();
-
-        for (DefaultWeightedEdge edge : graph.edgeSet()) {
-            assertThat(graph.getEdgeWeight(edge))
-                    .as("travel time for edge %s", edge)
-                    .isGreaterThan(0.0);
-        }
-    }
-
-    @Test
-    @DisplayName("should not contain isolated hubs")
-    void shouldNotHaveIsolatedHubs() {
-        var graph = hubGraphBuilder.getGraph();
-
-        for (UUID hub : graph.vertexSet()) {
-            int connections = graph.outgoingEdgesOf(hub).size()
-                    + graph.incomingEdgesOf(hub).size();
-            assertThat(connections)
-                    .as("hub %s should have at least one connection", hub)
-                    .isGreaterThan(0);
-        }
+        assertThat(graph.vertexSet()).hasSize(HUB_COUNT);
+        assertThat(graph.edgeSet()).hasSize(CONNECTION_COUNT);
+        assertThat(graph.edgeSet()).allSatisfy(edge -> assertThat(graph.getEdgeWeight(edge)).isPositive());
+        assertThat(graph.vertexSet()).allSatisfy(hub -> assertThat(graph.degreeOf(hub)).isPositive());
     }
 }

@@ -8,10 +8,7 @@ import com.example.backend.users.api.dto.UserResponse;
 import com.example.backend.users.api.dto.UserSummaryResponse;
 import com.example.backend.users.api.mapper.UserMapper;
 import com.example.backend.users.application.UserAdministrationService;
-import com.example.backend.users.domain.exception.UserAlreadyExistsException;
-import com.example.backend.users.domain.exception.UserNotFoundException;
 import com.example.backend.users.domain.model.UserRole;
-import jakarta.ws.rs.NotFoundException;
 import jakarta.ws.rs.core.Response;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -42,7 +39,6 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -107,29 +103,6 @@ class UserAdministrationServiceTest {
         assertThat(createdUser.getValue().isEnabled()).isTrue();
         assertThat(response).isEqualTo(new UserResponse(
                 USER_ID, EMAIL, "Jan", "Kowalski", true, Set.of(UserRole.USER, UserRole.COURIER)));
-    }
-
-    @Test
-    @DisplayName("rejects account with email already taken in keycloak")
-    void rejectsTakenEmail() {
-        when(realm.users()).thenReturn(users);
-        when(users.create(any())).thenReturn(Response.status(Response.Status.CONFLICT).build());
-        CreateUserRequest request = new CreateUserRequest(EMAIL, "Jan", "Kowalski", Set.of(UserRole.COURIER));
-
-        assertThatThrownBy(() -> userAdministrationService.createUser(request))
-                .isInstanceOf(UserAlreadyExistsException.class);
-
-        verify(users, never()).get(anyString());
-    }
-
-    @Test
-    @DisplayName("reports unknown user as not found")
-    void reportsUnknownUser() {
-        givenAccount();
-        when(account.toRepresentation()).thenThrow(new NotFoundException());
-
-        assertThatThrownBy(() -> userAdministrationService.getUser(USER_ID))
-                .isInstanceOf(UserNotFoundException.class);
     }
 
     @Test

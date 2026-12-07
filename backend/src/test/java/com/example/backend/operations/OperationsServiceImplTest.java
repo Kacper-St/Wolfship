@@ -16,6 +16,8 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -242,39 +244,17 @@ class OperationsServiceImplTest {
             return captor.getValue().completionStatus();
         }
 
-        @Test
-        @DisplayName("PICKUP → PICKED_UP")
-        void pickup() {
-            assertThat(scanAndCaptureStatus(TaskType.PICKUP, 1))
-                    .isEqualTo(TaskCompletionStatus.PICKED_UP);
-        }
-
-        @Test
-        @DisplayName("HUB_DROPOFF → IN_HUB")
-        void hubDropoff() {
-            assertThat(scanAndCaptureStatus(TaskType.HUB_DROPOFF, 2))
-                    .isEqualTo(TaskCompletionStatus.IN_HUB);
-        }
-
-        @Test
-        @DisplayName("LINE_HAUL → IN_TRANSIT")
-        void lineHaul() {
-            assertThat(scanAndCaptureStatus(TaskType.LINE_HAUL, 3))
-                    .isEqualTo(TaskCompletionStatus.IN_TRANSIT);
-        }
-
-        @Test
-        @DisplayName("HUB_PICKUP → OUT_FOR_DELIVERY")
-        void hubPickup() {
-            assertThat(scanAndCaptureStatus(TaskType.HUB_PICKUP, 4))
-                    .isEqualTo(TaskCompletionStatus.OUT_FOR_DELIVERY);
-        }
-
-        @Test
-        @DisplayName("DELIVERY → DELIVERED")
-        void delivery() {
-            assertThat(scanAndCaptureStatus(TaskType.DELIVERY, 5))
-                    .isEqualTo(TaskCompletionStatus.DELIVERED);
+        @ParameterizedTest(name = "{0} → {2}")
+        @CsvSource({
+                "PICKUP, 1, PICKED_UP",
+                "HUB_DROPOFF, 2, IN_HUB",
+                "LINE_HAUL, 3, IN_TRANSIT",
+                "HUB_PICKUP, 4, OUT_FOR_DELIVERY",
+                "DELIVERY, 5, DELIVERED"
+        })
+        @DisplayName("maps completed task type to shipment status")
+        void mapsTaskTypeToCompletionStatus(TaskType type, int sequenceOrder, TaskCompletionStatus expected) {
+            assertThat(scanAndCaptureStatus(type, sequenceOrder)).isEqualTo(expected);
         }
     }
 
