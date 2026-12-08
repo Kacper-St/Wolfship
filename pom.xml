@@ -23,7 +23,7 @@
 	<properties>
 		<java.version>25</java.version>
 		<mapstruct.version>1.6.3</mapstruct.version>
-		<awssdk.version>2.59.1</awssdk.version>
+		<awssdk.version>2.60.0</awssdk.version>
 		<archunit.version>1.5.1</archunit.version>
 		<httpcore5.version>5.4.4</httpcore5.version>
 		<jib-maven-plugin.version>3.5.3</jib-maven-plugin.version>
