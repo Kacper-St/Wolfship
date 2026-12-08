@@ -122,7 +122,7 @@
 			<dependency>
 				<groupId>org.keycloak</groupId>
 				<artifactId>keycloak-admin-client-jackson3</artifactId>
-				<version>26.0.13</version>
+				<version>26.8.1</version>
 			</dependency>
 			<dependency>
 				<groupId>com.github.librepdf</groupId>
