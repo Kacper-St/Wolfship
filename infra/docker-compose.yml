@@ -58,7 +58,7 @@ services:
         condition: service_started
 
   keycloak:
-    image: quay.io/keycloak/keycloak:26.7.5
+    image: quay.io/keycloak/keycloak:26.8.2-4
     container_name: wolfship-keycloak
     command: start-dev --import-realm
     environment:
