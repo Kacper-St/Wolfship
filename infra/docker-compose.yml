@@ -25,9 +25,7 @@ services:
 
   backend:
     profiles: [app]
-    build:
-      context: ..
-      dockerfile: wolfship-core/core-app/Dockerfile
+    image: wolfship/core:dev
     container_name: wolfship-backend
     ports:
       - "8080:8080"

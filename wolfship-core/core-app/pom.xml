@@ -11,6 +11,12 @@
 	<name>core-app</name>
 	<description>Wolfship delivery App</description>
 
+	<properties>
+		<jib.skip>false</jib.skip>
+		<jib.image>wolfship/core:dev</jib.image>
+		<app.port>8080</app.port>
+	</properties>
+
 	<dependencies>
 		<dependency>
 			<groupId>pl.wolfship</groupId>
@@ -190,6 +196,11 @@
 			<plugin>
 				<groupId>org.apache.maven.plugins</groupId>
 				<artifactId>maven-failsafe-plugin</artifactId>
+			</plugin>
+
+			<plugin>
+				<groupId>org.cyclonedx</groupId>
+				<artifactId>cyclonedx-maven-plugin</artifactId>
 			</plugin>
 
 			<plugin>
