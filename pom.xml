@@ -26,6 +26,11 @@
 		<awssdk.version>2.59.1</awssdk.version>
 		<archunit.version>1.5.1</archunit.version>
 		<httpcore5.version>5.4.4</httpcore5.version>
+		<jib-maven-plugin.version>3.5.3</jib-maven-plugin.version>
+		<jib.base.digest>9d77fb5aea608a432ba5d27f56955e785b8f7f2f646672f702d1c662d4de556c</jib.base.digest>
+		<jib.skip>true</jib.skip>
+		<git.sha>local</git.sha>
+		<project.build.outputTimestamp>2026-01-01T00:00:00Z</project.build.outputTimestamp>
 	</properties>
 
 	<dependencyManagement>
@@ -224,6 +229,36 @@
 							</goals>
 						</execution>
 					</executions>
+				</plugin>
+
+				<plugin>
+					<groupId>com.google.cloud.tools</groupId>
+					<artifactId>jib-maven-plugin</artifactId>
+					<version>${jib-maven-plugin.version}</version>
+					<configuration>
+						<from>
+							<image>eclipse-temurin:25-jre@sha256:${jib.base.digest}</image>
+						</from>
+						<to>
+							<image>${jib.image}</image>
+						</to>
+						<container>
+							<user>1000:1000</user>
+							<ports>
+								<port>${app.port}</port>
+							</ports>
+							<jvmFlags>
+								<jvmFlag>-XX:MaxRAMPercentage=75.0</jvmFlag>
+								<jvmFlag>-XX:+ExitOnOutOfMemoryError</jvmFlag>
+							</jvmFlags>
+							<labels>
+								<org.opencontainers.image.source>https://github.com/Kacper-St/Wolfship</org.opencontainers.image.source>
+								<org.opencontainers.image.title>${project.artifactId}</org.opencontainers.image.title>
+								<org.opencontainers.image.version>${project.version}</org.opencontainers.image.version>
+								<org.opencontainers.image.revision>${git.sha}</org.opencontainers.image.revision>
+							</labels>
+						</container>
+					</configuration>
 				</plugin>
 			</plugins>
 		</pluginManagement>

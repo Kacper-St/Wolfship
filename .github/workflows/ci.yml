@@ -22,7 +22,7 @@ jobs:
           cache: maven
 
       - name: Build
-        run: ./mvnw clean verify -B
+        run: ./mvnw clean verify jib:dockerBuild -B -Dgit.sha=${{ github.sha }}
 
       - name: Upload test reports
         if: always()
@@ -34,13 +34,10 @@ jobs:
             **/target/failsafe-reports
             wolfship-core/core-app/target/site/jacoco-aggregate
 
-      - name: Build Docker image
-        run: docker build -f wolfship-core/core-app/Dockerfile -t wolfship-backend:${{ github.sha }} .
-
       - name: Scan image for vulnerabilities
         uses: aquasecurity/trivy-action@v0.36.0
         with:
-          image-ref: wolfship-backend:${{ github.sha }}
+          image-ref: wolfship/core:dev
           format: table
           severity: HIGH,CRITICAL
           exit-code: '1'
