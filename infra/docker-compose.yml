@@ -108,7 +108,7 @@ services:
       - postgres
 
   seaweedfs:
-    image: chrislusf/seaweedfs:4.53
+    image: chrislusf/seaweedfs:4.56
     container_name: wolfship-seaweedfs
     command: server -dir=/data -s3
     environment:
