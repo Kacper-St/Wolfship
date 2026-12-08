@@ -9,10 +9,14 @@ on:
 jobs:
   build-and-test:
     runs-on: ubuntu-latest
+    env:
+      SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
 
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - name: Scan dependencies for vulnerabilities
         uses: aquasecurity/trivy-action@v0.36.0
@@ -34,6 +38,10 @@ jobs:
 
       - name: Build
         run: ./mvnw clean verify jib:dockerBuild -B -Dgit.sha=${{ github.sha }}
+
+      - name: SonarQube analysis
+        if: env.SONAR_TOKEN != ''
+        run: ./mvnw -B sonar:sonar
 
       - name: Upload SBOM
         uses: actions/upload-artifact@v4

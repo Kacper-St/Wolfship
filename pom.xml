@@ -31,6 +31,12 @@
 		<jib.skip>true</jib.skip>
 		<git.sha>local</git.sha>
 		<project.build.outputTimestamp>2026-01-01T00:00:00Z</project.build.outputTimestamp>
+		<sonar-maven-plugin.version>5.9.0.7382</sonar-maven-plugin.version>
+		<sonar.organization>kacper-st</sonar.organization>
+		<sonar.projectKey>Kacper-St_Wolfship</sonar.projectKey>
+		<sonar.coverage.jacoco.xmlReportPaths>${maven.multiModuleProjectDirectory}/wolfship-core/core-app/target/site/jacoco-aggregate/jacoco.xml</sonar.coverage.jacoco.xmlReportPaths>
+		<sonar.coverage.exclusions>**/api/dto/**,**/config/**,**/*Application.java,**/pl/wolfship/events/**</sonar.coverage.exclusions>
+		<sonar.cpd.exclusions>**/api/dto/**,**/pl/wolfship/events/**</sonar.cpd.exclusions>
 	</properties>
 
 	<dependencyManagement>
@@ -259,6 +265,12 @@
 							</labels>
 						</container>
 					</configuration>
+				</plugin>
+
+				<plugin>
+					<groupId>org.sonarsource.scanner.maven</groupId>
+					<artifactId>sonar-maven-plugin</artifactId>
+					<version>${sonar-maven-plugin.version}</version>
 				</plugin>
 			</plugins>
 		</pluginManagement>
