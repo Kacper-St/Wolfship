@@ -87,7 +87,7 @@ services:
       start_period: 30s
 
   mailpit:
-    image: axllent/mailpit:v1.31.3
+    image: axllent/mailpit:v1.34.1
     container_name: wolfship-mailpit
     environment:
       MP_SMTP_AUTH_ACCEPT_ANY: 1
