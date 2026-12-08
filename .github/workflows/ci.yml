@@ -44,14 +44,14 @@ jobs:
         run: ./mvnw -B sonar:sonar
 
       - name: Upload SBOM
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: sbom
           path: wolfship-core/core-app/target/classes/META-INF/sbom/application.cdx.json
 
       - name: Upload test reports
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: test-reports
           path: |
