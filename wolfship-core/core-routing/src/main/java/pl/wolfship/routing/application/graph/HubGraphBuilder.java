@@ -13,6 +13,10 @@ import org.springframework.stereotype.Component;
 import java.util.List;
 import java.util.UUID;
 
+/**
+ * Holds the in-memory directed graph of hub connections used for routing. Vertices are hub identifiers
+ * and edge weights are travel times in minutes. The graph is built once at startup.
+ */
 @Component
 @RequiredArgsConstructor
 @Slf4j
@@ -28,6 +32,11 @@ public class HubGraphBuilder {
         buildGraph();
     }
 
+    /**
+     * Builds a new graph from all hub connections and replaces the current one in a single assignment,
+     * so readers never see a partially built graph. Duplicate connections between the same pair of hubs
+     * keep the first travel time.
+     */
     public void buildGraph() {
         log.info("Initializing Hub Routing Graph...");
 

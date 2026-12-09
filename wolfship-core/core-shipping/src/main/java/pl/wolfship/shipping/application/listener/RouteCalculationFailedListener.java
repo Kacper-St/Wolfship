@@ -25,6 +25,14 @@ public class RouteCalculationFailedListener {
     private final ShipmentRepository shipmentRepository;
     private final Clock clock;
 
+    /**
+     * Moves the shipment to {@code ROUTING_FAILED} in a new transaction. Runs also without an active transaction
+     * ({@code fallbackExecution}), because the failure event is published outside of one. The event is ignored
+     * if the shipment has already left {@code CREATED}, for example because it was cancelled in the meantime.
+     *
+     * @param event failure reported by the routing module
+     * @throws ShipmentNotFoundException if the shipment does not exist
+     */
     @Async
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT, fallbackExecution = true)
     @Transactional(propagation = Propagation.REQUIRES_NEW)

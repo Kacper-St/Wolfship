@@ -3,6 +3,20 @@ package pl.wolfship.events;
 import java.util.List;
 import java.util.UUID;
 
+/**
+ * Published by the routing module after a route for a new shipment has been calculated and stored.
+ * The operations module reacts to it by creating the courier task chain for the shipment.
+ *
+ * @param shipmentId     identifier of the routed shipment
+ * @param trackingNumber public tracking number of the shipment
+ * @param sourceZoneId   zone containing the sender address
+ * @param targetZoneId   zone containing the receiver address
+ * @param sourceHubId    hub serving the source zone, first element of {@code hubSequence}
+ * @param targetHubId    hub serving the target zone, last element of {@code hubSequence}
+ * @param hubSequence    ordered hubs the shipment travels through, from source to target hub;
+ *                       a single element when both zones share one hub
+ * @param receiverEmail  receiver address for notifications, copied into the created tasks
+ */
 public record RouteCalculatedEvent(
         UUID shipmentId,
         String trackingNumber,

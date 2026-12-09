@@ -14,6 +14,10 @@ import org.springframework.transaction.annotation.Transactional;
 import java.util.List;
 import java.util.UUID;
 
+/**
+ * Keeps the public, append-only tracking history of shipments. Entries are written by event listeners
+ * of this module and never updated.
+ */
 @Slf4j
 @Service
 @RequiredArgsConstructor
@@ -22,6 +26,11 @@ public class TrackingService {
     private final TrackingEventRepository trackingEventRepository;
     private final TrackingMapper trackingMapper;
 
+    /**
+     * Appends an entry to the tracking history of a shipment.
+     *
+     * @param command validated entry data
+     */
     @Transactional
     public void recordEvent(TrackingEventCommand command) {
 
@@ -40,6 +49,14 @@ public class TrackingService {
         log.info("Tracking event recorded successfully for: {}", command.trackingNumber());
     }
 
+    /**
+     * Returns the tracking history of a shipment, newest entry first. The endpoint using it is public,
+     * so the response contains only data meant for the receiver.
+     *
+     * @param trackingNumber public tracking number of the shipment
+     * @return history entries, newest first
+     * @throws TrackingEventNotFoundException if the shipment has no history
+     */
     @Transactional(readOnly = true)
     public List<TrackingEventResponse> getHistory(String trackingNumber) {
         log.info("Getting tracking history for: {}", trackingNumber);

@@ -18,6 +18,11 @@ public class ShipmentCancelledOperationsListener {
 
     private final OperationsService operationsService;
 
+    /**
+     * Cancels the operations of a shipment after its cancellation has been committed by the shipping module.
+     *
+     * @param event the cancelled shipment
+     */
     @Async
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
     @Transactional(propagation = Propagation.REQUIRES_NEW)

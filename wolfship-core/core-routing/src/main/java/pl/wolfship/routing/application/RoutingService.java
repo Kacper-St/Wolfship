@@ -20,6 +20,9 @@ import org.springframework.transaction.annotation.Transactional;
 import java.util.List;
 import java.util.UUID;
 
+/**
+ * Calculates and stores the route of a shipment through the hub network.
+ */
 @Slf4j
 @Service
 @RequiredArgsConstructor
@@ -31,6 +34,22 @@ public class RoutingService {
     private final ApplicationEventPublisher eventPublisher;
     private final RoutingMapper routingMapper;
 
+    /**
+     * Resolves the source and target zones from the coordinates, finds the fastest hub path between their hubs,
+     * stores the route and publishes {@link RouteCalculatedEvent}. Runs in its own transaction and is retried
+     * on transient database errors; business failures are not retried and are reported by the caller.
+     *
+     * @param shipmentId     identifier of the shipment to route
+     * @param trackingNumber public tracking number, passed on in the event
+     * @param receiverEmail  receiver address, passed on in the event
+     * @param senderLat      latitude of the sender address in WGS 84
+     * @param senderLon      longitude of the sender address in WGS 84
+     * @param receiverLat    latitude of the receiver address in WGS 84
+     * @param receiverLon    longitude of the receiver address in WGS 84
+     * @return the stored route
+     * @throws pl.wolfship.routing.domain.exception.ZoneNotFoundException if an address lies outside every zone
+     * @throws pl.wolfship.routing.domain.exception.RouteCalculationException if the hubs are not connected
+     */
     @Retryable(
             includes = DataAccessException.class,
             maxRetries = 2,
@@ -75,6 +94,13 @@ public class RoutingService {
         return saved;
     }
 
+    /**
+     * Returns the stored route of a shipment.
+     *
+     * @param shipmentId identifier of the shipment
+     * @return the route with its zones and hub sequence
+     * @throws RouteNotFoundException if the route has not been calculated yet or calculation failed
+     */
     @Transactional(readOnly = true)
     public RouteResponse getRouteByShipmentId(UUID shipmentId) {
         log.info("Getting route for shipment: {}", shipmentId);

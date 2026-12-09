@@ -5,6 +5,15 @@ import lombok.Builder;
 
 import java.util.UUID;
 
+/**
+ * Data of a single tracking history entry to record.
+ *
+ * @param shipmentId     identifier of the shipment, required
+ * @param trackingNumber public tracking number, required
+ * @param status         stage of the shipment, required
+ * @param description    human-readable description shown to the receiver
+ * @param location       human-readable place of the event, optional
+ */
 @Builder
 public record TrackingEventCommand(
         UUID shipmentId,

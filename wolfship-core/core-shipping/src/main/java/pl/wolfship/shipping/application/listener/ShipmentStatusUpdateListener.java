@@ -28,6 +28,14 @@ public class ShipmentStatusUpdateListener {
     private final ShipmentRepository shipmentRepository;
     private final Clock clock;
 
+    /**
+     * Advances the shipment status after a courier scan, in a new transaction. Concurrent updates of the same
+     * shipment are resolved by optimistic locking and retried. Transitions that are not allowed, for example
+     * a late scan of a cancelled shipment, are logged and ignored instead of failing.
+     *
+     * @param event scan reported by the operations module
+     * @throws ShipmentNotFoundException if the shipment does not exist
+     */
     @Async
     @Retryable(
             includes = ObjectOptimisticLockingFailureException.class,

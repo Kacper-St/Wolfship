@@ -93,11 +93,25 @@ public class Shipment {
 
     private Instant cancelledAt;
 
+    /**
+     * Assigns geocoded coordinates to the sender and receiver addresses.
+     *
+     * @param senderCoordinates   coordinates of the sender address
+     * @param receiverCoordinates coordinates of the receiver address
+     */
     public void locate(GeoPoint senderCoordinates, GeoPoint receiverCoordinates) {
         senderAddress = senderAddress.withCoordinates(senderCoordinates);
         receiverAddress = receiverAddress.withCoordinates(receiverCoordinates);
     }
 
+    /**
+     * Moves the shipment to the target status and records the time of business milestones:
+     * pick-up, delivery and cancellation.
+     *
+     * @param target the requested next status
+     * @param clock  source of the current time
+     * @throws IllegalShipmentStateTransitionException if the transition is not allowed from the current status
+     */
     public void changeStatus(ShipmentStatus target, Clock clock) {
         if (!status.canTransitionTo(target)) {
             throw new IllegalShipmentStateTransitionException(trackingNumber.value(), status, target);

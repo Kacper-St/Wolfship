@@ -20,6 +20,12 @@ public class RouteCalculationFailedTrackingListener {
 
     private final TrackingService trackingService;
 
+    /**
+     * Records a routing failure in the tracking history. Runs also without an active transaction
+     * ({@code fallbackExecution}), because the failure event is published outside of one.
+     *
+     * @param event failure reported by the routing module
+     */
     @Async
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT, fallbackExecution = true)
     @Transactional(propagation = Propagation.REQUIRES_NEW)

@@ -16,6 +16,10 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.concurrent.CompletionException;
 
+/**
+ * Single place where exceptions are translated into HTTP responses. Business exceptions carry their own status
+ * and message; any other exception becomes a generic 500 without internal details, and is logged in full.
+ */
 @Slf4j
 @RestControllerAdvice
 public class GlobalExceptionHandler {
@@ -33,6 +37,13 @@ public class GlobalExceptionHandler {
         return new ResponseEntity<>(response, ex.getHttpStatus());
     }
 
+    /**
+     * Unwraps business exceptions thrown inside asynchronous steps of a request, such as parallel geocoding,
+     * so they keep their own status instead of becoming a 500.
+     *
+     * @param ex exception wrapping the original cause
+     * @return the response for the original cause
+     */
     @ExceptionHandler(CompletionException.class)
     public ResponseEntity<ApiResponse<Void>> handleCompletionException(CompletionException ex) {
         if (ex.getCause() instanceof BaseBusinessException businessException) {

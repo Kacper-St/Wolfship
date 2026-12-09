@@ -16,6 +16,12 @@ public class RouteCalculatedEventListener {
 
     private final CourierService courierService;
 
+    /**
+     * Plans courier tasks for a routed shipment, asynchronously and only after the route has been committed.
+     * A failure left after retries is logged and not propagated, so it does not affect the routing module.
+     *
+     * @param event the calculated route of the shipment
+     */
     @Async
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
     public void onRouteCalculated(RouteCalculatedEvent event) {

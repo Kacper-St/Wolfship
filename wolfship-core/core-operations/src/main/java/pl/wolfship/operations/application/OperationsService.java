@@ -25,6 +25,9 @@ import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 
+/**
+ * Executes courier work on shipments: scanning, listing tasks and cancelling operations of a shipment.
+ */
 @Slf4j
 @Service
 @RequiredArgsConstructor
@@ -37,6 +40,17 @@ public class OperationsService {
     private final CancelledShipmentRepository cancelledShipmentRepository;
     private final Clock clock;
 
+    /**
+     * Completes the next pending task of a shipment and publishes {@link ShipmentScannedEvent} with the stage
+     * the shipment reached. Tasks must be completed in sequence, and only by the courier they are assigned to.
+     *
+     * @param request  scanned tracking number
+     * @param userId   identifier of the authenticated courier user
+     * @throws pl.wolfship.operations.domain.exception.CourierNotFoundException if the user has no courier profile
+     * @throws TaskNotFoundException if the shipment has no pending task
+     * @throws TaskNotCompletedException if the previous task in the sequence is not completed yet
+     * @throws UnauthorizedScanException if the task is not assigned to this courier
+     */
     @Transactional
     public void scanShipment(ScanRequest request, UUID userId) {
         log.info("Courier scanning shipment: {}", request.trackingNumber());
@@ -73,6 +87,13 @@ public class OperationsService {
         log.info("Shipment {} scanned successfully.", request.trackingNumber());
     }
 
+    /**
+     * Returns the open tasks assigned to the authenticated courier.
+     *
+     * @param userId identifier of the authenticated courier user
+     * @return open tasks of the courier
+     * @throws pl.wolfship.operations.domain.exception.CourierNotFoundException if the user has no courier profile
+     */
     @Transactional(readOnly = true)
     public List<TaskResponse> getMyCourierTasks(UUID userId) {
         log.info("Getting tasks for courier with userId: {}", userId);
@@ -85,6 +106,11 @@ public class OperationsService {
                 .toList();
     }
 
+    /**
+     * Returns pending tasks created without a courier, because none was available when the route was planned.
+     *
+     * @return pending tasks with no courier
+     */
     @Transactional(readOnly = true)
     public List<TaskResponse> getUnassignedTasks() {
         log.info("Getting unassigned tasks");
@@ -95,6 +121,12 @@ public class OperationsService {
                 .toList();
     }
 
+    /**
+     * Records the shipment as cancelled and cancels its pending tasks. The record is kept because cancellation
+     * can arrive before the tasks exist; {@link CourierService#createTasksForRoute} checks it and skips planning.
+     *
+     * @param shipmentId identifier of the cancelled shipment
+     */
     @Transactional
     public void cancelShipmentOperations(UUID shipmentId) {
         cancelledShipmentRepository.save(new CancelledShipment(shipmentId, Instant.now(clock)));

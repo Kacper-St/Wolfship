@@ -2,6 +2,19 @@ package pl.wolfship.events;
 
 import java.util.UUID;
 
+/**
+ * Published by the operations module when a courier completes a task by scanning the shipment.
+ * The shipping module advances the shipment status, tracking appends a history entry
+ * and notifications informs the receiver.
+ *
+ * @param shipmentId       identifier of the scanned shipment
+ * @param trackingNumber   public tracking number of the shipment
+ * @param completionStatus stage the shipment reached by completing the task
+ * @param courierId        courier who completed the task
+ * @param location         human-readable place of the scan, shown in the tracking history
+ * @param description      human-readable description of the stage, shown to the receiver
+ * @param receiverEmail    receiver address for the status notification
+ */
 public record ShipmentScannedEvent(
         UUID shipmentId,
         String trackingNumber,

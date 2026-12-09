@@ -16,6 +16,14 @@ public class ShipmentPersistenceService {
     private final ShipmentRepository shipmentRepository;
     private final ApplicationEventPublisher eventPublisher;
 
+    /**
+     * Stores a new shipment and publishes {@link ShipmentCreatedEvent} in the same transaction.
+     * Kept separate from {@link ShipmentService} so that the transaction covers only the database write,
+     * while geocoding and label upload run before it. Listeners receive the event only after a successful commit.
+     *
+     * @param shipment fully prepared shipment with geocoded addresses and a label
+     * @return the stored shipment with its generated identifier
+     */
     @Transactional
     public Shipment saveAndPublishCreated(Shipment shipment) {
         Shipment saved = shipmentRepository.save(shipment);

@@ -30,6 +30,10 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
+/**
+ * Administers user accounts stored in Keycloak through its Admin API. Wolfship keeps no copy of user data;
+ * Keycloak is the single source of truth for accounts and realm roles.
+ */
 @Slf4j
 @Service
 @RequiredArgsConstructor
@@ -42,6 +46,14 @@ public class UserAdministrationService {
     private final UserMapper userMapper;
     private final SortValidator sortValidator;
 
+    /**
+     * Creates an enabled account with the e-mail as username, assigns the requested realm roles and sends
+     * an e-mail asking the user to set a password and verify the address.
+     *
+     * @param request account data and roles
+     * @return the created account with its effective roles
+     * @throws UserAlreadyExistsException if an account with this e-mail already exists
+     */
     public UserResponse createUser(CreateUserRequest request) {
         String userId = createAccount(request);
         UserResource account = realm.users().get(userId);
@@ -53,6 +65,13 @@ public class UserAdministrationService {
         return toResponse(account, account.toRepresentation());
     }
 
+    /**
+     * Returns one page of accounts in the order provided by Keycloak; sorting is not supported.
+     *
+     * @param pageable requested page
+     * @return the requested page of accounts
+     * @throws pl.wolfship.common.exception.InvalidSortPropertyException if any sorting is requested
+     */
     public Page<UserSummaryResponse> getUsers(Pageable pageable) {
         sortValidator.validate(pageable, SORTABLE_PROPERTIES);
 
@@ -65,11 +84,26 @@ public class UserAdministrationService {
         return new PageImpl<>(users, pageable, realm.users().count());
     }
 
+    /**
+     * Returns an account with its effective realm roles.
+     *
+     * @param id identifier of the account
+     * @return the account
+     * @throws UserNotFoundException if no account has this identifier
+     */
     public UserResponse getUser(UUID id) {
         UserResource account = accountOf(id);
         return toResponse(account, findRepresentation(account));
     }
 
+    /**
+     * Updates the name of an account and replaces its realm roles with the requested set.
+     *
+     * @param id      identifier of the account
+     * @param request new name and the complete set of roles
+     * @return the updated account
+     * @throws UserNotFoundException if no account has this identifier
+     */
     public UserResponse updateUser(UUID id, UpdateUserRequest request) {
         UserResource account = accountOf(id);
         UserRepresentation user = findRepresentation(account);
@@ -83,6 +117,12 @@ public class UserAdministrationService {
         return toResponse(account, user);
     }
 
+    /**
+     * Disables an account, so the user can no longer sign in. The account itself is kept.
+     *
+     * @param id identifier of the account
+     * @throws UserNotFoundException if no account has this identifier
+     */
     public void disableUser(UUID id) {
         UserResource account = accountOf(id);
         UserRepresentation user = findRepresentation(account);

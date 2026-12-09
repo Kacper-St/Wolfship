@@ -27,6 +27,15 @@ public class SecurityConfig {
 
     private final KeycloakJwtAuthenticationConverter keycloakJwtAuthenticationConverter;
 
+    /**
+     * Configures the API as a stateless OAuth2 resource server validating Keycloak JWTs. The tracking history
+     * and API documentation are public, user administration requires the {@code ADMIN} role and every other
+     * endpoint requires authentication; finer rules are enforced per method and in services.
+     *
+     * @param http security builder provided by Spring
+     * @return the security filter chain
+     * @throws Exception if the configuration cannot be built
+     */
     @Bean
     public SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
         http
