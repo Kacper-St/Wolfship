@@ -1,4 +1,4 @@
-package pl.wolfship.common.config;
+package pl.wolfship.shipping.infrastructure;
 
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;

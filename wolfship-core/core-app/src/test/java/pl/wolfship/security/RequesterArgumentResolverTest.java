@@ -1,7 +1,6 @@
-package pl.wolfship.common;
+package pl.wolfship.security;
 
 import pl.wolfship.common.security.Requester;
-import pl.wolfship.common.security.RequesterArgumentResolver;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;

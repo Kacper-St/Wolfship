@@ -1,6 +1,6 @@
 package pl.wolfship.shipping;
 
-import pl.wolfship.common.config.CacheConfig;
+import pl.wolfship.shipping.infrastructure.CacheConfig;
 import pl.wolfship.shipping.application.GeocodingService;
 import pl.wolfship.shipping.application.NominatimGeocodingService;
 import pl.wolfship.shipping.domain.exception.GeocodingException;

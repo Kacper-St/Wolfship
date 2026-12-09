@@ -1,7 +1,6 @@
 package pl.wolfship.security;
 
 import lombok.RequiredArgsConstructor;
-import pl.wolfship.common.security.KeycloakJwtAuthenticationConverter;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;

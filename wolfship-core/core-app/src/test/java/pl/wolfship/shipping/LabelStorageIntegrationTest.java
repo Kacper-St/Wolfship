@@ -9,7 +9,7 @@ import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.context.junit.jupiter.SpringJUnitConfig;
 import org.testcontainers.containers.GenericContainer;
 import org.testcontainers.containers.wait.strategy.Wait;
-import pl.wolfship.common.config.S3Config;
+import pl.wolfship.shipping.infrastructure.S3Config;
 import pl.wolfship.shipping.application.LabelService;
 import pl.wolfship.shipping.application.PdfLabelService;
 import pl.wolfship.shipping.domain.exception.LabelGenerationException;
