@@ -1,6 +1,5 @@
-package pl.wolfship.common;
+package pl.wolfship.security;
 
-import pl.wolfship.common.security.KeycloakJwtAuthenticationConverter;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.security.authentication.AbstractAuthenticationToken;

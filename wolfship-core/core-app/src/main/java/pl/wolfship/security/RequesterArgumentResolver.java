@@ -1,4 +1,6 @@
-package pl.wolfship.common.security;
+package pl.wolfship.security;
+
+import pl.wolfship.common.security.Requester;
 
 import org.springframework.core.MethodParameter;
 import org.springframework.security.core.GrantedAuthority;
