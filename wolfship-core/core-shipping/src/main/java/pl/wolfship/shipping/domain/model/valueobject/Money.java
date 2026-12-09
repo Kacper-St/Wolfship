@@ -5,6 +5,12 @@ import jakarta.persistence.Embeddable;
 
 import java.math.BigDecimal;
 
+/**
+ * Positive amount of money in a given currency. The currency is stored as an upper-case ISO 4217 code.
+ *
+ * @param amount   positive amount
+ * @param currency three-letter currency code
+ */
 @Embeddable
 public record Money(
 
@@ -29,15 +35,36 @@ public record Money(
         currency = currency.toUpperCase();
     }
 
+    /**
+     * Creates an amount in Polish zloty.
+     *
+     * @param amount positive amount
+     * @return the amount in PLN
+     * @throws IllegalArgumentException if the amount is missing or not positive
+     */
     public static Money ofPln(BigDecimal amount) {
         return new Money(amount, DEFAULT_CURRENCY);
     }
 
+    /**
+     * Adds another amount in the same currency.
+     *
+     * @param other amount to add
+     * @return a new amount equal to the sum
+     * @throws IllegalArgumentException if the currencies differ
+     */
     public Money add(Money other) {
         requireSameCurrency(other);
         return new Money(this.amount.add(other.amount), this.currency);
     }
 
+    /**
+     * Multiplies the amount. The scale of the result is not rounded.
+     *
+     * @param factor positive multiplier
+     * @return a new amount in the same currency
+     * @throws IllegalArgumentException if the result is not positive
+     */
     public Money multiply(BigDecimal factor) {
         return new Money(this.amount.multiply(factor), this.currency);
     }

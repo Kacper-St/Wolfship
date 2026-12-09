@@ -13,6 +13,10 @@ import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 
+/**
+ * Maps Keycloak realm roles from the {@code realm_access.roles} claim to Spring Security authorities
+ * with the {@code ROLE_} prefix. The token subject becomes the principal name.
+ */
 @Component
 public class KeycloakJwtAuthenticationConverter implements Converter<Jwt, AbstractAuthenticationToken> {
 

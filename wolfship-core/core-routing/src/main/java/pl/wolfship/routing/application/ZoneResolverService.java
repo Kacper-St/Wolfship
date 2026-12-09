@@ -15,6 +15,14 @@ public class ZoneResolverService {
 
     private final ZoneRepository zoneRepository;
 
+    /**
+     * Finds the delivery zone whose boundary contains the given point (PostGIS {@code ST_Contains}, SRID 4326).
+     *
+     * @param lat latitude in WGS 84
+     * @param lon longitude in WGS 84
+     * @return the zone containing the point, with its hub
+     * @throws ZoneNotFoundException if the point lies outside every zone
+     */
     @Transactional(readOnly = true)
     public Zone resolveZone(double lat, double lon) {
         log.info("Resolving zone for coordinates: lat={}, lon={}", lat, lon);

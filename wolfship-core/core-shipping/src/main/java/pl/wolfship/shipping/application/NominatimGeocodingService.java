@@ -17,6 +17,11 @@ import org.springframework.web.client.RestClient;
 import java.util.List;
 import java.util.Map;
 
+/**
+ * {@link GeocodingService} backed by the Nominatim (OpenStreetMap) search API. Results are cached per address,
+ * because Nominatim limits request rates. Transient network failures are retried with backoff;
+ * client errors (4xx) are not retried.
+ */
 @Slf4j
 @Service
 @RequiredArgsConstructor

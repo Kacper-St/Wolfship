@@ -21,6 +21,9 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 
+/**
+ * Manages courier profiles and plans courier tasks for routed shipments.
+ */
 @Slf4j
 @Service
 @RequiredArgsConstructor
@@ -31,6 +34,15 @@ public class CourierService {
     private final OperationsMapper operationsMapper;
     private final CancelledShipmentRepository cancelledShipmentRepository;
 
+    /**
+     * Creates the ordered chain of courier tasks for a routed shipment: pickup and hub drop-off by the source zone
+     * courier, one line-haul task per pair of consecutive hubs, then hub pickup and delivery by the target zone
+     * courier. Zone couriers are chosen by the lowest number of open tasks. When no active courier is available,
+     * the task is created without a courier and appears among unassigned tasks. Shipments cancelled before
+     * routing finished are skipped. Runs in its own transaction and is retried on transient database errors.
+     *
+     * @param event the calculated route of the shipment
+     */
     @Retryable(
             includes = DataAccessException.class,
             maxRetries = 2,
@@ -119,6 +131,14 @@ public class CourierService {
         log.info("Created {} tasks for shipment: {}", tasks.size(), event.trackingNumber());
     }
 
+    /**
+     * Creates an active courier profile for an existing user. A zone courier needs a zone,
+     * a line-haul courier needs the source and target hubs of the connection it serves.
+     *
+     * @param request courier type and its zone or hub connection
+     * @return the created courier profile
+     * @throws IllegalArgumentException if the zone or hubs required by the courier type are missing
+     */
     @Transactional
     public CourierResponse assignCourier(AssignCourierRequest request) {
         log.info("Assigning courier profile for userId: {}", request.userId());
@@ -146,12 +166,26 @@ public class CourierService {
         return operationsMapper.toCourierResponse(saved);
     }
 
+    /**
+     * Returns the courier profile of a user.
+     *
+     * @param userId identifier of the user in the identity provider
+     * @return the courier profile
+     * @throws CourierNotFoundException if the user has no courier profile
+     */
     @Transactional(readOnly = true)
     public Courier getCourierByUserId(UUID userId) {
         return courierRepository.findByUserId(userId)
                 .orElseThrow(() -> new CourierNotFoundException("Courier not found for user: " + userId));
     }
 
+    /**
+     * Returns a courier profile by its identifier.
+     *
+     * @param courierId identifier of the courier profile
+     * @return the courier profile
+     * @throws CourierNotFoundException if no courier has this identifier
+     */
     @Transactional(readOnly = true)
     public CourierResponse getCourierById(UUID courierId) {
         Courier courier = courierRepository.findById(courierId)

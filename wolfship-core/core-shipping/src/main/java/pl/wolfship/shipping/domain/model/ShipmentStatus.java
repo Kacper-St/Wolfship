@@ -3,6 +3,10 @@ package pl.wolfship.shipping.domain.model;
 import java.util.EnumSet;
 import java.util.Set;
 
+/**
+ * Lifecycle of a shipment. The allowed transitions form the business state machine;
+ * terminal states are {@code DELIVERED} and {@code CANCELLED}.
+ */
 public enum ShipmentStatus {
     CREATED,
     ROUTING_FAILED,
@@ -13,6 +17,13 @@ public enum ShipmentStatus {
     DELIVERED,
     CANCELLED;
 
+    /**
+     * Tells whether the shipment may move from this status to the target one. {@code IN_TRANSIT} may repeat,
+     * because a route can lead through several line-haul legs.
+     *
+     * @param target the requested next status
+     * @return {@code true} if the transition is allowed
+     */
     public boolean canTransitionTo(ShipmentStatus target) {
         return allowedTargets().contains(target);
     }

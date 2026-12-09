@@ -18,6 +18,15 @@ public class EmailService {
 
     private final JavaMailSender mailSender;
 
+    /**
+     * Sends an HTML e-mail. Transient delivery failures are retried with backoff; errors in preparing
+     * the message are not retried, because repeating them cannot succeed.
+     *
+     * @param to      recipient address
+     * @param subject message subject
+     * @param body    message body in HTML
+     * @throws org.springframework.mail.MailException if the message cannot be prepared or sent after retries
+     */
     @Retryable(
             includes = MailException.class,
             excludes = MailPreparationException.class,

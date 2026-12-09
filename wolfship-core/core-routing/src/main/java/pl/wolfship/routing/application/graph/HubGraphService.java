@@ -17,6 +17,14 @@ public class HubGraphService {
 
     private final HubGraphBuilder graphBuilder;
 
+    /**
+     * Finds the fastest path between two hubs with Dijkstra's algorithm, weighted by travel time.
+     *
+     * @param sourceId hub serving the sender's zone
+     * @param targetId hub serving the receiver's zone
+     * @return ordered hubs from source to target, both included; a single hub when they are the same
+     * @throws RouteCalculationException if a hub is not in the graph or no path connects them
+     */
     public List<UUID> findShortestPath(UUID sourceId, UUID targetId) {
         log.info("Calculating shortest path from hub {} to hub {}", sourceId, targetId);
 

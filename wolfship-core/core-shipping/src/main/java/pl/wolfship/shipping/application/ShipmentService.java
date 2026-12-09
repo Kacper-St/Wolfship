@@ -32,6 +32,11 @@ import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.Executor;
 
+/**
+ * Entry point of the shipment lifecycle on the sender side: creating, reading and cancelling shipments.
+ * Status changes caused by couriers arrive asynchronously through events and are handled by listeners,
+ * not by this service.
+ */
 @Slf4j
 @Service
 @RequiredArgsConstructor
@@ -50,6 +55,19 @@ public class ShipmentService {
     private final SortValidator sortValidator;
     private final Executor applicationTaskExecutor;
 
+    /**
+     * Creates a shipment: geocodes both addresses in parallel, generates and uploads the PDF label,
+     * then stores the shipment and publishes {@link pl.wolfship.events.ShipmentCreatedEvent} in one transaction.
+     * The method itself is not transactional, so no database connection is held during external calls.
+     * If storing fails, the already uploaded label is deleted to avoid orphaned files.
+     *
+     * @param request  validated shipment data from the sender
+     * @param senderId identifier of the authenticated sender
+     * @return the created shipment with its tracking number and status {@code CREATED}
+     * @throws pl.wolfship.shipping.domain.exception.InvalidAddressException if an address cannot be geocoded
+     * @throws pl.wolfship.shipping.domain.exception.GeocodingException if the geocoding service is unavailable
+     * @throws LabelGenerationException if the label cannot be generated or uploaded
+     */
     public ShipmentResponse createShipment(ShipmentRequest request, UUID senderId) {
         log.info("Creating shipment for sender: {}", senderId);
 
@@ -65,6 +83,15 @@ public class ShipmentService {
         return shipmentMapper.toResponse(saved);
     }
 
+    /**
+     * Returns a shipment visible to the requester: its sender, an administrator or a courier.
+     *
+     * @param trackingNumber public tracking number of the shipment
+     * @param requester      authenticated user asking for the shipment
+     * @return the shipment details
+     * @throws ShipmentNotFoundException if no shipment has this tracking number
+     * @throws ShipmentAccessDeniedException if the requester may not view the shipment
+     */
     @Transactional(readOnly = true)
     public ShipmentResponse getShipmentByTrackingNumber(String trackingNumber, Requester requester) {
         log.info("Getting shipment by tracking number: {}", trackingNumber);
@@ -75,6 +102,15 @@ public class ShipmentService {
         return shipmentMapper.toResponse(shipment);
     }
 
+    /**
+     * Returns one page of shipments created by the given sender.
+     *
+     * @param senderId identifier of the authenticated sender
+     * @param pageable requested page; sorting is limited to {@code createdAt}, {@code updatedAt}, {@code status}
+     *                 and {@code trackingNumber}
+     * @return the requested page of the sender's shipments
+     * @throws pl.wolfship.common.exception.InvalidSortPropertyException if sorting uses an unsupported property
+     */
     @Transactional(readOnly = true)
     public Page<ShipmentResponse> getMyShipments(UUID senderId, Pageable pageable) {
         log.info("Getting shipments for sender: {}, page: {}", senderId, pageable.getPageNumber());
@@ -85,6 +121,13 @@ public class ShipmentService {
         return shipments.map(shipmentMapper::toResponse);
     }
 
+    /**
+     * Returns one page of shipments for which no route could be calculated, so an administrator can resolve them.
+     *
+     * @param pageable requested page, with the same sorting limits as {@link #getMyShipments(UUID, Pageable)}
+     * @return the requested page of shipments in status {@code ROUTING_FAILED}
+     * @throws pl.wolfship.common.exception.InvalidSortPropertyException if sorting uses an unsupported property
+     */
     @Transactional(readOnly = true)
     public Page<ShipmentResponse> getRoutingFailures(Pageable pageable) {
         log.info("Getting shipments with failed routing, page: {}", pageable.getPageNumber());
@@ -94,6 +137,17 @@ public class ShipmentService {
                 .map(shipmentMapper::toResponse);
     }
 
+    /**
+     * Cancels a shipment on behalf of its sender or an administrator and publishes
+     * {@link ShipmentCancelledEvent}, which cancels pending courier tasks and notifies the receiver after commit.
+     * Only shipments that have not been picked up yet can be cancelled.
+     *
+     * @param trackingNumber public tracking number of the shipment
+     * @param requester      authenticated user cancelling the shipment
+     * @throws ShipmentNotFoundException if no shipment has this tracking number
+     * @throws ShipmentAccessDeniedException if the requester is neither the sender nor an administrator
+     * @throws ShipmentCannotBeCancelledException if the current status does not allow cancellation
+     */
     @Transactional
     public void cancelShipment(String trackingNumber, Requester requester) {
         log.info("Cancelling shipment: {} by: {}", trackingNumber, requester.id());
@@ -120,6 +174,17 @@ public class ShipmentService {
         log.info("Shipment {} cancelled successfully", trackingNumber);
     }
 
+    /**
+     * Opens the stored PDF label of a shipment, with the same access rules as
+     * {@link #getShipmentByTrackingNumber(String, Requester)}. The caller is responsible for closing the stream.
+     *
+     * @param trackingNumber public tracking number of the shipment
+     * @param requester      authenticated user asking for the label
+     * @return a stream with the PDF content
+     * @throws ShipmentNotFoundException if no shipment has this tracking number
+     * @throws ShipmentAccessDeniedException if the requester may not view the shipment
+     * @throws LabelGenerationException if the label cannot be read from storage
+     */
     @Transactional(readOnly = true)
     public InputStream getLabelStream(String trackingNumber, Requester requester) {
         Shipment shipment = findShipment(trackingNumber);

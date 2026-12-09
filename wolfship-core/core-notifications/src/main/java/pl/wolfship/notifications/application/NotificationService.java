@@ -6,6 +6,10 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
+/**
+ * Builds and sends e-mail notifications to shipment receivers. Links in messages point to the public base URL
+ * of the application ({@code app.public-base-url}).
+ */
 @Slf4j
 @Service
 public class NotificationService {
@@ -19,6 +23,13 @@ public class NotificationService {
         this.publicBaseUrl = publicBaseUrl;
     }
 
+    /**
+     * Informs the receiver that the shipment was accepted, with links to the label and the tracking history.
+     *
+     * @param to             receiver e-mail address
+     * @param trackingNumber public tracking number of the shipment
+     * @param labelUrl       storage key of the label; the message links to the label endpoint instead
+     */
     public void notifyShipmentCreated(String to, String trackingNumber, String labelUrl) {
         log.info("Sending shipment created notification to: {}", to);
 
@@ -37,6 +48,14 @@ public class NotificationService {
         emailService.sendEmail(to, subject, body);
     }
 
+    /**
+     * Informs the receiver about a new stage of the shipment.
+     *
+     * @param to             receiver e-mail address
+     * @param trackingNumber public tracking number of the shipment
+     * @param status         stage the shipment reached
+     * @param description    human-readable description of the stage
+     */
     public void notifyStatusChanged(String to, String trackingNumber, NotificationStatus status, String description) {
         log.info("Sending status update notification to: {} status: {}", to, status);
 
@@ -55,6 +74,12 @@ public class NotificationService {
         emailService.sendEmail(to, subject, body);
     }
 
+    /**
+     * Informs the receiver that the shipment was cancelled.
+     *
+     * @param to             receiver e-mail address
+     * @param trackingNumber public tracking number of the shipment
+     */
     public void notifyShipmentCancelled(String to, String trackingNumber) {
         log.info("Sending cancellation notification to: {}", to);
 

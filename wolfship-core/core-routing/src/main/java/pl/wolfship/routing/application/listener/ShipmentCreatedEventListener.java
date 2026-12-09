@@ -19,6 +19,13 @@ public class ShipmentCreatedEventListener {
     private final RoutingService routingService;
     private final ApplicationEventPublisher eventPublisher;
 
+    /**
+     * Starts route calculation for a newly created shipment, asynchronously and only after the shipment
+     * has been committed. Any failure left after retries is reported as {@link RouteCalculationFailedEvent},
+     * so the shipment does not stay in {@code CREATED} without a route.
+     *
+     * @param event the created shipment with geocoded coordinates
+     */
     @Async
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
     public void onShipmentCreated(ShipmentCreatedEvent event) {
