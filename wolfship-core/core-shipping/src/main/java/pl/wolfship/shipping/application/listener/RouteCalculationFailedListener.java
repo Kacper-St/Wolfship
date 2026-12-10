@@ -8,12 +8,8 @@ import pl.wolfship.shipping.domain.model.valueobject.TrackingNumber;
 import pl.wolfship.shipping.domain.repository.ShipmentRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.scheduling.annotation.Async;
+import org.springframework.modulith.events.ApplicationModuleListener;
 import org.springframework.stereotype.Component;
-import org.springframework.transaction.annotation.Propagation;
-import org.springframework.transaction.annotation.Transactional;
-import org.springframework.transaction.event.TransactionPhase;
-import org.springframework.transaction.event.TransactionalEventListener;
 
 import java.time.Clock;
 
@@ -26,16 +22,13 @@ public class RouteCalculationFailedListener {
     private final Clock clock;
 
     /**
-     * Moves the shipment to {@code ROUTING_FAILED} in a new transaction. Runs also without an active transaction
-     * ({@code fallbackExecution}), because the failure event is published outside of one. The event is ignored
-     * if the shipment has already left {@code CREATED}, for example because it was cancelled in the meantime.
+     * Moves the shipment to {@code ROUTING_FAILED} in a new transaction. The event is ignored if the shipment
+     * has already left {@code CREATED}, for example because it was cancelled in the meantime.
      *
      * @param event failure reported by the routing module
      * @throws ShipmentNotFoundException if the shipment does not exist
      */
-    @Async
-    @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT, fallbackExecution = true)
-    @Transactional(propagation = Propagation.REQUIRES_NEW)
+    @ApplicationModuleListener
     public void onRouteCalculationFailed(RouteCalculationFailedEvent event) {
         log.info("Marking shipment {} as {}", event.trackingNumber(), ShipmentStatus.ROUTING_FAILED);
 

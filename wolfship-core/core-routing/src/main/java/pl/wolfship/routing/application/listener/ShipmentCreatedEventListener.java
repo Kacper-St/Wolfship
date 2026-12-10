@@ -6,10 +6,8 @@ import pl.wolfship.events.ShipmentCreatedEvent;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.ApplicationEventPublisher;
-import org.springframework.scheduling.annotation.Async;
+import org.springframework.modulith.events.ApplicationModuleListener;
 import org.springframework.stereotype.Component;
-import org.springframework.transaction.event.TransactionPhase;
-import org.springframework.transaction.event.TransactionalEventListener;
 
 @Slf4j
 @Component
@@ -21,13 +19,12 @@ public class ShipmentCreatedEventListener {
 
     /**
      * Starts route calculation for a newly created shipment, asynchronously and only after the shipment
-     * has been committed. Any failure left after retries is reported as {@link RouteCalculationFailedEvent},
+     * has been committed. Any failure is reported as {@link RouteCalculationFailedEvent},
      * so the shipment does not stay in {@code CREATED} without a route.
      *
      * @param event the created shipment with geocoded coordinates
      */
-    @Async
-    @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
+    @ApplicationModuleListener
     public void onShipmentCreated(ShipmentCreatedEvent event) {
         log.info("Processing routing for shipment: {}", event.trackingNumber());
         try {

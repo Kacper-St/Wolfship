@@ -11,10 +11,7 @@ import pl.wolfship.operations.domain.repository.TaskRepository;
 import pl.wolfship.events.RouteCalculatedEvent;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.dao.DataAccessException;
-import org.springframework.resilience.annotation.Retryable;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.ArrayList;
@@ -39,17 +36,11 @@ public class CourierService {
      * courier, one line-haul task per pair of consecutive hubs, then hub pickup and delivery by the target zone
      * courier. Zone couriers are chosen by the lowest number of open tasks. When no active courier is available,
      * the task is created without a courier and appears among unassigned tasks. Shipments cancelled before
-     * routing finished are skipped. Runs in its own transaction and is retried on transient database errors.
+     * routing finished are skipped.
      *
      * @param event the calculated route of the shipment
      */
-    @Retryable(
-            includes = DataAccessException.class,
-            maxRetries = 2,
-            delayString = "${app.persistence.retry.delay:1s}",
-            multiplier = 2
-    )
-    @Transactional(propagation = Propagation.REQUIRES_NEW)
+    @Transactional
     public void createTasksForRoute(RouteCalculatedEvent event) {
         log.info("Creating tasks for shipment: {}", event.trackingNumber());
 

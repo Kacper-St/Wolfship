@@ -11,12 +11,8 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.orm.ObjectOptimisticLockingFailureException;
 import org.springframework.resilience.annotation.Retryable;
-import org.springframework.scheduling.annotation.Async;
+import org.springframework.modulith.events.ApplicationModuleListener;
 import org.springframework.stereotype.Component;
-import org.springframework.transaction.annotation.Propagation;
-import org.springframework.transaction.annotation.Transactional;
-import org.springframework.transaction.event.TransactionPhase;
-import org.springframework.transaction.event.TransactionalEventListener;
 
 import java.time.Clock;
 
@@ -36,15 +32,13 @@ public class ShipmentStatusUpdateListener {
      * @param event scan reported by the operations module
      * @throws ShipmentNotFoundException if the shipment does not exist
      */
-    @Async
+    @ApplicationModuleListener
     @Retryable(
             includes = ObjectOptimisticLockingFailureException.class,
             maxRetries = 2,
             delay = 100,
             multiplier = 2
     )
-    @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
-    @Transactional(propagation = Propagation.REQUIRES_NEW)
     public void onShipmentScanned(ShipmentScannedEvent event) {
         log.info("Updating shipment status: {} → {}", event.trackingNumber(), event.completionStatus());
 

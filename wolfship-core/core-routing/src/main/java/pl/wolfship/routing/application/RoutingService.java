@@ -11,8 +11,6 @@ import pl.wolfship.events.RouteCalculatedEvent;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.ApplicationEventPublisher;
-import org.springframework.dao.DataAccessException;
-import org.springframework.resilience.annotation.Retryable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
@@ -36,8 +34,8 @@ public class RoutingService {
 
     /**
      * Resolves the source and target zones from the coordinates, finds the fastest hub path between their hubs,
-     * stores the route and publishes {@link RouteCalculatedEvent}. Runs in its own transaction and is retried
-     * on transient database errors; business failures are not retried and are reported by the caller.
+     * stores the route and publishes {@link RouteCalculatedEvent}. Runs in its own transaction, so a business
+     * failure rolls back only the route and is reported by the caller.
      *
      * @param shipmentId     identifier of the shipment to route
      * @param trackingNumber public tracking number, passed on in the event
@@ -50,12 +48,6 @@ public class RoutingService {
      * @throws pl.wolfship.routing.domain.exception.ZoneNotFoundException if an address lies outside every zone
      * @throws pl.wolfship.routing.domain.exception.RouteCalculationException if the hubs are not connected
      */
-    @Retryable(
-            includes = DataAccessException.class,
-            maxRetries = 2,
-            delayString = "${app.persistence.retry.delay:1s}",
-            multiplier = 2
-    )
     @Transactional(propagation = Propagation.REQUIRES_NEW)
     public ShipmentRoute calculateAndSaveRoute(UUID shipmentId, String trackingNumber, String receiverEmail,
                                                double senderLat, double senderLon, double receiverLat, double receiverLon) {
