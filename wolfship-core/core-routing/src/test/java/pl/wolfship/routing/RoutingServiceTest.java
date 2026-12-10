@@ -117,7 +117,7 @@ class RoutingServiceTest {
             assertThat(event.sourceHubId()).isEqualTo(sourceHubId);
             assertThat(event.targetHubId()).isEqualTo(targetHubId);
             assertThat(event.hubSequence()).isEqualTo(hubSequence);
-            assertThat(event.receiverEmail()).isEqualTo("receiver@test.com");
+            assertThat(event.recipientEmail()).isEqualTo("receiver@test.com");
         }
     }
 

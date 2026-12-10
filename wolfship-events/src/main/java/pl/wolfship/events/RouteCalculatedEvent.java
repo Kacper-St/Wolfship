@@ -15,7 +15,7 @@ import java.util.UUID;
  * @param targetHubId    hub serving the target zone, last element of {@code hubSequence}
  * @param hubSequence    ordered hubs the shipment travels through, from source to target hub;
  *                       a single element when both zones share one hub
- * @param receiverEmail  receiver address for notifications, copied into the created tasks
+ * @param recipientEmail address notified about the shipment, copied into the created tasks
  */
 public record RouteCalculatedEvent(
         UUID shipmentId,
@@ -25,5 +25,5 @@ public record RouteCalculatedEvent(
         UUID sourceHubId,
         UUID targetHubId,
         List<UUID> hubSequence,
-        String receiverEmail
+        String recipientEmail
 ) {}

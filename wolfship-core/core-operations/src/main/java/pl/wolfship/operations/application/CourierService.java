@@ -69,7 +69,7 @@ public class CourierService {
                 .courier(zoneCourierSource)
                 .taskType(TaskType.PICKUP)
                 .taskStatus(TaskStatus.PENDING)
-                .receiverEmail(event.receiverEmail())
+                .receiverEmail(event.recipientEmail())
                 .sequenceOrder(sequence++)
                 .build());
 
@@ -80,7 +80,7 @@ public class CourierService {
                 .taskType(TaskType.HUB_DROPOFF)
                 .taskStatus(TaskStatus.PENDING)
                 .targetHubId(event.sourceHubId())
-                .receiverEmail(event.receiverEmail())
+                .receiverEmail(event.recipientEmail())
                 .sequenceOrder(sequence++)
                 .build());
 
@@ -99,7 +99,7 @@ public class CourierService {
                     .taskStatus(TaskStatus.PENDING)
                     .sourceHubId(sourceHub)
                     .targetHubId(targetHub)
-                    .receiverEmail(event.receiverEmail())
+                    .receiverEmail(event.recipientEmail())
                     .sequenceOrder(sequence++)
                     .build());
         }
@@ -113,7 +113,7 @@ public class CourierService {
                 .taskType(TaskType.HUB_PICKUP)
                 .taskStatus(TaskStatus.PENDING)
                 .sourceHubId(event.targetHubId())
-                .receiverEmail(event.receiverEmail())
+                .receiverEmail(event.recipientEmail())
                 .sequenceOrder(sequence++)
                 .build());
 
@@ -123,7 +123,7 @@ public class CourierService {
                 .courier(zoneCourierTarget)
                 .taskType(TaskType.DELIVERY)
                 .taskStatus(TaskStatus.PENDING)
-                .receiverEmail(event.receiverEmail())
+                .receiverEmail(event.recipientEmail())
                 .sequenceOrder(sequence)
                 .build());
 
