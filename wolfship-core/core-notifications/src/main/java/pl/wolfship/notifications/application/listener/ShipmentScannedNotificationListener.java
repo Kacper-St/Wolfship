@@ -37,7 +37,6 @@ public class ShipmentScannedNotificationListener {
             case IN_TRANSIT -> NotificationStatus.IN_TRANSIT;
             case OUT_FOR_DELIVERY -> NotificationStatus.OUT_FOR_DELIVERY;
             case DELIVERED -> NotificationStatus.DELIVERED;
-            case CANCELLED -> NotificationStatus.CANCELLED;
         };
     }
 }

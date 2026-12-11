@@ -66,7 +66,7 @@ class DuplicateEventDeliveryIntegrationTest extends IntegrationTest {
     private static ShipmentCreatedEvent shipmentCreated(UUID shipmentId) {
         return new ShipmentCreatedEvent(UUID.randomUUID(), OCCURRED_AT, shipmentId, TRACKING_NUMBER,
                 UUID.randomUUID(), RECEIVER_EMAIL, KRAKOW_POINT.latitude(), KRAKOW_POINT.longitude(),
-                WARSAW_POINT.latitude(), WARSAW_POINT.longitude(), "labels/test-label.pdf");
+                WARSAW_POINT.latitude(), WARSAW_POINT.longitude());
     }
 
     private static RouteCalculatedEvent routeCalculated(UUID shipmentId) {

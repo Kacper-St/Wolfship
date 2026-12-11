@@ -44,7 +44,7 @@ class NotificationServiceTest {
     @Test
     @DisplayName("shipment created mail links to label and history on public base url")
     void createdMailUsesPublicBaseUrl() {
-        notificationService.notifyShipmentCreated(RECIPIENT, TRACKING_NUMBER, "labels/test-label.pdf");
+        notificationService.notifyShipmentCreated(RECIPIENT, TRACKING_NUMBER);
 
         assertThat(sentBody())
                 .contains(PUBLIC_BASE_URL + "/api/v1/shipments/" + TRACKING_NUMBER + "/label")

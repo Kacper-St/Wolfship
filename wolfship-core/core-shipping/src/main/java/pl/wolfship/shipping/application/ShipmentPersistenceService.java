@@ -50,8 +50,7 @@ public class ShipmentPersistenceService {
                 receiverCoordinates.latitude(),
                 receiverCoordinates.longitude(),
                 senderCoordinates.latitude(),
-                senderCoordinates.longitude(),
-                shipment.getLabelUrl()
+                senderCoordinates.longitude()
         ));
     }
 }

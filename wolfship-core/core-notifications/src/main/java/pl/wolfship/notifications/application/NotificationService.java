@@ -28,9 +28,8 @@ public class NotificationService {
      *
      * @param to             receiver e-mail address
      * @param trackingNumber public tracking number of the shipment
-     * @param labelUrl       storage key of the label; the message links to the label endpoint instead
      */
-    public void notifyShipmentCreated(String to, String trackingNumber, String labelUrl) {
+    public void notifyShipmentCreated(String to, String trackingNumber) {
         log.info("Sending shipment created notification to: {}", to);
 
         String subject = "Wolfship — paczka przyjęta: " + trackingNumber;

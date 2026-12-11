@@ -57,8 +57,7 @@ class ShipmentCreatedEventListenerTest {
 
     private ShipmentCreatedEvent warsawToKrakow() {
         return new ShipmentCreatedEvent(UUID.randomUUID(), NOW, shipmentId, TRACKING_NUMBER, UUID.randomUUID(), RECEIVER_EMAIL,
-                KRAKOW_LATITUDE, KRAKOW_LONGITUDE, WARSAW_LATITUDE, WARSAW_LONGITUDE,
-                "labels/test-label.pdf");
+                KRAKOW_LATITUDE, KRAKOW_LONGITUDE, WARSAW_LATITUDE, WARSAW_LONGITUDE);
     }
 
     private void routingFailsWith(RuntimeException failure) {

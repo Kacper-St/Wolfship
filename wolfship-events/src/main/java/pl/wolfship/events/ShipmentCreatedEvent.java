@@ -18,7 +18,6 @@ import java.util.UUID;
  * @param receiverLon    longitude of the receiver address in WGS 84
  * @param senderLat      latitude of the sender address in WGS 84
  * @param senderLon      longitude of the sender address in WGS 84
- * @param labelUrl       storage key of the generated PDF label
  */
 public record ShipmentCreatedEvent(
         UUID eventId,
@@ -30,6 +29,5 @@ public record ShipmentCreatedEvent(
         double receiverLat,
         double receiverLon,
         double senderLat,
-        double senderLon,
-        String labelUrl
+        double senderLon
 ) {}

@@ -19,8 +19,7 @@ public class ShipmentCreatedNotificationListener {
         log.info("Sending creation notification for: {}", event.trackingNumber());
         notificationService.notifyShipmentCreated(
                 event.receiverEmail(),
-                event.trackingNumber(),
-                event.labelUrl()
+                event.trackingNumber()
         );
     }
 }

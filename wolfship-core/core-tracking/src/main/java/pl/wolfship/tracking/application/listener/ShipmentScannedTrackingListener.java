@@ -38,7 +38,6 @@ public class ShipmentScannedTrackingListener {
             case IN_TRANSIT -> TrackingStatus.IN_TRANSIT;
             case OUT_FOR_DELIVERY -> TrackingStatus.OUT_FOR_DELIVERY;
             case DELIVERED -> TrackingStatus.DELIVERED;
-            case CANCELLED -> TrackingStatus.CANCELLED;
         };
     }
 }

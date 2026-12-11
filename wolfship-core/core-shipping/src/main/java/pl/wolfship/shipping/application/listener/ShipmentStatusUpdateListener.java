@@ -66,7 +66,6 @@ public class ShipmentStatusUpdateListener {
             case IN_TRANSIT -> ShipmentStatus.IN_TRANSIT;
             case OUT_FOR_DELIVERY -> ShipmentStatus.OUT_FOR_DELIVERY;
             case DELIVERED -> ShipmentStatus.DELIVERED;
-            case CANCELLED -> ShipmentStatus.CANCELLED;
         };
     }
 }

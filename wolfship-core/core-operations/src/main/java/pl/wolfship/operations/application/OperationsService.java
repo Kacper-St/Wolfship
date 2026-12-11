@@ -167,7 +167,6 @@ public class OperationsService {
             case IN_TRANSIT -> "Paczka w transporcie między hubami";
             case OUT_FOR_DELIVERY -> "Kurier jedzie do odbiorcy";
             case DELIVERED -> "Paczka doręczona";
-            case CANCELLED -> "Paczka anulowana";
         };
     }
 
