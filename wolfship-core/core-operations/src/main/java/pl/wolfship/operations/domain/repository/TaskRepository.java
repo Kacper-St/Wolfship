@@ -24,4 +24,5 @@ public interface TaskRepository extends JpaRepository<Task, UUID> {
     List<Task> findAllByCourierIsNullAndTaskStatus(TaskStatus taskStatus);
     Optional<Task> findByShipmentIdAndSequenceOrder(UUID shipmentId, Integer sequenceOrder);
     List<Task> findAllByShipmentIdAndTaskStatus(UUID shipmentId, TaskStatus taskStatus);
+    boolean existsByShipmentId(UUID shipmentId);
 }

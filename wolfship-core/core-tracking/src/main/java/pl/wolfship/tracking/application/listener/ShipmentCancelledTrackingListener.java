@@ -21,6 +21,7 @@ public class ShipmentCancelledTrackingListener {
         log.info("Recording CANCELLED tracking event for: {}", event.trackingNumber());
 
         trackingService.recordEvent(TrackingEventCommand.builder()
+                .sourceEventId(event.eventId())
                 .shipmentId(event.shipmentId())
                 .trackingNumber(event.trackingNumber())
                 .status(TrackingStatus.CANCELLED)

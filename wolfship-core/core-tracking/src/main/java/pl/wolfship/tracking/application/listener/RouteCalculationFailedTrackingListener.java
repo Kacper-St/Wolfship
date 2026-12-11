@@ -26,6 +26,7 @@ public class RouteCalculationFailedTrackingListener {
         log.info("Recording ROUTING_FAILED tracking event for: {}", event.trackingNumber());
 
         trackingService.recordEvent(TrackingEventCommand.builder()
+                .sourceEventId(event.eventId())
                 .shipmentId(event.shipmentId())
                 .trackingNumber(event.trackingNumber())
                 .status(TrackingStatus.ROUTING_FAILED)

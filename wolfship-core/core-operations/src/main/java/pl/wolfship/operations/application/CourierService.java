@@ -36,7 +36,8 @@ public class CourierService {
      * courier, one line-haul task per pair of consecutive hubs, then hub pickup and delivery by the target zone
      * courier. Zone couriers are chosen by the lowest number of open tasks. When no active courier is available,
      * the task is created without a courier and appears among unassigned tasks. Shipments cancelled before
-     * routing finished are skipped.
+     * routing finished are skipped. Skipped as well when the shipment already has tasks, because the event can be
+     * delivered more than once.
      *
      * @param event the calculated route of the shipment
      */
@@ -46,6 +47,11 @@ public class CourierService {
 
         if (cancelledShipmentRepository.existsById(event.shipmentId())) {
             log.info("Shipment {} was cancelled before routing finished, skipping task creation", event.trackingNumber());
+            return;
+        }
+
+        if (taskRepository.existsByShipmentId(event.shipmentId())) {
+            log.debug("Tasks for shipment {} already exist, skipping repeated event", event.trackingNumber());
             return;
         }
 

@@ -92,6 +92,18 @@ public class RoutingService {
     }
 
     /**
+     * Tells whether the route of a shipment has already been stored, so a repeated delivery
+     * of the same event does not calculate it again.
+     *
+     * @param shipmentId identifier of the shipment
+     * @return {@code true} if the shipment already has a route
+     */
+    @Transactional(readOnly = true)
+    public boolean hasRoute(UUID shipmentId) {
+        return shipmentRouteRepository.existsByShipmentId(shipmentId);
+    }
+
+    /**
      * Returns the stored route of a shipment.
      *
      * @param shipmentId identifier of the shipment

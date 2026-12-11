@@ -27,16 +27,22 @@ public class TrackingService {
     private final TrackingMapper trackingMapper;
 
     /**
-     * Appends an entry to the tracking history of a shipment.
+     * Appends an entry to the tracking history of a shipment. An entry from an already recorded source event
+     * is skipped, because the event can be delivered more than once.
      *
      * @param command validated entry data
      */
     @Transactional
     public void recordEvent(TrackingEventCommand command) {
+        if (trackingEventRepository.existsBySourceEventId(command.sourceEventId())) {
+            log.debug("Tracking event {} already recorded, skipping repeated event", command.sourceEventId());
+            return;
+        }
 
         log.info("Recording tracking event for shipment: {} status: {}", command.trackingNumber(), command.status());
 
         TrackingEvent event = TrackingEvent.builder()
+                .sourceEventId(command.sourceEventId())
                 .shipmentId(command.shipmentId())
                 .trackingNumber(command.trackingNumber())
                 .status(command.status())

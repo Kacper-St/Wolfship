@@ -29,12 +29,17 @@ public class ShipmentCreatedEventListener {
      * has been committed. A business failure (an address outside every zone or hubs without a connection)
      * is reported as {@link RouteCalculationFailedEvent}, so the shipment does not stay in {@code CREATED}
      * without a route. A technical failure leaves the event publication incomplete, so the event can be
-     * delivered again instead of marking the shipment as failed.
+     * delivered again instead of marking the shipment as failed. A repeated delivery for a shipment that
+     * already has a route is skipped, because its {@code RouteCalculatedEvent} was stored with the route.
      *
      * @param event the created shipment with geocoded coordinates
      */
     @ApplicationModuleListener
     public void onShipmentCreated(ShipmentCreatedEvent event) {
+        if (routingService.hasRoute(event.shipmentId())) {
+            log.debug("Route for shipment {} already exists, skipping repeated event", event.trackingNumber());
+            return;
+        }
         log.info("Processing routing for shipment: {}", event.trackingNumber());
         try {
             routingService.calculateAndSaveRoute(

@@ -21,6 +21,7 @@ public class ShipmentCreatedTrackingListener {
         log.info("Recording CREATED tracking event for: {}", event.trackingNumber());
 
         trackingService.recordEvent(TrackingEventCommand.builder()
+                .sourceEventId(event.eventId())
                 .shipmentId(event.shipmentId())
                 .trackingNumber(event.trackingNumber())
                 .status(TrackingStatus.CREATED)

@@ -19,4 +19,6 @@ public interface ShipmentRouteRepository extends JpaRepository<ShipmentRoute, UU
             "JOIN FETCH sr.hubSequence " +
             "WHERE sr.shipmentId = :shipmentId")
     Optional<ShipmentRoute> findByShipmentId(UUID shipmentId);
+
+    boolean existsByShipmentId(UUID shipmentId);
 }

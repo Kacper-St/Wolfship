@@ -22,6 +22,7 @@ public class ShipmentScannedTrackingListener {
         log.info("Recording tracking event for: {}", event.trackingNumber());
 
         trackingService.recordEvent(TrackingEventCommand.builder()
+                .sourceEventId(event.eventId())
                 .shipmentId(event.shipmentId())
                 .trackingNumber(event.trackingNumber())
                 .status(mapToTrackingStatus(event.completionStatus()))
