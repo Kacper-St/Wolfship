@@ -1,6 +1,7 @@
 package pl.wolfship.shipping.domain.model;
 
 import pl.wolfship.shipping.domain.exception.IllegalShipmentStateTransitionException;
+import pl.wolfship.shipping.domain.exception.ScanOutOfOrderException;
 import pl.wolfship.shipping.domain.model.valueobject.Address;
 import pl.wolfship.shipping.domain.model.valueobject.GeoPoint;
 import pl.wolfship.shipping.domain.model.valueobject.Money;
@@ -77,6 +78,10 @@ public class Shipment {
     @Setter(AccessLevel.NONE)
     private long version;
 
+    @Column(nullable = false)
+    @Setter(AccessLevel.NONE)
+    private int lastTaskSequence;
+
     @CreatedDate
     @Column(nullable = false, updatable = false)
     private Instant createdAt;
@@ -102,6 +107,32 @@ public class Shipment {
     public void locate(GeoPoint senderCoordinates, GeoPoint receiverCoordinates) {
         senderAddress = senderAddress.withCoordinates(senderCoordinates);
         receiverAddress = receiverAddress.withCoordinates(receiverCoordinates);
+    }
+
+    /**
+     * Applies the status change of a completed courier task. The task sequence orders the changes, because
+     * scan events can be delivered again or out of order. A repeated or older scan, and any scan of a shipment
+     * in a terminal status, is ignored. A scan that skips a task is rejected, so it can be delivered again
+     * after the missing scan has been applied.
+     *
+     * @param taskSequence position of the completed task in the shipment's task chain, starting at 1
+     * @param target       status reached by completing the task
+     * @param clock        source of the current time
+     * @return {@code true} if the status changed, {@code false} if the scan was ignored
+     * @throws ScanOutOfOrderException if an earlier scan of the shipment has not been applied yet
+     * @throws IllegalShipmentStateTransitionException if the transition is not allowed from the current status
+     */
+    public boolean applyScan(int taskSequence, ShipmentStatus target, Clock clock) {
+        if (status.isTerminal() || taskSequence <= lastTaskSequence) {
+            return false;
+        }
+        if (taskSequence > lastTaskSequence + 1) {
+            throw new ScanOutOfOrderException(trackingNumber.value(), lastTaskSequence + 1, taskSequence);
+        }
+
+        changeStatus(target, clock);
+        lastTaskSequence = taskSequence;
+        return true;
     }
 
     /**

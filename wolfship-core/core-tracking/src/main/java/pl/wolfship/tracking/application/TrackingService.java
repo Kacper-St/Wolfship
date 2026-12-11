@@ -43,6 +43,7 @@ public class TrackingService {
 
         TrackingEvent event = TrackingEvent.builder()
                 .sourceEventId(command.sourceEventId())
+                .occurredAt(command.occurredAt())
                 .shipmentId(command.shipmentId())
                 .trackingNumber(command.trackingNumber())
                 .status(command.status())
@@ -56,18 +57,19 @@ public class TrackingService {
     }
 
     /**
-     * Returns the tracking history of a shipment, newest entry first. The endpoint using it is public,
+     * Returns the tracking history of a shipment, ordered by the moment each event happened, newest first,
+     * so a late-recorded entry still lands in its place. The endpoint using it is public,
      * so the response contains only data meant for the receiver.
      *
      * @param trackingNumber public tracking number of the shipment
-     * @return history entries, newest first
+     * @return history entries, newest event first
      * @throws TrackingEventNotFoundException if the shipment has no history
      */
     @Transactional(readOnly = true)
     public List<TrackingEventResponse> getHistory(String trackingNumber) {
         log.info("Getting tracking history for: {}", trackingNumber);
 
-        List<TrackingEvent> events = trackingEventRepository.findAllByTrackingNumberOrderByCreatedAtDesc(trackingNumber);
+        List<TrackingEvent> events = trackingEventRepository.findAllByTrackingNumberOrderByOccurredAtDesc(trackingNumber);
 
         if (events.isEmpty()) {
             throw new TrackingEventNotFoundException(trackingNumber);

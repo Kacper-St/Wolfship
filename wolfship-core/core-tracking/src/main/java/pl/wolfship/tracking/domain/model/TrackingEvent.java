@@ -41,6 +41,9 @@ public class TrackingEvent {
     @Column(name = "event_id", unique = true)
     private UUID sourceEventId;
 
+    @Column(nullable = false)
+    private Instant occurredAt;
+
     @CreatedDate
     @Column(nullable = false, updatable = false)
     private Instant createdAt;

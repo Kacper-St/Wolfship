@@ -42,9 +42,9 @@ class ShipmentStatusUpdateListenerTest {
         listener = new ShipmentStatusUpdateListener(shipmentRepository, clock);
     }
 
-    private ShipmentScannedEvent scanned(Shipment shipment, TaskCompletionStatus completionStatus) {
+    private ShipmentScannedEvent scanned(Shipment shipment, TaskCompletionStatus completionStatus, int taskSequence) {
         return new ShipmentScannedEvent(UUID.randomUUID(), clock.instant(), shipment.getId(),
-                shipment.getTrackingNumber().value(), completionStatus,
+                shipment.getTrackingNumber().value(), completionStatus, taskSequence,
                 UUID.randomUUID(), "Strefa nadawcy", "Paczka odebrana przez kuriera", "receiver@test.com");
     }
 
@@ -54,21 +54,21 @@ class ShipmentStatusUpdateListenerTest {
         Shipment shipment = aShipment().build();
         when(shipmentRepository.findByTrackingNumber(shipment.getTrackingNumber())).thenReturn(Optional.of(shipment));
 
-        listener.onShipmentScanned(scanned(shipment, TaskCompletionStatus.PICKED_UP));
+        listener.onShipmentScanned(scanned(shipment, TaskCompletionStatus.PICKED_UP, 1));
 
         assertThat(shipment.getStatus()).isEqualTo(ShipmentStatus.PICKED_UP);
         verify(shipmentRepository).save(shipment);
     }
 
     @Test
-    @DisplayName("ignores illegal transition without saving")
-    void ignoresIllegalTransition() {
-        Shipment shipment = aShipment().build();
+    @DisplayName("ignores already applied scan without saving")
+    void ignoresAlreadyAppliedScan() {
+        Shipment shipment = aShipment().withStatus(ShipmentStatus.PICKED_UP).withLastTaskSequence(1).build();
         when(shipmentRepository.findByTrackingNumber(shipment.getTrackingNumber())).thenReturn(Optional.of(shipment));
 
-        listener.onShipmentScanned(scanned(shipment, TaskCompletionStatus.DELIVERED));
+        listener.onShipmentScanned(scanned(shipment, TaskCompletionStatus.PICKED_UP, 1));
 
-        assertThat(shipment.getStatus()).isEqualTo(ShipmentStatus.CREATED);
+        assertThat(shipment.getStatus()).isEqualTo(ShipmentStatus.PICKED_UP);
         verify(shipmentRepository, never()).save(any());
     }
 }

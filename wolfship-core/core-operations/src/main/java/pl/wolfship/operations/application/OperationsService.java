@@ -80,6 +80,7 @@ public class OperationsService {
                 task.getShipmentId(),
                 task.getTrackingNumber(),
                 completionStatus,
+                task.getSequenceOrder(),
                 courier.getId(),
                 resolveLocation(task),
                 resolveDescription(task, completionStatus),

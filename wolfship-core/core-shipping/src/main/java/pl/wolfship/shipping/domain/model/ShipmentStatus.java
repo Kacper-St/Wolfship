@@ -28,6 +28,10 @@ public enum ShipmentStatus {
         return allowedTargets().contains(target);
     }
 
+    public boolean isTerminal() {
+        return allowedTargets().isEmpty();
+    }
+
     private Set<ShipmentStatus> allowedTargets() {
         return switch (this) {
             case CREATED -> EnumSet.of(PICKED_UP, CANCELLED, ROUTING_FAILED);

@@ -18,6 +18,7 @@ public final class ShipmentBuilder {
     private UUID senderId = UUID.randomUUID();
     private ShipmentStatus status = ShipmentStatus.CREATED;
     private String labelUrl;
+    private int lastTaskSequence;
 
     private ShipmentBuilder() {
     }
@@ -46,6 +47,11 @@ public final class ShipmentBuilder {
         return this;
     }
 
+    public ShipmentBuilder withLastTaskSequence(int lastTaskSequence) {
+        this.lastTaskSequence = lastTaskSequence;
+        return this;
+    }
+
     public Shipment build() {
         return Shipment.builder()
                 .id(id)
@@ -62,6 +68,7 @@ public final class ShipmentBuilder {
                 .size(DEFAULT_SIZE)
                 .price(Money.ofPln(DEFAULT_SIZE.getBasePrice()))
                 .labelUrl(labelUrl)
+                .lastTaskSequence(lastTaskSequence)
                 .build();
     }
 }

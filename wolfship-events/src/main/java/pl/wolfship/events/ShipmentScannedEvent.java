@@ -13,7 +13,9 @@ import java.util.UUID;
  * @param shipmentId       identifier of the scanned shipment
  * @param trackingNumber   public tracking number of the shipment
  * @param completionStatus stage the shipment reached by completing the task
- * @param courierId        courier who completed the task
+ * @param taskSequence     position of the completed task in the shipment's task chain, starting at 1;
+ *                         it orders status changes when events arrive out of order
+ * @param courierId       courier who completed the task
  * @param location         human-readable place of the scan, shown in the tracking history
  * @param description      human-readable description of the stage, shown to the receiver
  * @param receiverEmail    receiver address for the status notification
@@ -24,6 +26,7 @@ public record ShipmentScannedEvent(
         UUID shipmentId,
         String trackingNumber,
         TaskCompletionStatus completionStatus,
+        int taskSequence,
         UUID courierId,
         String location,
         String description,
