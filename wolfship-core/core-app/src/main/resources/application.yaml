@@ -47,6 +47,11 @@ spring:
   modulith:
     events:
       completion-mode: delete
+      staleness:
+        check-interval: 1m
+        published: 5m
+        processing: 10m
+        resubmitted: 5m
 
   output:
     ansi:
@@ -80,6 +85,10 @@ springdoc:
 
 app:
   public-base-url: ${APP_PUBLIC_BASE_URL:http://localhost:8080}
+  event-publications:
+    resubmit-interval: 1m
+    min-age: 1m
+    batch-size: 100
   keycloak:
     server-url: ${KEYCLOAK_SERVER_URL:http://localhost:8180}
     realm: wolfship
