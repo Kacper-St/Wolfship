@@ -1,5 +1,6 @@
 package pl.wolfship.events;
 
+import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 
@@ -7,6 +8,8 @@ import java.util.UUID;
  * Published by the routing module after a route for a new shipment has been calculated and stored.
  * The operations module reacts to it by creating the courier task chain for the shipment.
  *
+ * @param eventId        unique identifier of this event, lets consumers detect a repeated delivery
+ * @param occurredAt     moment the producer published the event
  * @param shipmentId     identifier of the routed shipment
  * @param trackingNumber public tracking number of the shipment
  * @param sourceZoneId   zone containing the sender address
@@ -18,6 +21,8 @@ import java.util.UUID;
  * @param recipientEmail address notified about the shipment, copied into the created tasks
  */
 public record RouteCalculatedEvent(
+        UUID eventId,
+        Instant occurredAt,
         UUID shipmentId,
         String trackingNumber,
         UUID sourceZoneId,

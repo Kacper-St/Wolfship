@@ -16,6 +16,7 @@ import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
 import java.util.Optional;
+import java.util.UUID;
 
 import static pl.wolfship.support.ShipmentBuilder.aShipment;
 import static org.assertj.core.api.Assertions.assertThat;
@@ -41,7 +42,8 @@ class RouteCalculationFailedListenerTest {
     }
 
     private RouteCalculationFailedEvent routingFailed(Shipment shipment) {
-        return new RouteCalculationFailedEvent(shipment.getId(), shipment.getTrackingNumber().value());
+        return new RouteCalculationFailedEvent(UUID.randomUUID(), clock.instant(), shipment.getId(),
+                shipment.getTrackingNumber().value());
     }
 
     @Test

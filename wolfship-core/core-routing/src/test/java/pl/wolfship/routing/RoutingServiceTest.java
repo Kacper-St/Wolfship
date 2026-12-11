@@ -21,6 +21,9 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.context.ApplicationEventPublisher;
 
+import java.time.Clock;
+import java.time.Instant;
+import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -52,7 +55,8 @@ class RoutingServiceTest {
     void setUp() {
         routingService = new RoutingService(
                 zoneResolverService, hubGraphService,
-                shipmentRouteRepository, eventPublisher, routingMapper);
+                shipmentRouteRepository, eventPublisher, routingMapper,
+                Clock.fixed(Instant.parse("2026-09-27T10:00:00Z"), ZoneOffset.UTC));
     }
 
     @Nested

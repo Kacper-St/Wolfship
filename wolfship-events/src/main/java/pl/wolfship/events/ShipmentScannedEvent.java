@@ -1,5 +1,6 @@
 package pl.wolfship.events;
 
+import java.time.Instant;
 import java.util.UUID;
 
 /**
@@ -7,6 +8,8 @@ import java.util.UUID;
  * The shipping module advances the shipment status, tracking appends a history entry
  * and notifications informs the receiver.
  *
+ * @param eventId          unique identifier of this event, lets consumers detect a repeated delivery
+ * @param occurredAt       moment the producer published the event
  * @param shipmentId       identifier of the scanned shipment
  * @param trackingNumber   public tracking number of the shipment
  * @param completionStatus stage the shipment reached by completing the task
@@ -16,6 +19,8 @@ import java.util.UUID;
  * @param receiverEmail    receiver address for the status notification
  */
 public record ShipmentScannedEvent(
+        UUID eventId,
+        Instant occurredAt,
         UUID shipmentId,
         String trackingNumber,
         TaskCompletionStatus completionStatus,

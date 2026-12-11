@@ -15,6 +15,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Clock;
+import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 
@@ -31,6 +33,7 @@ public class RoutingService {
     private final ShipmentRouteRepository shipmentRouteRepository;
     private final ApplicationEventPublisher eventPublisher;
     private final RoutingMapper routingMapper;
+    private final Clock clock;
 
     /**
      * Resolves the source and target zones from the coordinates, finds the fastest hub path between their hubs,
@@ -73,6 +76,8 @@ public class RoutingService {
         log.info("Route saved for shipment: {}. Hub sequence: {}", shipmentId, hubSequence.size());
 
         eventPublisher.publishEvent(new RouteCalculatedEvent(
+                UUID.randomUUID(),
+                Instant.now(clock),
                 saved.getShipmentId(),
                 trackingNumber,
                 sourceZone.getId(),

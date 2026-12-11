@@ -11,6 +11,10 @@ import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.modulith.events.ApplicationModuleListener;
 import org.springframework.stereotype.Component;
 
+import java.time.Clock;
+import java.time.Instant;
+import java.util.UUID;
+
 @Slf4j
 @Component
 @RequiredArgsConstructor
@@ -18,6 +22,7 @@ public class ShipmentCreatedEventListener {
 
     private final RoutingService routingService;
     private final ApplicationEventPublisher eventPublisher;
+    private final Clock clock;
 
     /**
      * Starts route calculation for a newly created shipment, asynchronously and only after the shipment
@@ -48,6 +53,7 @@ public class ShipmentCreatedEventListener {
 
     private void handleRoutingFailure(ShipmentCreatedEvent event, RuntimeException e) {
         log.error("Permanent failure to calculate route for shipment: {}", event.trackingNumber(), e);
-        eventPublisher.publishEvent(new RouteCalculationFailedEvent(event.shipmentId(), event.trackingNumber()));
+        eventPublisher.publishEvent(new RouteCalculationFailedEvent(
+                UUID.randomUUID(), Instant.now(clock), event.shipmentId(), event.trackingNumber()));
     }
 }

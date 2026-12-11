@@ -75,6 +75,8 @@ public class OperationsService {
         TaskCompletionStatus completionStatus = resolveCompletionStatus(task);
 
         eventPublisher.publishEvent(new ShipmentScannedEvent(
+                UUID.randomUUID(),
+                Instant.now(clock),
                 task.getShipmentId(),
                 task.getTrackingNumber(),
                 completionStatus,

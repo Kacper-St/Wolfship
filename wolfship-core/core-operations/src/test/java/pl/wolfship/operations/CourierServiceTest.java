@@ -17,6 +17,7 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -69,7 +70,7 @@ class CourierServiceTest {
             // given
             List<UUID> hubSequence = List.of(hubWAW, hubLOD, hubKTW, hubKRK);
             RouteCalculatedEvent event = new RouteCalculatedEvent(
-                    shipmentId, "WLF-123",
+                    UUID.randomUUID(), Instant.now(), shipmentId, "WLF-123",
                     sourceZoneId, targetZoneId,
                     hubWAW, hubKRK,
                     hubSequence, "receiver@test.com");
@@ -112,7 +113,7 @@ class CourierServiceTest {
             // given
             List<UUID> hubSequence = List.of(hubWAW, hubLOD);
             RouteCalculatedEvent event = new RouteCalculatedEvent(
-                    shipmentId, "WLF-456",
+                    UUID.randomUUID(), Instant.now(), shipmentId, "WLF-456",
                     sourceZoneId, targetZoneId,
                     hubWAW, hubLOD,
                     hubSequence, "receiver@test.com");
@@ -145,7 +146,7 @@ class CourierServiceTest {
         @DisplayName("should not create tasks for shipment cancelled before routing finished")
         void shouldSkipCancelledShipment() {
             RouteCalculatedEvent event = new RouteCalculatedEvent(
-                    shipmentId, "WLF-789",
+                    UUID.randomUUID(), Instant.now(), shipmentId, "WLF-789",
                     sourceZoneId, targetZoneId,
                     hubWAW, hubLOD,
                     List.of(hubWAW, hubLOD), "receiver@test.com");

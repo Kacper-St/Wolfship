@@ -26,6 +26,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.io.InputStream;
 import java.time.Clock;
+import java.time.Instant;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
@@ -166,6 +167,8 @@ public class ShipmentService {
         shipmentRepository.save(shipment);
 
         eventPublisher.publishEvent(new ShipmentCancelledEvent(
+                UUID.randomUUID(),
+                Instant.now(clock),
                 shipment.getId(),
                 shipment.getTrackingNumber().value(),
                 shipment.getReceiverAddress().email()
