@@ -3,7 +3,9 @@ package pl.wolfship.operations.application;
 import pl.wolfship.operations.api.dto.AssignCourierRequest;
 import pl.wolfship.operations.api.dto.CourierResponse;
 import pl.wolfship.operations.api.mapper.OperationsMapper;
+import pl.wolfship.operations.domain.exception.CourierAlreadyExistsException;
 import pl.wolfship.operations.domain.exception.CourierNotFoundException;
+import pl.wolfship.operations.domain.exception.InvalidCourierAssignmentException;
 import pl.wolfship.operations.domain.model.*;
 import pl.wolfship.operations.domain.repository.CancelledShipmentRepository;
 import pl.wolfship.operations.domain.repository.CourierRepository;
@@ -134,18 +136,23 @@ public class CourierService {
      *
      * @param request courier type and its zone or hub connection
      * @return the created courier profile
-     * @throws IllegalArgumentException if the zone or hubs required by the courier type are missing
+     * @throws InvalidCourierAssignmentException if the zone or hubs required by the courier type are missing
+     * @throws CourierAlreadyExistsException if the user already has a courier profile
      */
     @Transactional
     public CourierResponse assignCourier(AssignCourierRequest request) {
         log.info("Assigning courier profile for userId: {}", request.userId());
 
         if (request.courierType() == CourierType.ZONE_COURIER && request.zoneId() == null) {
-            throw new IllegalArgumentException("zoneId is required for ZONE_COURIER");
+            throw new InvalidCourierAssignmentException("zoneId is required for ZONE_COURIER");
         }
 
         if (request.courierType() == CourierType.LINE_HAUL_COURIER && (request.sourceHubId() == null || request.targetHubId() == null)) {
-            throw new IllegalArgumentException("sourceHubId and targetHubId are required for LINE_HAUL_COURIER");
+            throw new InvalidCourierAssignmentException("sourceHubId and targetHubId are required for LINE_HAUL_COURIER");
+        }
+
+        if (courierRepository.existsByUserId(request.userId())) {
+            throw new CourierAlreadyExistsException("Courier profile already exists for user: " + request.userId());
         }
 
         Courier courier = Courier.builder()

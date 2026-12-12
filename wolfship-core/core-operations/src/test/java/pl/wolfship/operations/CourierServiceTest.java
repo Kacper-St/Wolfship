@@ -3,6 +3,7 @@ package pl.wolfship.operations;
 import pl.wolfship.operations.api.dto.AssignCourierRequest;
 import pl.wolfship.operations.api.mapper.OperationsMapper;
 import pl.wolfship.operations.application.CourierService;
+import pl.wolfship.operations.domain.exception.InvalidCourierAssignmentException;
 import pl.wolfship.operations.domain.model.*;
 import pl.wolfship.operations.domain.repository.CancelledShipmentRepository;
 import pl.wolfship.operations.domain.repository.CourierRepository;
@@ -170,7 +171,7 @@ class CourierServiceTest {
                     null, null, null);
 
             assertThatThrownBy(() -> courierService.assignCourier(request))
-                    .isInstanceOf(IllegalArgumentException.class)
+                    .isInstanceOf(InvalidCourierAssignmentException.class)
                     .hasMessageContaining("zoneId");
 
             verify(courierRepository, never()).save(any());
@@ -184,7 +185,7 @@ class CourierServiceTest {
                     null, null, null);
 
             assertThatThrownBy(() -> courierService.assignCourier(request))
-                    .isInstanceOf(IllegalArgumentException.class)
+                    .isInstanceOf(InvalidCourierAssignmentException.class)
                     .hasMessageContaining("sourceHubId");
 
             verify(courierRepository, never()).save(any());
