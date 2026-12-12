@@ -155,7 +155,8 @@ public class OperationsService {
     private String resolveLocation(Task task) {
         return switch (task.getTaskType()) {
             case PICKUP -> "Strefa nadawcy";
-            case HUB_DROPOFF, HUB_PICKUP -> "Hub " + task.getTargetHubId();
+            case HUB_DROPOFF -> "Hub " + task.getTargetHubId();
+            case HUB_PICKUP -> "Hub " + task.getSourceHubId();
             case LINE_HAUL -> "Trasa " + task.getSourceHubId() + " → " + task.getTargetHubId();
             case DELIVERY -> "Strefa odbiorcy";
         };
