@@ -21,7 +21,7 @@ public interface LabelService {
      *
      * @param filePath storage key returned by {@link #generateAndUploadLabel(Shipment)}
      * @return a stream with the PDF content
-     * @throws pl.wolfship.shipping.domain.exception.LabelGenerationException if the label cannot be read
+     * @throws pl.wolfship.shipping.domain.exception.LabelUnavailableException if the label cannot be read
      */
     InputStream getLabelStream(String filePath);
     /**

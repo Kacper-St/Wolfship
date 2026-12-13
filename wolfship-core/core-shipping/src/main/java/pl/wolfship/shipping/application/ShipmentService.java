@@ -7,6 +7,7 @@ import pl.wolfship.shipping.api.dto.ShipmentResponse;
 import pl.wolfship.shipping.api.mapper.ShipmentMapper;
 import pl.wolfship.events.ShipmentCancelledEvent;
 import pl.wolfship.shipping.domain.exception.LabelGenerationException;
+import pl.wolfship.shipping.domain.exception.LabelUnavailableException;
 import pl.wolfship.shipping.domain.exception.ShipmentAccessDeniedException;
 import pl.wolfship.shipping.domain.exception.ShipmentCannotBeCancelledException;
 import pl.wolfship.shipping.domain.exception.ShipmentNotFoundException;
@@ -186,18 +187,13 @@ public class ShipmentService {
      * @return a stream with the PDF content
      * @throws ShipmentNotFoundException if no shipment has this tracking number
      * @throws ShipmentAccessDeniedException if the requester may not view the shipment
-     * @throws LabelGenerationException if the label cannot be read from storage
+     * @throws LabelUnavailableException if the label cannot be read from storage
      */
     @Transactional(readOnly = true)
     public InputStream getLabelStream(String trackingNumber, Requester requester) {
         Shipment shipment = findShipment(trackingNumber);
         assertCanView(shipment, requester);
-        try {
-            return labelService.getLabelStream(shipment.getLabelUrl());
-        } catch (Exception e) {
-            log.error("Failed to get label stream for: {}", trackingNumber, e);
-            throw new LabelGenerationException(trackingNumber);
-        }
+        return labelService.getLabelStream(shipment.getLabelUrl());
     }
 
     private Shipment findShipment(String trackingNumber) {
