@@ -3,6 +3,7 @@ package pl.wolfship.operations;
 import pl.wolfship.operations.api.dto.AssignCourierRequest;
 import pl.wolfship.operations.api.mapper.OperationsMapper;
 import pl.wolfship.operations.application.CourierService;
+import pl.wolfship.operations.domain.exception.CourierAlreadyExistsException;
 import pl.wolfship.operations.domain.exception.InvalidCourierAssignmentException;
 import pl.wolfship.operations.domain.model.*;
 import pl.wolfship.operations.domain.repository.CancelledShipmentRepository;
@@ -187,6 +188,21 @@ class CourierServiceTest {
             assertThatThrownBy(() -> courierService.assignCourier(request))
                     .isInstanceOf(InvalidCourierAssignmentException.class)
                     .hasMessageContaining("sourceHubId");
+
+            verify(courierRepository, never()).save(any());
+        }
+
+        @Test
+        @DisplayName("should reject second courier profile for the same user")
+        void shouldRejectSecondProfileForSameUser() {
+            UUID userId = UUID.randomUUID();
+            AssignCourierRequest request = new AssignCourierRequest(
+                    userId, CourierType.ZONE_COURIER,
+                    sourceZoneId, null, null);
+            when(courierRepository.existsByUserId(userId)).thenReturn(true);
+
+            assertThatThrownBy(() -> courierService.assignCourier(request))
+                    .isInstanceOf(CourierAlreadyExistsException.class);
 
             verify(courierRepository, never()).save(any());
         }
