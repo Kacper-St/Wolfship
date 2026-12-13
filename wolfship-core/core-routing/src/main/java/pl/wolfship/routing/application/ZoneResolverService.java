@@ -25,12 +25,10 @@ public class ZoneResolverService {
      */
     @Transactional(readOnly = true)
     public Zone resolveZone(double lat, double lon) {
-        log.info("Resolving zone for coordinates: lat={}, lon={}", lat, lon);
-
         Zone zone = zoneRepository.findZoneByCoordinates(lon, lat)
                 .orElseThrow(() -> {
-                    log.warn("No zone found for coordinates: lat={}, lon={}", lat, lon);
-                    return new ZoneNotFoundException("No zone found for coordinates: lat=" + lat + ", lon=" + lon);
+                    log.warn("No zone found for the given coordinates");
+                    return new ZoneNotFoundException("No zone found for the given coordinates");
                 });
 
         log.info("Resolved zone: {} ({}), hub: {}", zone.getName(), zone.getTerytCode(), zone.getHub().getName());

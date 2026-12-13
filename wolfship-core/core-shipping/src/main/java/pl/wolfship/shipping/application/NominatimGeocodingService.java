@@ -52,7 +52,7 @@ public class NominatimGeocodingService implements GeocodingService {
         double lat = Double.parseDouble(result.get("lat").toString());
         double lon = Double.parseDouble(result.get("lon").toString());
 
-        log.info("Geocoding successful: lat={}, lon={}", lat, lon);
+        log.info("Geocoding successful");
 
         return new GeoPoint(lat, lon);
     }
