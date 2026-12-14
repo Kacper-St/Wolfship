@@ -11,12 +11,12 @@ import pl.wolfship.events.RouteCalculatedEvent;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.ApplicationEventPublisher;
-import org.springframework.dao.DataAccessException;
-import org.springframework.resilience.annotation.Retryable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Clock;
+import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 
@@ -33,11 +33,12 @@ public class RoutingService {
     private final ShipmentRouteRepository shipmentRouteRepository;
     private final ApplicationEventPublisher eventPublisher;
     private final RoutingMapper routingMapper;
+    private final Clock clock;
 
     /**
      * Resolves the source and target zones from the coordinates, finds the fastest hub path between their hubs,
-     * stores the route and publishes {@link RouteCalculatedEvent}. Runs in its own transaction and is retried
-     * on transient database errors; business failures are not retried and are reported by the caller.
+     * stores the route and publishes {@link RouteCalculatedEvent}. Runs in its own transaction, so a business
+     * failure rolls back only the route and is reported by the caller.
      *
      * @param shipmentId     identifier of the shipment to route
      * @param trackingNumber public tracking number, passed on in the event
@@ -50,12 +51,6 @@ public class RoutingService {
      * @throws pl.wolfship.routing.domain.exception.ZoneNotFoundException if an address lies outside every zone
      * @throws pl.wolfship.routing.domain.exception.RouteCalculationException if the hubs are not connected
      */
-    @Retryable(
-            includes = DataAccessException.class,
-            maxRetries = 2,
-            delayString = "${app.persistence.retry.delay:1s}",
-            multiplier = 2
-    )
     @Transactional(propagation = Propagation.REQUIRES_NEW)
     public ShipmentRoute calculateAndSaveRoute(UUID shipmentId, String trackingNumber, String receiverEmail,
                                                double senderLat, double senderLon, double receiverLat, double receiverLon) {
@@ -81,6 +76,8 @@ public class RoutingService {
         log.info("Route saved for shipment: {}. Hub sequence: {}", shipmentId, hubSequence.size());
 
         eventPublisher.publishEvent(new RouteCalculatedEvent(
+                UUID.randomUUID(),
+                Instant.now(clock),
                 saved.getShipmentId(),
                 trackingNumber,
                 sourceZone.getId(),
@@ -92,6 +89,18 @@ public class RoutingService {
         ));
 
         return saved;
+    }
+
+    /**
+     * Tells whether the route of a shipment has already been stored, so a repeated delivery
+     * of the same event does not calculate it again.
+     *
+     * @param shipmentId identifier of the shipment
+     * @return {@code true} if the shipment already has a route
+     */
+    @Transactional(readOnly = true)
+    public boolean hasRoute(UUID shipmentId) {
+        return shipmentRouteRepository.existsByShipmentId(shipmentId);
     }
 
     /**

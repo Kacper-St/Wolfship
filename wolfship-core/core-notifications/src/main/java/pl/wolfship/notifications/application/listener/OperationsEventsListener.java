@@ -1,37 +1,37 @@
 package pl.wolfship.notifications.application.listener;
 
+import pl.wolfship.events.EventTopics;
 import pl.wolfship.events.ShipmentScannedEvent;
+import pl.wolfship.events.TaskCompletionStatus;
 import pl.wolfship.notifications.application.NotificationService;
 import pl.wolfship.notifications.domain.model.NotificationStatus;
-import pl.wolfship.events.TaskCompletionStatus;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.scheduling.annotation.Async;
+import org.springframework.kafka.annotation.KafkaHandler;
+import org.springframework.kafka.annotation.KafkaListener;
 import org.springframework.stereotype.Component;
-import org.springframework.transaction.annotation.Propagation;
-import org.springframework.transaction.annotation.Transactional;
-import org.springframework.transaction.event.TransactionPhase;
-import org.springframework.transaction.event.TransactionalEventListener;
 
+/**
+ * Sends receiver notifications for courier scans read from Kafka.
+ * Failures are retried by the Kafka error handler and end on the dead letter topic.
+ */
 @Slf4j
 @Component
 @RequiredArgsConstructor
-public class ShipmentScannedNotificationListener {
+@KafkaListener(topics = EventTopics.OPERATIONS_EVENTS, groupId = NotificationListeners.GROUP_ID)
+public class OperationsEventsListener {
 
     private final NotificationService notificationService;
 
-    @Async
-    @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
-    @Transactional(propagation = Propagation.REQUIRES_NEW)
+    @KafkaHandler
     public void onShipmentScanned(ShipmentScannedEvent event) {
         log.info("Sending status notification for: {}", event.trackingNumber());
 
-        NotificationStatus status = mapToNotificationStatus(event.completionStatus());
-
         notificationService.notifyStatusChanged(
+                event.eventId(),
                 event.receiverEmail(),
                 event.trackingNumber(),
-                status,
+                mapToNotificationStatus(event.completionStatus()),
                 event.description()
         );
     }
@@ -43,7 +43,6 @@ public class ShipmentScannedNotificationListener {
             case IN_TRANSIT -> NotificationStatus.IN_TRANSIT;
             case OUT_FOR_DELIVERY -> NotificationStatus.OUT_FOR_DELIVERY;
             case DELIVERED -> NotificationStatus.DELIVERED;
-            case CANCELLED -> NotificationStatus.CANCELLED;
         };
     }
 }

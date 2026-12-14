@@ -27,17 +27,12 @@ public class HubGraphBuilder {
     @Getter
     private SimpleDirectedWeightedGraph<UUID, DefaultWeightedEdge> graph;
 
-    @PostConstruct
-    public void init() {
-        buildGraph();
-    }
-
     /**
-     * Builds a new graph from all hub connections and replaces the current one in a single assignment,
-     * so readers never see a partially built graph. Duplicate connections between the same pair of hubs
+     * Builds the graph from all hub connections. Duplicate connections between the same pair of hubs
      * keep the first travel time.
      */
-    public void buildGraph() {
+    @PostConstruct
+    private void buildGraph() {
         log.info("Initializing Hub Routing Graph...");
 
         var newGraph = new SimpleDirectedWeightedGraph<UUID, DefaultWeightedEdge>(DefaultWeightedEdge.class);

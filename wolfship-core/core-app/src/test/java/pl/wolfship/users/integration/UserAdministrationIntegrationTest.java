@@ -14,18 +14,21 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.client.HttpClientErrorException;
 
+import java.time.Duration;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.awaitility.Awaitility.await;
 
 @DisplayName("User administration — integration")
 class UserAdministrationIntegrationTest extends IntegrationTest {
 
     private static final String COURIER = "COURIER";
     private static final String USER = "USER";
+    private static final Duration ASYNC_TIMEOUT = Duration.ofSeconds(10);
 
     @Autowired
     private UserSeeder userSeeder;
@@ -55,7 +58,8 @@ class UserAdministrationIntegrationTest extends IntegrationTest {
         UUID userId = created.getBody().id();
         assertThat(created.getHeaders().getLocation().getPath()).isEqualTo("/api/v1/users/" + userId);
         assertThat(keycloak.emailOf(userId)).isEqualTo(email);
-        assertThat(mailpit.countMessagesTo(email)).isEqualTo(1);
+        await().atMost(ASYNC_TIMEOUT).untilAsserted(() ->
+                assertThat(mailpit.countMessagesTo(email)).isEqualTo(1));
 
         UserResponse courier = api.getUser(adminToken, userId).getBody();
         assertThat(courier.enabled()).isTrue();

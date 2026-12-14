@@ -7,12 +7,8 @@ import pl.wolfship.tracking.application.TrackingService;
 import pl.wolfship.tracking.domain.model.TrackingStatus;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.scheduling.annotation.Async;
+import org.springframework.modulith.events.ApplicationModuleListener;
 import org.springframework.stereotype.Component;
-import org.springframework.transaction.annotation.Propagation;
-import org.springframework.transaction.annotation.Transactional;
-import org.springframework.transaction.event.TransactionPhase;
-import org.springframework.transaction.event.TransactionalEventListener;
 
 @Slf4j
 @Component
@@ -21,13 +17,13 @@ public class ShipmentScannedTrackingListener {
 
     private final TrackingService trackingService;
 
-    @Async
-    @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
-    @Transactional(propagation = Propagation.REQUIRES_NEW)
+    @ApplicationModuleListener
     public void onShipmentScanned(ShipmentScannedEvent event) {
         log.info("Recording tracking event for: {}", event.trackingNumber());
 
         trackingService.recordEvent(TrackingEventCommand.builder()
+                .sourceEventId(event.eventId())
+                .occurredAt(event.occurredAt())
                 .shipmentId(event.shipmentId())
                 .trackingNumber(event.trackingNumber())
                 .status(mapToTrackingStatus(event.completionStatus()))
@@ -43,7 +39,6 @@ public class ShipmentScannedTrackingListener {
             case IN_TRANSIT -> TrackingStatus.IN_TRANSIT;
             case OUT_FOR_DELIVERY -> TrackingStatus.OUT_FOR_DELIVERY;
             case DELIVERED -> TrackingStatus.DELIVERED;
-            case CANCELLED -> TrackingStatus.CANCELLED;
         };
     }
 }

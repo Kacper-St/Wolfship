@@ -3,7 +3,9 @@ package pl.wolfship.operations.application;
 import pl.wolfship.operations.api.dto.AssignCourierRequest;
 import pl.wolfship.operations.api.dto.CourierResponse;
 import pl.wolfship.operations.api.mapper.OperationsMapper;
+import pl.wolfship.operations.domain.exception.CourierAlreadyExistsException;
 import pl.wolfship.operations.domain.exception.CourierNotFoundException;
+import pl.wolfship.operations.domain.exception.InvalidCourierAssignmentException;
 import pl.wolfship.operations.domain.model.*;
 import pl.wolfship.operations.domain.repository.CancelledShipmentRepository;
 import pl.wolfship.operations.domain.repository.CourierRepository;
@@ -11,10 +13,7 @@ import pl.wolfship.operations.domain.repository.TaskRepository;
 import pl.wolfship.events.RouteCalculatedEvent;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.dao.DataAccessException;
-import org.springframework.resilience.annotation.Retryable;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.ArrayList;
@@ -39,22 +38,22 @@ public class CourierService {
      * courier, one line-haul task per pair of consecutive hubs, then hub pickup and delivery by the target zone
      * courier. Zone couriers are chosen by the lowest number of open tasks. When no active courier is available,
      * the task is created without a courier and appears among unassigned tasks. Shipments cancelled before
-     * routing finished are skipped. Runs in its own transaction and is retried on transient database errors.
+     * routing finished are skipped. Skipped as well when the shipment already has tasks, because the event can be
+     * delivered more than once.
      *
      * @param event the calculated route of the shipment
      */
-    @Retryable(
-            includes = DataAccessException.class,
-            maxRetries = 2,
-            delayString = "${app.persistence.retry.delay:1s}",
-            multiplier = 2
-    )
-    @Transactional(propagation = Propagation.REQUIRES_NEW)
+    @Transactional
     public void createTasksForRoute(RouteCalculatedEvent event) {
         log.info("Creating tasks for shipment: {}", event.trackingNumber());
 
         if (cancelledShipmentRepository.existsById(event.shipmentId())) {
             log.info("Shipment {} was cancelled before routing finished, skipping task creation", event.trackingNumber());
+            return;
+        }
+
+        if (taskRepository.existsByShipmentId(event.shipmentId())) {
+            log.debug("Tasks for shipment {} already exist, skipping repeated event", event.trackingNumber());
             return;
         }
 
@@ -69,7 +68,7 @@ public class CourierService {
                 .courier(zoneCourierSource)
                 .taskType(TaskType.PICKUP)
                 .taskStatus(TaskStatus.PENDING)
-                .receiverEmail(event.receiverEmail())
+                .receiverEmail(event.recipientEmail())
                 .sequenceOrder(sequence++)
                 .build());
 
@@ -80,7 +79,7 @@ public class CourierService {
                 .taskType(TaskType.HUB_DROPOFF)
                 .taskStatus(TaskStatus.PENDING)
                 .targetHubId(event.sourceHubId())
-                .receiverEmail(event.receiverEmail())
+                .receiverEmail(event.recipientEmail())
                 .sequenceOrder(sequence++)
                 .build());
 
@@ -99,7 +98,7 @@ public class CourierService {
                     .taskStatus(TaskStatus.PENDING)
                     .sourceHubId(sourceHub)
                     .targetHubId(targetHub)
-                    .receiverEmail(event.receiverEmail())
+                    .receiverEmail(event.recipientEmail())
                     .sequenceOrder(sequence++)
                     .build());
         }
@@ -113,7 +112,7 @@ public class CourierService {
                 .taskType(TaskType.HUB_PICKUP)
                 .taskStatus(TaskStatus.PENDING)
                 .sourceHubId(event.targetHubId())
-                .receiverEmail(event.receiverEmail())
+                .receiverEmail(event.recipientEmail())
                 .sequenceOrder(sequence++)
                 .build());
 
@@ -123,7 +122,7 @@ public class CourierService {
                 .courier(zoneCourierTarget)
                 .taskType(TaskType.DELIVERY)
                 .taskStatus(TaskStatus.PENDING)
-                .receiverEmail(event.receiverEmail())
+                .receiverEmail(event.recipientEmail())
                 .sequenceOrder(sequence)
                 .build());
 
@@ -137,18 +136,23 @@ public class CourierService {
      *
      * @param request courier type and its zone or hub connection
      * @return the created courier profile
-     * @throws IllegalArgumentException if the zone or hubs required by the courier type are missing
+     * @throws InvalidCourierAssignmentException if the zone or hubs required by the courier type are missing
+     * @throws CourierAlreadyExistsException if the user already has a courier profile
      */
     @Transactional
     public CourierResponse assignCourier(AssignCourierRequest request) {
         log.info("Assigning courier profile for userId: {}", request.userId());
 
         if (request.courierType() == CourierType.ZONE_COURIER && request.zoneId() == null) {
-            throw new IllegalArgumentException("zoneId is required for ZONE_COURIER");
+            throw new InvalidCourierAssignmentException("zoneId is required for ZONE_COURIER");
         }
 
         if (request.courierType() == CourierType.LINE_HAUL_COURIER && (request.sourceHubId() == null || request.targetHubId() == null)) {
-            throw new IllegalArgumentException("sourceHubId and targetHubId are required for LINE_HAUL_COURIER");
+            throw new InvalidCourierAssignmentException("sourceHubId and targetHubId are required for LINE_HAUL_COURIER");
+        }
+
+        if (courierRepository.existsByUserId(request.userId())) {
+            throw new CourierAlreadyExistsException("Courier profile already exists for user: " + request.userId());
         }
 
         Courier courier = Courier.builder()

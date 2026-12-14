@@ -9,5 +9,6 @@ public record TrackingEventResponse(
         TrackingStatus status,
         String description,
         String location,
+        Instant occurredAt,
         Instant createdAt
 ) {}

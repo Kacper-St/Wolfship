@@ -4,6 +4,7 @@ import jakarta.persistence.Column;
 import jakarta.persistence.Embeddable;
 
 import java.math.BigDecimal;
+import java.util.Locale;
 
 /**
  * Positive amount of money in a given currency. The currency is stored as an upper-case ISO 4217 code.
@@ -32,7 +33,7 @@ public record Money(
         if (currency == null || currency.length() != 3) {
             throw new IllegalArgumentException("Currency must be a 3-letter code, was: " + currency);
         }
-        currency = currency.toUpperCase();
+        currency = currency.toUpperCase(Locale.ROOT);
     }
 
     /**

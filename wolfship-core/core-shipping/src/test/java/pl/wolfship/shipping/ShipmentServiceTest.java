@@ -199,7 +199,7 @@ class ShipmentServiceTest {
 
             ArgumentCaptor<ShipmentCancelledEvent> captor = ArgumentCaptor.forClass(ShipmentCancelledEvent.class);
             verify(eventPublisher).publishEvent(captor.capture());
-            assertThat(captor.getValue()).isEqualTo(new ShipmentCancelledEvent(
+            assertThat(captor.getValue()).isEqualTo(new ShipmentCancelledEvent(captor.getValue().eventId(), NOW,
                     shipment.getId(), TRACKING_NUMBER, shipment.getReceiverAddress().email()));
         }
 

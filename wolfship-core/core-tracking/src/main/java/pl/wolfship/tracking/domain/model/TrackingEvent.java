@@ -38,6 +38,12 @@ public class TrackingEvent {
     @Column(length = 255)
     private String location;
 
+    @Column(name = "event_id", unique = true)
+    private UUID sourceEventId;
+
+    @Column(nullable = false)
+    private Instant occurredAt;
+
     @CreatedDate
     @Column(nullable = false, updatable = false)
     private Instant createdAt;

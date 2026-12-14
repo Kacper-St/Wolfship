@@ -1,6 +1,7 @@
 package pl.wolfship.shipping.application;
 
 import pl.wolfship.shipping.domain.exception.LabelGenerationException;
+import pl.wolfship.shipping.domain.exception.LabelUnavailableException;
 import pl.wolfship.shipping.domain.model.Shipment;
 import com.google.zxing.BarcodeFormat;
 import com.google.zxing.WriterException;
@@ -62,7 +63,7 @@ public class PdfLabelService implements LabelService {
             return s3Client.getObject(request -> request.bucket(bucket).key(filePath));
         } catch (SdkException e) {
             log.error("Failed to get label stream for: {}", filePath, e);
-            throw new LabelGenerationException(filePath);
+            throw new LabelUnavailableException(e);
         }
     }
 

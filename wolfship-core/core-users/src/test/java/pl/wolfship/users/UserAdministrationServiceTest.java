@@ -106,6 +106,24 @@ class UserAdministrationServiceTest {
     }
 
     @Test
+    @DisplayName("removes created account and rethrows when role assignment fails")
+    void removesAccountWhenRoleAssignmentFails() {
+        givenAccount();
+        givenRealmRoles();
+        RuntimeException keycloakFailure = new RuntimeException("keycloak unavailable");
+        when(users.create(any())).thenReturn(Response.created(URI.create("/users/" + USER_ID)).build());
+        when(realmRoles.listAll()).thenThrow(keycloakFailure);
+        when(users.delete(USER_ID.toString())).thenReturn(Response.noContent().build());
+
+        assertThatThrownBy(() -> userAdministrationService.createUser(
+                new CreateUserRequest(EMAIL, "Jan", "Kowalski", Set.of(UserRole.COURIER))))
+                .isSameAs(keycloakFailure);
+
+        verify(users).delete(USER_ID.toString());
+        verify(account, never()).executeActionsEmail(any());
+    }
+
+    @Test
     @DisplayName("update replaces business roles and keeps realm default roles")
     void updateReplacesOnlyBusinessRoles() {
         givenAccount();

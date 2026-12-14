@@ -144,6 +144,22 @@ class OperationsServiceTest {
             verify(eventPublisher).publishEvent(captor.capture());
             assertThat(captor.getValue().completionStatus()).isEqualTo(TaskCompletionStatus.IN_TRANSIT);
         }
+
+        @Test
+        @DisplayName("should report source hub as location of hub pickup")
+        void reportsSourceHubAsHubPickupLocation() {
+            UUID sourceHubId = UUID.randomUUID();
+            Courier courier = courier(courierId);
+            Task task = pendingTask(courier, TaskType.HUB_PICKUP, 4);
+            task.setSourceHubId(sourceHubId);
+            mockScanSetup(task, courier);
+
+            operationsService.scanShipment(new ScanRequest(trackingNumber), userId);
+
+            ArgumentCaptor<ShipmentScannedEvent> captor = ArgumentCaptor.forClass(ShipmentScannedEvent.class);
+            verify(eventPublisher).publishEvent(captor.capture());
+            assertThat(captor.getValue().location()).isEqualTo("Hub " + sourceHubId);
+        }
     }
 
     @Nested

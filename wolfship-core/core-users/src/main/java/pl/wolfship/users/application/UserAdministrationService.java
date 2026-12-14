@@ -48,7 +48,8 @@ public class UserAdministrationService {
 
     /**
      * Creates an enabled account with the e-mail as username, assigns the requested realm roles and sends
-     * an e-mail asking the user to set a password and verify the address.
+     * an e-mail asking the user to set a password and verify the address. When assigning roles or sending
+     * the e-mail fails, the account is removed, so the request can be repeated.
      *
      * @param request account data and roles
      * @return the created account with its effective roles
@@ -58,8 +59,13 @@ public class UserAdministrationService {
         String userId = createAccount(request);
         UserResource account = realm.users().get(userId);
 
-        replaceRoles(account, request.roles());
-        account.executeActionsEmail(ACCOUNT_SETUP_ACTIONS);
+        try {
+            replaceRoles(account, request.roles());
+            account.executeActionsEmail(ACCOUNT_SETUP_ACTIONS);
+        } catch (RuntimeException e) {
+            removeAccount(userId);
+            throw e;
+        }
 
         log.info("User {} created with roles {}", userId, request.roles());
         return toResponse(account, account.toRepresentation());
@@ -146,6 +152,14 @@ public class UserAdministrationService {
                 throw new UserAlreadyExistsException("Email already taken");
             }
             return CreatedResponseUtil.getCreatedId(response);
+        }
+    }
+
+    private void removeAccount(String userId) {
+        try (Response _ = realm.users().delete(userId)) {
+            log.warn("Account {} removed because its setup failed", userId);
+        } catch (RuntimeException e) {
+            log.error("Removing account {} after its failed setup did not succeed", userId, e);
         }
     }
 

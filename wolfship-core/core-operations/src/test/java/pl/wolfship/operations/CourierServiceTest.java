@@ -3,6 +3,8 @@ package pl.wolfship.operations;
 import pl.wolfship.operations.api.dto.AssignCourierRequest;
 import pl.wolfship.operations.api.mapper.OperationsMapper;
 import pl.wolfship.operations.application.CourierService;
+import pl.wolfship.operations.domain.exception.CourierAlreadyExistsException;
+import pl.wolfship.operations.domain.exception.InvalidCourierAssignmentException;
 import pl.wolfship.operations.domain.model.*;
 import pl.wolfship.operations.domain.repository.CancelledShipmentRepository;
 import pl.wolfship.operations.domain.repository.CourierRepository;
@@ -17,6 +19,7 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -69,7 +72,7 @@ class CourierServiceTest {
             // given
             List<UUID> hubSequence = List.of(hubWAW, hubLOD, hubKTW, hubKRK);
             RouteCalculatedEvent event = new RouteCalculatedEvent(
-                    shipmentId, "WLF-123",
+                    UUID.randomUUID(), Instant.now(), shipmentId, "WLF-123",
                     sourceZoneId, targetZoneId,
                     hubWAW, hubKRK,
                     hubSequence, "receiver@test.com");
@@ -112,7 +115,7 @@ class CourierServiceTest {
             // given
             List<UUID> hubSequence = List.of(hubWAW, hubLOD);
             RouteCalculatedEvent event = new RouteCalculatedEvent(
-                    shipmentId, "WLF-456",
+                    UUID.randomUUID(), Instant.now(), shipmentId, "WLF-456",
                     sourceZoneId, targetZoneId,
                     hubWAW, hubLOD,
                     hubSequence, "receiver@test.com");
@@ -145,7 +148,7 @@ class CourierServiceTest {
         @DisplayName("should not create tasks for shipment cancelled before routing finished")
         void shouldSkipCancelledShipment() {
             RouteCalculatedEvent event = new RouteCalculatedEvent(
-                    shipmentId, "WLF-789",
+                    UUID.randomUUID(), Instant.now(), shipmentId, "WLF-789",
                     sourceZoneId, targetZoneId,
                     hubWAW, hubLOD,
                     List.of(hubWAW, hubLOD), "receiver@test.com");
@@ -169,7 +172,7 @@ class CourierServiceTest {
                     null, null, null);
 
             assertThatThrownBy(() -> courierService.assignCourier(request))
-                    .isInstanceOf(IllegalArgumentException.class)
+                    .isInstanceOf(InvalidCourierAssignmentException.class)
                     .hasMessageContaining("zoneId");
 
             verify(courierRepository, never()).save(any());
@@ -183,8 +186,23 @@ class CourierServiceTest {
                     null, null, null);
 
             assertThatThrownBy(() -> courierService.assignCourier(request))
-                    .isInstanceOf(IllegalArgumentException.class)
+                    .isInstanceOf(InvalidCourierAssignmentException.class)
                     .hasMessageContaining("sourceHubId");
+
+            verify(courierRepository, never()).save(any());
+        }
+
+        @Test
+        @DisplayName("should reject second courier profile for the same user")
+        void shouldRejectSecondProfileForSameUser() {
+            UUID userId = UUID.randomUUID();
+            AssignCourierRequest request = new AssignCourierRequest(
+                    userId, CourierType.ZONE_COURIER,
+                    sourceZoneId, null, null);
+            when(courierRepository.existsByUserId(userId)).thenReturn(true);
+
+            assertThatThrownBy(() -> courierService.assignCourier(request))
+                    .isInstanceOf(CourierAlreadyExistsException.class);
 
             verify(courierRepository, never()).save(any());
         }

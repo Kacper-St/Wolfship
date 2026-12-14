@@ -9,12 +9,17 @@ import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Clock;
+import java.time.Instant;
+import java.util.UUID;
+
 @Service
 @RequiredArgsConstructor
 public class ShipmentPersistenceService {
 
     private final ShipmentRepository shipmentRepository;
     private final ApplicationEventPublisher eventPublisher;
+    private final Clock clock;
 
     /**
      * Stores a new shipment and publishes {@link ShipmentCreatedEvent} in the same transaction.
@@ -36,6 +41,8 @@ public class ShipmentPersistenceService {
         GeoPoint receiverCoordinates = shipment.getReceiverAddress().coordinates();
 
         eventPublisher.publishEvent(new ShipmentCreatedEvent(
+                UUID.randomUUID(),
+                Instant.now(clock),
                 shipment.getId(),
                 shipment.getTrackingNumber().value(),
                 shipment.getSenderId(),
@@ -43,8 +50,7 @@ public class ShipmentPersistenceService {
                 receiverCoordinates.latitude(),
                 receiverCoordinates.longitude(),
                 senderCoordinates.latitude(),
-                senderCoordinates.longitude(),
-                shipment.getLabelUrl()
+                senderCoordinates.longitude()
         ));
     }
 }

@@ -6,6 +6,5 @@ public enum NotificationStatus {
     IN_HUB,
     IN_TRANSIT,
     OUT_FOR_DELIVERY,
-    DELIVERED,
-    CANCELLED
+    DELIVERED
 }

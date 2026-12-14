@@ -6,6 +6,9 @@ spring:
     password: test
 
 app:
+  event-publications:
+    resubmit-interval: 100ms
+    min-age: 100ms
   s3:
     access-key: test
     secret-key: test

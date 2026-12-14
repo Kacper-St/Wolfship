@@ -11,12 +11,8 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.orm.ObjectOptimisticLockingFailureException;
 import org.springframework.resilience.annotation.Retryable;
-import org.springframework.scheduling.annotation.Async;
+import org.springframework.modulith.events.ApplicationModuleListener;
 import org.springframework.stereotype.Component;
-import org.springframework.transaction.annotation.Propagation;
-import org.springframework.transaction.annotation.Transactional;
-import org.springframework.transaction.event.TransactionPhase;
-import org.springframework.transaction.event.TransactionalEventListener;
 
 import java.time.Clock;
 
@@ -30,21 +26,21 @@ public class ShipmentStatusUpdateListener {
 
     /**
      * Advances the shipment status after a courier scan, in a new transaction. Concurrent updates of the same
-     * shipment are resolved by optimistic locking and retried. Transitions that are not allowed, for example
-     * a late scan of a cancelled shipment, are logged and ignored instead of failing.
+     * shipment are resolved by optimistic locking and retried. Scans are applied in task order: a repeated
+     * or older scan, or a late scan of a shipment in a terminal status, is ignored, and a scan that arrives
+     * before an earlier one fails, so the publication is resubmitted once the earlier scan has been applied.
      *
      * @param event scan reported by the operations module
      * @throws ShipmentNotFoundException if the shipment does not exist
+     * @throws pl.wolfship.shipping.domain.exception.ScanOutOfOrderException if an earlier scan is still missing
      */
-    @Async
+    @ApplicationModuleListener
     @Retryable(
             includes = ObjectOptimisticLockingFailureException.class,
             maxRetries = 2,
             delay = 100,
             multiplier = 2
     )
-    @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
-    @Transactional(propagation = Propagation.REQUIRES_NEW)
     public void onShipmentScanned(ShipmentScannedEvent event) {
         log.info("Updating shipment status: {} → {}", event.trackingNumber(), event.completionStatus());
 
@@ -53,13 +49,11 @@ public class ShipmentStatusUpdateListener {
                 .orElseThrow(() -> new ShipmentNotFoundException("Shipment not found: " + event.trackingNumber()));
 
         ShipmentStatus newStatus = mapToShipmentStatus(event.completionStatus());
-        if (!shipment.getStatus().canTransitionTo(newStatus)) {
-            log.warn("Ignoring illegal status transition for shipment {}: {} -> {}",
-                    event.trackingNumber(), shipment.getStatus(), newStatus);
+        if (!shipment.applyScan(event.taskSequence(), newStatus, clock)) {
+            log.debug("Ignoring scan of task {} for shipment {} in status {}, last applied task {}",
+                    event.taskSequence(), event.trackingNumber(), shipment.getStatus(), shipment.getLastTaskSequence());
             return;
         }
-
-        shipment.changeStatus(newStatus, clock);
 
         shipmentRepository.save(shipment);
         log.info("Shipment {} status updated to: {}", event.trackingNumber(), newStatus);
@@ -72,7 +66,6 @@ public class ShipmentStatusUpdateListener {
             case IN_TRANSIT -> ShipmentStatus.IN_TRANSIT;
             case OUT_FOR_DELIVERY -> ShipmentStatus.OUT_FOR_DELIVERY;
             case DELIVERED -> ShipmentStatus.DELIVERED;
-            case CANCELLED -> ShipmentStatus.CANCELLED;
         };
     }
 }

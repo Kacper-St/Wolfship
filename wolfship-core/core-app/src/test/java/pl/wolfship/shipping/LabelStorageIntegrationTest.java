@@ -12,7 +12,7 @@ import org.testcontainers.containers.wait.strategy.Wait;
 import pl.wolfship.shipping.infrastructure.S3Config;
 import pl.wolfship.shipping.application.LabelService;
 import pl.wolfship.shipping.application.PdfLabelService;
-import pl.wolfship.shipping.domain.exception.LabelGenerationException;
+import pl.wolfship.shipping.domain.exception.LabelUnavailableException;
 import pl.wolfship.shipping.domain.model.Shipment;
 import software.amazon.awssdk.services.s3.S3Client;
 import software.amazon.awssdk.services.s3.model.NoSuchBucketException;
@@ -81,6 +81,6 @@ class LabelStorageIntegrationTest {
         labelService.deleteLabel(path);
 
         assertThatThrownBy(() -> labelService.getLabelStream(path))
-                .isInstanceOf(LabelGenerationException.class);
+                .isInstanceOf(LabelUnavailableException.class);
     }
 }

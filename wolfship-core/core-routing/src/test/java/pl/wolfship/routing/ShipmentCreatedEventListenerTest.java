@@ -10,12 +10,17 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.context.ApplicationEventPublisher;
 
+import java.time.Clock;
+import java.time.Instant;
+import java.time.ZoneOffset;
 import java.util.UUID;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyDouble;
 import static org.mockito.Mockito.verify;
@@ -32,6 +37,7 @@ class ShipmentCreatedEventListenerTest {
     private static final double WARSAW_LONGITUDE = 21.0122;
     private static final double KRAKOW_LATITUDE = 50.0614;
     private static final double KRAKOW_LONGITUDE = 19.9366;
+    private static final Instant NOW = Instant.parse("2026-09-27T10:00:00Z");
 
     @Mock
     private RoutingService routingService;
@@ -40,23 +46,32 @@ class ShipmentCreatedEventListenerTest {
     private ApplicationEventPublisher eventPublisher;
 
     private final UUID shipmentId = UUID.randomUUID();
+    private final Clock clock = Clock.fixed(NOW, ZoneOffset.UTC);
 
     private ShipmentCreatedEventListener listener;
 
     @BeforeEach
     void setUp() {
-        listener = new ShipmentCreatedEventListener(routingService, eventPublisher);
+        listener = new ShipmentCreatedEventListener(routingService, eventPublisher, clock);
     }
 
     private ShipmentCreatedEvent warsawToKrakow() {
-        return new ShipmentCreatedEvent(shipmentId, TRACKING_NUMBER, UUID.randomUUID(), RECEIVER_EMAIL,
-                KRAKOW_LATITUDE, KRAKOW_LONGITUDE, WARSAW_LATITUDE, WARSAW_LONGITUDE,
-                "labels/test-label.pdf");
+        return new ShipmentCreatedEvent(UUID.randomUUID(), NOW, shipmentId, TRACKING_NUMBER, UUID.randomUUID(), RECEIVER_EMAIL,
+                KRAKOW_LATITUDE, KRAKOW_LONGITUDE, WARSAW_LATITUDE, WARSAW_LONGITUDE);
     }
 
     private void routingFailsWith(RuntimeException failure) {
         when(routingService.calculateAndSaveRoute(any(), any(), any(),
                 anyDouble(), anyDouble(), anyDouble(), anyDouble())).thenThrow(failure);
+    }
+
+    private void assertRoutingFailurePublished() {
+        ArgumentCaptor<RouteCalculationFailedEvent> captor = ArgumentCaptor.forClass(RouteCalculationFailedEvent.class);
+        verify(eventPublisher).publishEvent(captor.capture());
+        RouteCalculationFailedEvent failure = captor.getValue();
+        assertThat(failure.shipmentId()).isEqualTo(shipmentId);
+        assertThat(failure.trackingNumber()).isEqualTo(TRACKING_NUMBER);
+        assertThat(failure.occurredAt()).isEqualTo(NOW);
     }
 
     @Test
@@ -76,7 +91,7 @@ class ShipmentCreatedEventListenerTest {
 
         listener.onShipmentCreated(warsawToKrakow());
 
-        verify(eventPublisher).publishEvent(new RouteCalculationFailedEvent(shipmentId, TRACKING_NUMBER));
+        assertRoutingFailurePublished();
     }
 
     @Test
@@ -86,6 +101,6 @@ class ShipmentCreatedEventListenerTest {
 
         listener.onShipmentCreated(warsawToKrakow());
 
-        verify(eventPublisher).publishEvent(new RouteCalculationFailedEvent(shipmentId, TRACKING_NUMBER));
+        assertRoutingFailurePublished();
     }
 }

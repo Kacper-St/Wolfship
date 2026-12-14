@@ -75,9 +75,12 @@ public class OperationsService {
         TaskCompletionStatus completionStatus = resolveCompletionStatus(task);
 
         eventPublisher.publishEvent(new ShipmentScannedEvent(
+                UUID.randomUUID(),
+                Instant.now(clock),
                 task.getShipmentId(),
                 task.getTrackingNumber(),
                 completionStatus,
+                task.getSequenceOrder(),
                 courier.getId(),
                 resolveLocation(task),
                 resolveDescription(task, completionStatus),
@@ -152,7 +155,8 @@ public class OperationsService {
     private String resolveLocation(Task task) {
         return switch (task.getTaskType()) {
             case PICKUP -> "Strefa nadawcy";
-            case HUB_DROPOFF, HUB_PICKUP -> "Hub " + task.getTargetHubId();
+            case HUB_DROPOFF -> "Hub " + task.getTargetHubId();
+            case HUB_PICKUP -> "Hub " + task.getSourceHubId();
             case LINE_HAUL -> "Trasa " + task.getSourceHubId() + " → " + task.getTargetHubId();
             case DELIVERY -> "Strefa odbiorcy";
         };
@@ -165,7 +169,6 @@ public class OperationsService {
             case IN_TRANSIT -> "Paczka w transporcie między hubami";
             case OUT_FOR_DELIVERY -> "Kurier jedzie do odbiorcy";
             case DELIVERED -> "Paczka doręczona";
-            case CANCELLED -> "Paczka anulowana";
         };
     }
 

@@ -1,6 +1,7 @@
 package pl.wolfship.shipping;
 
 import pl.wolfship.shipping.domain.exception.IllegalShipmentStateTransitionException;
+import pl.wolfship.shipping.domain.exception.ScanOutOfOrderException;
 import pl.wolfship.shipping.domain.model.Shipment;
 import pl.wolfship.shipping.domain.model.ShipmentStatus;
 import org.junit.jupiter.api.DisplayName;
@@ -70,5 +71,37 @@ class ShipmentTest {
 
         assertThat(shipment.getStatus()).isEqualTo(ShipmentStatus.DELIVERED);
         assertThat(shipment.getCancelledAt()).isNull();
+    }
+
+    static Stream<Arguments> scansToIgnore() {
+        return Stream.of(
+                arguments(named("repeated scan", ShipmentStatus.IN_HUB), 2, 2),
+                arguments(named("older scan", ShipmentStatus.IN_HUB), 2, 1),
+                arguments(named("scan of cancelled shipment", ShipmentStatus.CANCELLED), 0, 1));
+    }
+
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("scansToIgnore")
+    @DisplayName("ignores scan that cannot be applied")
+    void ignoresScanThatCannotBeApplied(ShipmentStatus status, int lastTaskSequence, int taskSequence) {
+        Shipment shipment = aShipment().withStatus(status).withLastTaskSequence(lastTaskSequence).build();
+
+        boolean applied = shipment.applyScan(taskSequence, ShipmentStatus.PICKED_UP, clock);
+
+        assertThat(applied).isFalse();
+        assertThat(shipment.getStatus()).isEqualTo(status);
+        assertThat(shipment.getLastTaskSequence()).isEqualTo(lastTaskSequence);
+    }
+
+    @Test
+    @DisplayName("rejects scan after a gap in task sequence and keeps state")
+    void rejectsScanAfterGapInTaskSequence() {
+        Shipment shipment = aShipment().withStatus(ShipmentStatus.PICKED_UP).withLastTaskSequence(1).build();
+
+        assertThatThrownBy(() -> shipment.applyScan(3, ShipmentStatus.IN_TRANSIT, clock))
+                .isInstanceOf(ScanOutOfOrderException.class);
+
+        assertThat(shipment.getStatus()).isEqualTo(ShipmentStatus.PICKED_UP);
+        assertThat(shipment.getLastTaskSequence()).isEqualTo(1);
     }
 }
