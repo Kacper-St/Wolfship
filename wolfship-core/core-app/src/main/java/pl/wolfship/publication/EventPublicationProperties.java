@@ -12,5 +12,6 @@ import java.time.Duration;
 public record EventPublicationProperties(
         @NotNull Duration resubmitInterval,
         @NotNull Duration minAge,
-        @Positive int batchSize
+        @Positive int batchSize,
+        @Positive int maxAttempts
 ) {}

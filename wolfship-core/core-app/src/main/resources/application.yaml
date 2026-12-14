@@ -100,6 +100,7 @@ app:
     resubmit-interval: 1m
     min-age: 1m
     batch-size: 100
+    max-attempts: 30
   keycloak:
     server-url: ${KEYCLOAK_SERVER_URL:http://localhost:8180}
     realm: wolfship
