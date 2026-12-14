@@ -4,6 +4,8 @@ import pl.wolfship.shipping.domain.exception.InvalidZipCodeException;
 import jakarta.persistence.Column;
 import jakarta.persistence.Embeddable;
 
+import java.util.Locale;
+
 @Embeddable
 public record Address(
 
@@ -50,7 +52,7 @@ public record Address(
         if (zipCode == null) {
             throw new IllegalArgumentException("Zip code is required");
         }
-        country = country.toUpperCase();
+        country = country.toUpperCase(Locale.ROOT);
         if (POLAND.equals(country) && !zipCode.isPolish()) {
             throw new InvalidZipCodeException(zipCode.value());
         }

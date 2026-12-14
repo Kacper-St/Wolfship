@@ -3,7 +3,6 @@ package pl.wolfship.operations.domain.repository;
 import pl.wolfship.operations.domain.model.Courier;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
-import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
 import java.util.List;

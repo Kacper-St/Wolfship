@@ -4,7 +4,6 @@ import pl.wolfship.tracking.api.dto.TrackingEventResponse;
 import pl.wolfship.tracking.api.mapper.TrackingMapper;
 import pl.wolfship.tracking.domain.exception.TrackingEventNotFoundException;
 import pl.wolfship.tracking.domain.model.TrackingEvent;
-import pl.wolfship.tracking.domain.model.TrackingStatus;
 import pl.wolfship.tracking.domain.repository.TrackingEventRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -12,7 +11,6 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
-import java.util.UUID;
 
 /**
  * Keeps the public, append-only tracking history of shipments. Entries are written by event listeners

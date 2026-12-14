@@ -7,6 +7,7 @@ import org.springframework.stereotype.Component;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
+import java.util.Locale;
 import java.util.UUID;
 
 @Component
@@ -22,7 +23,7 @@ public class TrackingNumberGenerator {
                 .toString()
                 .replace("-", "")
                 .substring(0, 8)
-                .toUpperCase();
+                .toUpperCase(Locale.ROOT);
         return new TrackingNumber(TrackingNumber.PREFIX + date + "-" + unique);
     }
 }

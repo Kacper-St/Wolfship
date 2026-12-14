@@ -7,7 +7,6 @@ import pl.wolfship.routing.domain.model.Hub;
 import pl.wolfship.routing.domain.model.ShipmentRoute;
 import pl.wolfship.routing.domain.model.Zone;
 import org.mapstruct.Mapper;
-import org.mapstruct.Mapping;
 
 @Mapper(componentModel = "spring")
 public interface RoutingMapper {
