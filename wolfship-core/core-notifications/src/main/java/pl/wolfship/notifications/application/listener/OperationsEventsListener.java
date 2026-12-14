@@ -1,31 +1,37 @@
 package pl.wolfship.notifications.application.listener;
 
+import pl.wolfship.events.EventTopics;
 import pl.wolfship.events.ShipmentScannedEvent;
+import pl.wolfship.events.TaskCompletionStatus;
 import pl.wolfship.notifications.application.NotificationService;
 import pl.wolfship.notifications.domain.model.NotificationStatus;
-import pl.wolfship.events.TaskCompletionStatus;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.modulith.events.ApplicationModuleListener;
+import org.springframework.kafka.annotation.KafkaHandler;
+import org.springframework.kafka.annotation.KafkaListener;
 import org.springframework.stereotype.Component;
 
+/**
+ * Sends receiver notifications for courier scans read from Kafka.
+ * Failures are retried by the Kafka error handler and end on the dead letter topic.
+ */
 @Slf4j
 @Component
 @RequiredArgsConstructor
-public class ShipmentScannedNotificationListener {
+@KafkaListener(topics = EventTopics.OPERATIONS_EVENTS, groupId = NotificationListeners.GROUP_ID)
+public class OperationsEventsListener {
 
     private final NotificationService notificationService;
 
-    @ApplicationModuleListener
+    @KafkaHandler
     public void onShipmentScanned(ShipmentScannedEvent event) {
         log.info("Sending status notification for: {}", event.trackingNumber());
 
-        NotificationStatus status = mapToNotificationStatus(event.completionStatus());
-
         notificationService.notifyStatusChanged(
+                event.eventId(),
                 event.receiverEmail(),
                 event.trackingNumber(),
-                status,
+                mapToNotificationStatus(event.completionStatus()),
                 event.description()
         );
     }

@@ -4,11 +4,9 @@ import jakarta.mail.MessagingException;
 import jakarta.mail.internet.MimeMessage;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.mail.MailException;
 import org.springframework.mail.MailPreparationException;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.mail.javamail.MimeMessageHelper;
-import org.springframework.resilience.annotation.Retryable;
 import org.springframework.stereotype.Service;
 
 @Slf4j
@@ -19,25 +17,18 @@ public class EmailService {
     private final JavaMailSender mailSender;
 
     /**
-     * Sends an HTML e-mail. Transient delivery failures are retried with backoff; errors in preparing
-     * the message are not retried, because repeating them cannot succeed.
+     * Sends an HTML e-mail in a single attempt. Retries belong to the caller, so failures are not multiplied.
      *
      * @param to      recipient address
      * @param subject message subject
      * @param body    message body in HTML
-     * @throws org.springframework.mail.MailException if the message cannot be prepared or sent after retries
+     * @throws MailPreparationException if the message cannot be prepared; repeating it cannot succeed
+     * @throws org.springframework.mail.MailException if the message cannot be sent
      */
-    @Retryable(
-            includes = MailException.class,
-            excludes = MailPreparationException.class,
-            maxRetries = 2,
-            delayString = "${app.mail.retry.delay:2s}",
-            multiplier = 2
-    )
     public void sendEmail(String to, String subject, String body) {
         MimeMessage message = createMessage(to, subject, body);
         mailSender.send(message);
-        log.info("Email sent to: {}", to);
+        log.info("Email sent");
     }
 
     private MimeMessage createMessage(String to, String subject, String body) {
