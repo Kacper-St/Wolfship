@@ -1,0 +1,12 @@
+{
+  "eventId": "3f6c1b2a-8d4e-4f7a-9b1c-2e5d7a9c0f11",
+  "occurredAt": "2026-12-14T10:00:00Z",
+  "shipmentId": "a1b2c3d4-e5f6-4a7b-8c9d-0e1f2a3b4c5d",
+  "trackingNumber": "WLF-20261214-ABCD1234",
+  "senderId": "7c9e6679-7425-40de-944b-e07fc1f90ae7",
+  "receiverEmail": "receiver@example.com",
+  "receiverLat": 52.2297,
+  "receiverLon": 21.0122,
+  "senderLat": 50.0647,
+  "senderLon": 19.945
+}
