@@ -3,7 +3,8 @@ package pl.wolfship.notification.consumer;
 import pl.wolfship.events.EventTopics;
 import pl.wolfship.events.ShipmentCancelledEvent;
 import pl.wolfship.events.ShipmentCreatedEvent;
-import pl.wolfship.notification.application.NotificationService;
+import pl.wolfship.notification.application.NotificationCommandFactory;
+import pl.wolfship.notification.application.NotificationDispatcher;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.kafka.annotation.KafkaHandler;
@@ -20,18 +21,17 @@ import org.springframework.stereotype.Component;
 @KafkaListener(topics = EventTopics.SHIPMENT_EVENTS, groupId = NotificationConsumers.GROUP_ID)
 public class ShipmentEventsConsumer {
 
-    private final NotificationService notificationService;
+    private final NotificationDispatcher dispatcher;
+    private final NotificationCommandFactory commandFactory;
 
     @KafkaHandler
     public void onShipmentCreated(ShipmentCreatedEvent event) {
-        log.info("Sending creation notification for: {}", event.trackingNumber());
-        notificationService.notifyShipmentCreated(event.eventId(), event.receiverEmail(), event.trackingNumber());
+        dispatcher.dispatch(commandFactory.from(event));
     }
 
     @KafkaHandler
     public void onShipmentCancelled(ShipmentCancelledEvent event) {
-        log.info("Sending cancellation notification for: {}", event.trackingNumber());
-        notificationService.notifyShipmentCancelled(event.eventId(), event.receiverEmail(), event.trackingNumber());
+        dispatcher.dispatch(commandFactory.from(event));
     }
 
     @KafkaHandler(isDefault = true)
