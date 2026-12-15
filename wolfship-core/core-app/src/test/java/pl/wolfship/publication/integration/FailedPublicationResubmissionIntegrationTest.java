@@ -2,13 +2,11 @@ package pl.wolfship.publication.integration;
 
 import pl.wolfship.events.ShipmentCancelledEvent;
 import pl.wolfship.support.IntegrationTest;
-import pl.wolfship.tracking.application.TrackingService;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 import org.springframework.transaction.support.TransactionTemplate;
 
 import java.time.Duration;
@@ -30,7 +28,6 @@ class FailedPublicationResubmissionIntegrationTest extends IntegrationTest {
     private static final String RECEIVER_EMAIL = "receiver@test.com";
     private static final Instant OCCURRED_AT = Instant.parse("2026-12-11T10:00:00Z");
 
-    @MockitoSpyBean private TrackingService trackingService;
     @Autowired private ApplicationEventPublisher eventPublisher;
     @Autowired private TransactionTemplate transactionTemplate;
     @Autowired private JdbcTemplate jdbcTemplate;

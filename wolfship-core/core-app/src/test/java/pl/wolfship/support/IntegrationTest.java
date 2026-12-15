@@ -2,6 +2,7 @@ package pl.wolfship.support;
 
 import pl.wolfship.shipping.application.GeocodingService;
 import pl.wolfship.shipping.application.LabelService;
+import pl.wolfship.tracking.application.TrackingService;
 import jakarta.mail.Session;
 import jakarta.mail.internet.MimeMessage;
 import org.junit.jupiter.api.BeforeEach;
@@ -12,6 +13,7 @@ import org.springframework.context.annotation.Import;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.when;
@@ -31,6 +33,9 @@ public abstract class IntegrationTest {
 
     @MockitoBean
     protected JavaMailSender mailSender;
+
+    @MockitoSpyBean
+    protected TrackingService trackingService;
 
     @Value("${local.server.port}")
     private int port;

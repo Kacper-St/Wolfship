@@ -25,6 +25,7 @@ public class UserSeeder {
 
     private static final String ADMIN_ROLE = "ADMIN";
     private static final String COURIER_ROLE = "COURIER";
+    private static final double MAX_ZONE_DISTANCE_METERS = 200;
     private static final List<GeoPoint> ZONE_POINTS = List.of(GeocodingStubs.WARSAW_POINT, GeocodingStubs.KRAKOW_POINT);
 
     private final ZoneRepository zoneRepository;
@@ -105,6 +106,6 @@ public class UserSeeder {
     }
 
     private UUID zoneIdAt(GeoPoint point) {
-        return zoneRepository.findZoneByCoordinates(point.longitude(), point.latitude()).orElseThrow().getId();
+        return zoneRepository.findZoneByCoordinates(point.longitude(), point.latitude(), MAX_ZONE_DISTANCE_METERS).orElseThrow().getId();
     }
 }
