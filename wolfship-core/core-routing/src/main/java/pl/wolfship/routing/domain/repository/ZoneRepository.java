@@ -12,10 +12,14 @@ import java.util.UUID;
 public interface ZoneRepository extends JpaRepository<Zone, UUID> {
 
     @Query(value = """
-            SELECT z.* FROM zones z
-            WHERE ST_Contains(z.boundary,
-                ST_SetSRID(ST_MakePoint(:lon, :lat), 4326))
-            LIMIT 1
+            SELECT nearest.* FROM (
+                SELECT z.* FROM zones z
+                ORDER BY z.boundary <-> ST_SetSRID(ST_MakePoint(:lon, :lat), 4326)
+                LIMIT 1
+            ) nearest
+            WHERE ST_DWithin(nearest.boundary::geography,
+                ST_SetSRID(ST_MakePoint(:lon, :lat), 4326)::geography,
+                :maxDistanceMeters)
             """, nativeQuery = true)
-    Optional<Zone> findZoneByCoordinates(double lon, double lat);
+    Optional<Zone> findZoneByCoordinates(double lon, double lat, double maxDistanceMeters);
 }
