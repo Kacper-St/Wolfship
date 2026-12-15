@@ -60,11 +60,6 @@
 			</dependency>
 			<dependency>
 				<groupId>pl.wolfship</groupId>
-				<artifactId>core-notifications</artifactId>
-				<version>${project.version}</version>
-			</dependency>
-			<dependency>
-				<groupId>pl.wolfship</groupId>
 				<artifactId>core-routing</artifactId>
 				<version>${project.version}</version>
 			</dependency>

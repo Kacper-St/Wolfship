@@ -30,11 +30,6 @@
 
 		<dependency>
 			<groupId>pl.wolfship</groupId>
-			<artifactId>core-notifications</artifactId>
-		</dependency>
-
-		<dependency>
-			<groupId>pl.wolfship</groupId>
 			<artifactId>core-routing</artifactId>
 		</dependency>
 

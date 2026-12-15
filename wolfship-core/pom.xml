@@ -15,7 +15,6 @@
 	<modules>
 		<module>core-common</module>
 		<module>core-tracking</module>
-		<module>core-notifications</module>
 		<module>core-routing</module>
 		<module>core-operations</module>
 		<module>core-shipping</module>

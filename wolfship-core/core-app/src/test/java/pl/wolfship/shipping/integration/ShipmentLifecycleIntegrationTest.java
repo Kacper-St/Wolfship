@@ -9,12 +9,9 @@ import pl.wolfship.shipping.domain.model.ShipmentStatus;
 import pl.wolfship.support.IntegrationTest;
 import pl.wolfship.support.UserSeeder;
 import com.jayway.jsonpath.JsonPath;
-import jakarta.mail.Message;
-import jakarta.mail.internet.MimeMessage;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
-import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -32,15 +29,11 @@ import static pl.wolfship.support.GeocodingStubs.KRAKOW;
 import static pl.wolfship.support.GeocodingStubs.WARSAW;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.awaitility.Awaitility.await;
-import static org.mockito.Mockito.atLeastOnce;
-import static org.mockito.Mockito.verify;
 
 @DisplayName("Shipment lifecycle — end to end")
 class ShipmentLifecycleIntegrationTest extends IntegrationTest {
 
     private static final Duration ASYNC_TIMEOUT = Duration.ofSeconds(10);
-    private static final String RECEIVER_EMAIL = "receiver@test.com";
-    private static final String STATUS_MAIL_SUBJECT_PREFIX = "Wolfship — aktualizacja paczki: ";
     private static final Map<TaskType, ShipmentStatus> STATUS_AFTER_SCAN = Map.of(
             TaskType.PICKUP, ShipmentStatus.PICKED_UP,
             TaskType.HUB_DROPOFF, ShipmentStatus.IN_HUB,
@@ -59,7 +52,7 @@ class ShipmentLifecycleIntegrationTest extends IntegrationTest {
 
     @Test
     @DisplayName("shipment travels from Warsaw to Krakow through every courier scan")
-    void shipmentIsDeliveredThroughAllScans() throws Exception {
+    void shipmentIsDeliveredThroughAllScans() {
         String senderToken = api.register("sender-" + UUID.randomUUID() + "@test.com");
 
         ResponseEntity<ShipmentResponse> created = api.createShipment(senderToken, WARSAW, KRAKOW);
@@ -84,7 +77,6 @@ class ShipmentLifecycleIntegrationTest extends IntegrationTest {
         assertThat(delivered.getDeliveredAt()).isNotNull();
 
         assertPublicHistory(trackingNumber);
-        assertStatusMailSent(trackingNumber);
     }
 
     private Optional<Task> nextPendingTask(String trackingNumber) {
@@ -110,19 +102,5 @@ class ShipmentLifecycleIntegrationTest extends IntegrationTest {
             List<Map<String, Object>> entries = JsonPath.read(history.getBody(), "$");
             assertThat(entries).allSatisfy(entry -> assertThat(entry).doesNotContainKeys("id", "shipmentId"));
         });
-    }
-
-    private void assertStatusMailSent(String trackingNumber) throws Exception {
-        ArgumentCaptor<MimeMessage> sent = ArgumentCaptor.forClass(MimeMessage.class);
-        await().atMost(ASYNC_TIMEOUT).untilAsserted(() -> verify(mailSender, atLeastOnce()).send(sent.capture()));
-
-        boolean statusMailToReceiver = false;
-        for (MimeMessage message : sent.getAllValues()) {
-            boolean toReceiver = message.getRecipients(Message.RecipientType.TO)[0].toString().equals(RECEIVER_EMAIL);
-            if (toReceiver && message.getSubject().equals(STATUS_MAIL_SUBJECT_PREFIX + trackingNumber)) {
-                statusMailToReceiver = true;
-            }
-        }
-        assertThat(statusMailToReceiver).isTrue();
     }
 }
