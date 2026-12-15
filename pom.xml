@@ -27,7 +27,7 @@
 		<spring-modulith.version>2.0.10</spring-modulith.version>
 		<archunit.version>1.5.1</archunit.version>
 		<httpcore5.version>5.4.4</httpcore5.version>
-		<jib-maven-plugin.version>3.5.3</jib-maven-plugin.version>
+		<jib-maven-plugin.version>3.5.4</jib-maven-plugin.version>
 		<jib.base.digest>9d77fb5aea608a432ba5d27f56955e785b8f7f2f646672f702d1c662d4de556c</jib.base.digest>
 		<jib.skip>true</jib.skip>
 		<git.sha>local</git.sha>
