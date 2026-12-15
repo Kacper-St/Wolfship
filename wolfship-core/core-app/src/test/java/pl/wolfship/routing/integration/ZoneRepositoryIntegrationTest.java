@@ -5,6 +5,8 @@ import pl.wolfship.routing.domain.model.Zone;
 import pl.wolfship.routing.domain.repository.ZoneRepository;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.springframework.beans.factory.annotation.Autowired;
 
 import java.util.Optional;
@@ -44,5 +46,18 @@ class ZoneRepositoryIntegrationTest extends IntegrationTest {
         Optional<Zone> zone = zoneRepository.findZoneByCoordinates(-30.0, 0.0, MAX_ZONE_DISTANCE_METERS);
 
         assertThat(zone).isEmpty();
+    }
+
+    @ParameterizedTest(name = "{0} m off the coast → found: {3}")
+    @CsvSource({
+            "100, 16.95, 54.6139, true",
+            "940, 16.95, 54.6229, false"
+    })
+    @DisplayName("resolves a zone just off the coast only within the distance tolerance")
+    void resolvesZoneOffTheCoastOnlyWithinTolerance(int approximateDistanceMeters, double lon, double lat,
+                                                     boolean expectedFound) {
+        Optional<Zone> zone = zoneRepository.findZoneByCoordinates(lon, lat, MAX_ZONE_DISTANCE_METERS);
+
+        assertThat(zone.isPresent()).isEqualTo(expectedFound);
     }
 }
