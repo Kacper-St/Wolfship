@@ -26,6 +26,7 @@
 		<mapstruct.version>1.6.3</mapstruct.version>
 		<awssdk.version>2.60.0</awssdk.version>
 		<spring-modulith.version>2.0.10</spring-modulith.version>
+		<spring-cloud.version>2025.1.5</spring-cloud.version>
 		<archunit.version>1.5.1</archunit.version>
 		<httpcore5.version>5.4.4</httpcore5.version>
 		<jib-maven-plugin.version>3.5.4</jib-maven-plugin.version>
@@ -100,6 +101,13 @@
 				<groupId>org.springframework.modulith</groupId>
 				<artifactId>spring-modulith-bom</artifactId>
 				<version>${spring-modulith.version}</version>
+				<type>pom</type>
+				<scope>import</scope>
+			</dependency>
+			<dependency>
+				<groupId>org.springframework.cloud</groupId>
+				<artifactId>spring-cloud-dependencies</artifactId>
+				<version>${spring-cloud.version}</version>
 				<type>pom</type>
 				<scope>import</scope>
 			</dependency>

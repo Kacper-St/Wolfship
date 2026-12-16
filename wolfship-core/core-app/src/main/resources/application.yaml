@@ -76,6 +76,18 @@ springdoc:
       client-id: wolfship-swagger
       use-pkce-with-authorization-code-grant: true
 
+resilience4j:
+  circuitbreaker:
+    instances:
+      nominatim:
+        sliding-window-size: 10
+        failure-rate-threshold: 50
+        wait-duration-in-open-state: 30s
+  timelimiter:
+    instances:
+      nominatim:
+        timeout-duration: 40s
+
 app:
   event-publications:
     resubmit-interval: 1m

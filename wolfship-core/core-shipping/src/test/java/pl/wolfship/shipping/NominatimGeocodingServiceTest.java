@@ -2,10 +2,13 @@ package pl.wolfship.shipping;
 
 import pl.wolfship.shipping.infrastructure.CacheConfig;
 import pl.wolfship.shipping.application.GeocodingService;
+import pl.wolfship.shipping.application.NominatimClient;
 import pl.wolfship.shipping.application.NominatimGeocodingService;
 import pl.wolfship.shipping.domain.exception.GeocodingException;
 import pl.wolfship.shipping.domain.exception.InvalidAddressException;
 import pl.wolfship.shipping.domain.model.valueobject.Address;
+import io.github.resilience4j.circuitbreaker.CircuitBreakerRegistry;
+import io.github.resilience4j.timelimiter.TimeLimiterRegistry;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -14,6 +17,7 @@ import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.cache.annotation.EnableCaching;
+import org.springframework.cloud.circuitbreaker.resilience4j.Resilience4JCircuitBreakerFactory;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Import;
@@ -53,7 +57,7 @@ class NominatimGeocodingServiceTest {
     @Configuration
     @EnableCaching(proxyTargetClass = true)
     @EnableResilientMethods
-    @Import({NominatimGeocodingService.class, CacheConfig.class})
+    @Import({NominatimGeocodingService.class, NominatimClient.class, CacheConfig.class})
     static class GeocodingTestConfiguration {
 
         @Bean
@@ -69,6 +73,12 @@ class NominatimGeocodingServiceTest {
         @Bean
         RestClient nominatimRestClient(RestClient.Builder restClientBuilder, MockRestServiceServer nominatimServer) {
             return restClientBuilder.build();
+        }
+
+        @Bean
+        Resilience4JCircuitBreakerFactory circuitBreakerFactory() {
+            return new Resilience4JCircuitBreakerFactory(CircuitBreakerRegistry.ofDefaults(),
+                    TimeLimiterRegistry.ofDefaults(), null);
         }
     }
 
