@@ -37,7 +37,10 @@
 		<sonar-maven-plugin.version>5.9.0.7382</sonar-maven-plugin.version>
 		<sonar.organization>kacper-st</sonar.organization>
 		<sonar.projectKey>Kacper-St_Wolfship</sonar.projectKey>
-		<sonar.coverage.jacoco.xmlReportPaths>${maven.multiModuleProjectDirectory}/wolfship-core/core-app/target/site/jacoco-aggregate/jacoco.xml</sonar.coverage.jacoco.xmlReportPaths>
+		<sonar.coverage.jacoco.xmlReportPaths>
+			${maven.multiModuleProjectDirectory}/wolfship-core/core-app/target/site/jacoco-aggregate/jacoco.xml,
+			${maven.multiModuleProjectDirectory}/notification-service/target/site/jacoco-aggregate/jacoco.xml
+		</sonar.coverage.jacoco.xmlReportPaths>
 		<sonar.coverage.exclusions>**/api/dto/**,**/config/**,**/*Application.java,**/pl/wolfship/events/**</sonar.coverage.exclusions>
 		<sonar.cpd.exclusions>**/api/dto/**,**/pl/wolfship/events/**</sonar.cpd.exclusions>
 	</properties>

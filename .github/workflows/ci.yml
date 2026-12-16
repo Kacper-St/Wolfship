@@ -64,11 +64,22 @@ jobs:
             **/target/surefire-reports
             **/target/failsafe-reports
             wolfship-core/core-app/target/site/jacoco-aggregate
+            notification-service/target/site/jacoco-aggregate
 
       - name: Scan image for vulnerabilities
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25
         with:
           image-ref: wolfship/core:dev
+          format: table
+          severity: HIGH,CRITICAL
+          exit-code: '1'
+          ignore-unfixed: true
+          trivyignores: .trivyignore
+
+      - name: Scan notification-service image for vulnerabilities
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25
+        with:
+          image-ref: wolfship/notification-service:dev
           format: table
           severity: HIGH,CRITICAL
           exit-code: '1'
