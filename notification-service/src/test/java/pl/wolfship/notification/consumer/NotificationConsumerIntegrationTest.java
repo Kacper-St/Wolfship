@@ -62,6 +62,9 @@ class NotificationConsumerIntegrationTest {
     private static final Instant OCCURRED_AT = Instant.parse("2026-12-14T10:00:00Z");
     private static final double LATITUDE = 52.2297;
     private static final double LONGITUDE = 21.0122;
+    private static final String RECEIVER_NAME = "Anna Kowalska";
+    private static final String SENDER_CITY = "Kraków";
+    private static final String RECEIVER_CITY = "Warszawa";
 
     @MockitoBean private JavaMailSender mailSender;
 
@@ -96,7 +99,7 @@ class NotificationConsumerIntegrationTest {
 
         publish(event);
 
-        assertThat(awaitRecords(DEAD_LETTER_TOPIC, event.shipmentId(), 1)).hasSize(1);
+        assertThat(awaitDeadLetters(event.shipmentId())).hasSize(1);
         awaitStatus(event, NotificationStatus.FAILED);
         assertThat(mailAttemptsTo(event.receiverEmail())).isEqualTo(1);
         assertThat(notificationOf(event).getAttempts()).isEqualTo(1);
@@ -124,21 +127,22 @@ class NotificationConsumerIntegrationTest {
 
         publish(event);
 
-        List<ConsumerRecord<String, byte[]>> deadLetters = awaitRecords(DEAD_LETTER_TOPIC, event.shipmentId(), 1);
+        ConsumerRecord<String, byte[]> deadLetter = awaitDeadLetters(event.shipmentId()).getFirst();
         awaitStatus(event, NotificationStatus.FAILED);
         assertThat(notificationOf(event).getLastError())
                 .isEqualTo("MailSendException")
                 .doesNotContain(event.receiverEmail());
 
         doNothing().when(mailSender).send(any(MimeMessage.class));
-        replay(deadLetters.getFirst());
+        replay(deadLetter);
 
         awaitStatus(event, NotificationStatus.SENT);
     }
 
     private ShipmentCreatedEvent shipmentCreated() {
         return new ShipmentCreatedEvent(UUID.randomUUID(), OCCURRED_AT, UUID.randomUUID(), TRACKING_NUMBER,
-                UUID.randomUUID(), UUID.randomUUID() + "@test.com", LATITUDE, LONGITUDE, LATITUDE, LONGITUDE);
+                UUID.randomUUID(), UUID.randomUUID() + "@test.com", LATITUDE, LONGITUDE, LATITUDE, LONGITUDE,
+                RECEIVER_NAME, SENDER_CITY, RECEIVER_CITY);
     }
 
     private void publish(ShipmentCreatedEvent event) {
@@ -166,20 +170,26 @@ class NotificationConsumerIntegrationTest {
                 .isPresent());
     }
 
-    private List<ConsumerRecord<String, byte[]>> awaitRecords(String topic, UUID shipmentId, int expectedCount) {
-        List<ConsumerRecord<String, byte[]>> found = new ArrayList<>();
+    private List<ConsumerRecord<String, byte[]>> awaitDeadLetters(UUID shipmentId) {
+        List<ConsumerRecord<String, byte[]>> deadLetters = new ArrayList<>();
         try (Consumer<String, byte[]> consumer = consumerFactory.createConsumer("test-" + UUID.randomUUID(), null)) {
-            consumer.subscribe(List.of(topic));
-            await().pollInSameThread().atMost(ASYNC_TIMEOUT).until(() -> {
-                for (ConsumerRecord<String, byte[]> received : consumer.poll(POLL_TIMEOUT)) {
-                    if (shipmentId.toString().equals(received.key())) {
-                        found.add(received);
-                    }
-                }
-                return found.size() >= expectedCount;
+            consumer.subscribe(List.of(DEAD_LETTER_TOPIC));
+            await().pollInSameThread().during(QUIET_PERIOD).atMost(ASYNC_TIMEOUT).until(() -> {
+                deadLetters.addAll(pollRecordsOf(consumer, shipmentId));
+                return !deadLetters.isEmpty();
             });
         }
-        return found;
+        return deadLetters;
+    }
+
+    private List<ConsumerRecord<String, byte[]>> pollRecordsOf(Consumer<String, byte[]> consumer, UUID shipmentId) {
+        List<ConsumerRecord<String, byte[]>> matching = new ArrayList<>();
+        for (ConsumerRecord<String, byte[]> polled : consumer.poll(POLL_TIMEOUT)) {
+            if (shipmentId.toString().equals(polled.key())) {
+                matching.add(polled);
+            }
+        }
+        return matching;
     }
 
     private long mailAttemptsTo(String email) throws MessagingException {

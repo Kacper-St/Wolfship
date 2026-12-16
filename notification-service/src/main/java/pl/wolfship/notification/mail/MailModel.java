@@ -5,6 +5,9 @@ public final class MailModel {
     public static final String TRACKING_NUMBER = "trackingNumber";
     public static final String STATUS = "status";
     public static final String REACHED_STEP = "reachedStep";
+    public static final String RECEIVER_NAME = "receiverName";
+    public static final String SENDER_CITY = "senderCity";
+    public static final String RECEIVER_CITY = "receiverCity";
 
     private MailModel() {
     }

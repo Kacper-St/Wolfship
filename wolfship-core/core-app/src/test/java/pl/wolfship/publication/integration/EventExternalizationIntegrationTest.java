@@ -18,13 +18,15 @@ import tools.jackson.databind.json.JsonMapper;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
-import java.util.concurrent.atomic.AtomicReference;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.awaitility.Awaitility.await;
+import static pl.wolfship.support.GeocodingStubs.KRAKOW;
 import static pl.wolfship.support.GeocodingStubs.KRAKOW_POINT;
+import static pl.wolfship.support.GeocodingStubs.WARSAW;
 import static pl.wolfship.support.GeocodingStubs.WARSAW_POINT;
 
 @DisplayName("Event externalization to Kafka — integration")
@@ -33,6 +35,7 @@ class EventExternalizationIntegrationTest extends IntegrationTest {
     private static final Duration ASYNC_TIMEOUT = Duration.ofSeconds(20);
     private static final Duration POLL_TIMEOUT = Duration.ofMillis(200);
     private static final String TRACKING_NUMBER = "WLF-20261214-KAFKA001";
+    private static final String RECEIVER_NAME = "Anna Kowalska";
     private static final Instant OCCURRED_AT = Instant.parse("2026-12-14T10:00:00Z");
 
     @Autowired private ApplicationEventPublisher eventPublisher;
@@ -55,23 +58,29 @@ class EventExternalizationIntegrationTest extends IntegrationTest {
     private ShipmentCreatedEvent shipmentCreated() {
         return new ShipmentCreatedEvent(UUID.randomUUID(), OCCURRED_AT, UUID.randomUUID(), TRACKING_NUMBER,
                 UUID.randomUUID(), UUID.randomUUID() + "@test.com", KRAKOW_POINT.latitude(), KRAKOW_POINT.longitude(),
-                WARSAW_POINT.latitude(), WARSAW_POINT.longitude());
+                WARSAW_POINT.latitude(), WARSAW_POINT.longitude(), RECEIVER_NAME, WARSAW, KRAKOW);
     }
 
     private ConsumerRecord<String, byte[]> awaitRecord(UUID shipmentId) {
-        AtomicReference<ConsumerRecord<String, byte[]>> found = new AtomicReference<>();
+        List<ConsumerRecord<String, byte[]>> received = new ArrayList<>();
         try (Consumer<String, byte[]> consumer = consumerFactory.createConsumer("test-" + UUID.randomUUID(), null)) {
             consumer.subscribe(List.of(EventTopics.SHIPMENT_EVENTS));
             await().pollInSameThread().atMost(ASYNC_TIMEOUT).until(() -> {
-                for (ConsumerRecord<String, byte[]> received : consumer.poll(POLL_TIMEOUT)) {
-                    if (shipmentId.toString().equals(received.key())) {
-                        found.set(received);
-                    }
-                }
-                return found.get() != null;
+                received.addAll(pollRecordsOf(consumer, shipmentId));
+                return !received.isEmpty();
             });
         }
-        return found.get();
+        return received.getFirst();
+    }
+
+    private List<ConsumerRecord<String, byte[]>> pollRecordsOf(Consumer<String, byte[]> consumer, UUID shipmentId) {
+        List<ConsumerRecord<String, byte[]>> matching = new ArrayList<>();
+        for (ConsumerRecord<String, byte[]> polled : consumer.poll(POLL_TIMEOUT)) {
+            if (shipmentId.toString().equals(polled.key())) {
+                matching.add(polled);
+            }
+        }
+        return matching;
     }
 
     private String typeIdOf(ConsumerRecord<String, byte[]> consumerRecord) {

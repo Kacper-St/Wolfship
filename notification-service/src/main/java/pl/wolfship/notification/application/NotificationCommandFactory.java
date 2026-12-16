@@ -9,6 +9,7 @@ import pl.wolfship.notification.domain.model.NotificationType;
 import pl.wolfship.notification.mail.MailModel;
 import org.springframework.stereotype.Component;
 
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -22,9 +23,21 @@ public class NotificationCommandFactory {
             TaskCompletionStatus.OUT_FOR_DELIVERY,
             TaskCompletionStatus.DELIVERED);
 
+    /**
+     * Builds the receiver confirmation of a new shipment. Events stored before the receiver name and cities
+     * were added carry no such fields; their mail shows the tracking number only.
+     *
+     * @param event created shipment
+     * @return notification to send
+     */
     public NotificationCommand from(ShipmentCreatedEvent event) {
+        Map<String, Object> model = new HashMap<>();
+        model.put(MailModel.TRACKING_NUMBER, event.trackingNumber());
+        model.put(MailModel.RECEIVER_NAME, event.receiverFullName());
+        model.put(MailModel.SENDER_CITY, event.senderCity());
+        model.put(MailModel.RECEIVER_CITY, event.receiverCity());
         return new NotificationCommand(event.eventId(), NotificationType.SHIPMENT_CREATED, Audience.RECEIVER,
-                event.receiverEmail(), Map.of(MailModel.TRACKING_NUMBER, event.trackingNumber()));
+                event.receiverEmail(), model);
     }
 
     public NotificationCommand from(ShipmentCancelledEvent event) {

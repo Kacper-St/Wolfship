@@ -17,7 +17,9 @@ import java.util.List;
 import java.util.UUID;
 import java.util.function.Function;
 
+import static pl.wolfship.support.GeocodingStubs.KRAKOW;
 import static pl.wolfship.support.GeocodingStubs.KRAKOW_POINT;
+import static pl.wolfship.support.GeocodingStubs.WARSAW;
 import static pl.wolfship.support.GeocodingStubs.WARSAW_POINT;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.awaitility.Awaitility.await;
@@ -28,6 +30,7 @@ class DuplicateEventDeliveryIntegrationTest extends IntegrationTest {
     private static final Duration ASYNC_TIMEOUT = Duration.ofSeconds(10);
     private static final String TRACKING_NUMBER = "WLF-20261211-ABCD1234";
     private static final String RECEIVER_EMAIL = "receiver@test.com";
+    private static final String RECEIVER_NAME = "Anna Kowalska";
     private static final Instant OCCURRED_AT = Instant.parse("2026-12-11T10:00:00Z");
 
     @Autowired private ApplicationEventPublisher eventPublisher;
@@ -66,7 +69,7 @@ class DuplicateEventDeliveryIntegrationTest extends IntegrationTest {
     private static ShipmentCreatedEvent shipmentCreated(UUID shipmentId) {
         return new ShipmentCreatedEvent(UUID.randomUUID(), OCCURRED_AT, shipmentId, TRACKING_NUMBER,
                 UUID.randomUUID(), RECEIVER_EMAIL, KRAKOW_POINT.latitude(), KRAKOW_POINT.longitude(),
-                WARSAW_POINT.latitude(), WARSAW_POINT.longitude());
+                WARSAW_POINT.latitude(), WARSAW_POINT.longitude(), RECEIVER_NAME, WARSAW, KRAKOW);
     }
 
     private static RouteCalculatedEvent routeCalculated(UUID shipmentId) {
