@@ -17,7 +17,6 @@ import java.util.UUID;
  *                         it orders status changes when events arrive out of order
  * @param courierId       courier who completed the task
  * @param location         human-readable place of the scan, shown in the tracking history
- * @param description      human-readable description of the stage, shown to the receiver
  * @param receiverEmail    receiver address for the status notification
  */
 public record ShipmentScannedEvent(
@@ -29,6 +28,5 @@ public record ShipmentScannedEvent(
         int taskSequence,
         UUID courierId,
         String location,
-        String description,
         String receiverEmail
 ) {}

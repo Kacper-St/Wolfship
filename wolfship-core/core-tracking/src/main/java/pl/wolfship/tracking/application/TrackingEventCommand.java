@@ -14,7 +14,6 @@ import java.util.UUID;
  * @param shipmentId    identifier of the shipment, required
  * @param trackingNumber public tracking number, required
  * @param status         stage of the shipment, required
- * @param description    human-readable description shown to the receiver
  * @param location       human-readable place of the event, optional
  */
 @Builder
@@ -24,7 +23,6 @@ public record TrackingEventCommand(
         UUID shipmentId,
         String trackingNumber,
         TrackingStatus status,
-        String description,
         String location
 ) {
     public TrackingEventCommand {

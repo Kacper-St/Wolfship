@@ -26,7 +26,6 @@ public class ShipmentCreatedTrackingListener {
                 .shipmentId(event.shipmentId())
                 .trackingNumber(event.trackingNumber())
                 .status(TrackingStatus.CREATED)
-                .description("Paczka przyjęta w systemie")
                 .build());
     }
 }

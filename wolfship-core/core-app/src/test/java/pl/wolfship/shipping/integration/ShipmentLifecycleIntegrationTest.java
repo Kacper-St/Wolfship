@@ -101,6 +101,10 @@ class ShipmentLifecycleIntegrationTest extends IntegrationTest {
             assertThat(statuses).contains("OUT_FOR_DELIVERY", "DELIVERED");
             List<Map<String, Object>> entries = JsonPath.read(history.getBody(), "$");
             assertThat(entries).allSatisfy(entry -> assertThat(entry).doesNotContainKeys("id", "shipmentId"));
+            assertThat(entries)
+                    .filteredOn(entry -> "DELIVERED".equals(entry.get("status")))
+                    .extracting(entry -> entry.get("description"))
+                    .containsExactly("Paczka doręczona");
         });
     }
 }

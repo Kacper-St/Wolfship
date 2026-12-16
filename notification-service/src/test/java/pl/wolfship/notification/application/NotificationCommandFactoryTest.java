@@ -47,6 +47,6 @@ class NotificationCommandFactoryTest {
 
     private static ShipmentScannedEvent scannedEvent(TaskCompletionStatus status) {
         return new ShipmentScannedEvent(UUID.randomUUID(), Instant.parse("2026-12-16T10:00:00Z"), UUID.randomUUID(),
-                "WLF-20261216-3F9A1C7E", status, 1, UUID.randomUUID(), "Hub 1", "description", RECEIVER_EMAIL);
+                "WLF-20261216-3F9A1C7E", status, 1, UUID.randomUUID(), "Hub 1", RECEIVER_EMAIL);
     }
 }

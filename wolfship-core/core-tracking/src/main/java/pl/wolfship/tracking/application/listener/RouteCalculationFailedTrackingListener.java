@@ -31,7 +31,6 @@ public class RouteCalculationFailedTrackingListener {
                 .shipmentId(event.shipmentId())
                 .trackingNumber(event.trackingNumber())
                 .status(TrackingStatus.ROUTING_FAILED)
-                .description("Nie udało się wyznaczyć trasy przesyłki")
                 .build());
     }
 }

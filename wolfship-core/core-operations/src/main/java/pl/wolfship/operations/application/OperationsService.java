@@ -83,7 +83,6 @@ public class OperationsService {
                 task.getSequenceOrder(),
                 courier.getId(),
                 resolveLocation(task),
-                resolveDescription(task, completionStatus),
                 task.getReceiverEmail()
         ));
 
@@ -159,16 +158,6 @@ public class OperationsService {
             case HUB_PICKUP -> "Hub " + task.getSourceHubId();
             case LINE_HAUL -> "Trasa " + task.getSourceHubId() + " → " + task.getTargetHubId();
             case DELIVERY -> "Strefa odbiorcy";
-        };
-    }
-
-    private String resolveDescription(Task task, TaskCompletionStatus status) {
-        return switch (status) {
-            case PICKED_UP -> "Paczka odebrana przez kuriera";
-            case IN_HUB -> "Paczka w centrum logistycznym";
-            case IN_TRANSIT -> "Paczka w transporcie między hubami";
-            case OUT_FOR_DELIVERY -> "Kurier jedzie do odbiorcy";
-            case DELIVERED -> "Paczka doręczona";
         };
     }
 
