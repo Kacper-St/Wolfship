@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="pl" xmlns:th="http://www.thymeleaf.org">
+<body>
+<table>
+    <tr th:fragment="summary(cancelled)">
+        <td class="pad" style="padding:40px 48px 0;font-family:'Barlow','Helvetica Neue',Helvetica,Arial,sans-serif;">
+            <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" class="line"
+                   style="border-top:1px solid #d9d8d4;border-bottom:1px solid #d9d8d4;">
+                <tr>
+                    <td align="center" style="padding:22px 8px;">
+                        <div class="faint"
+                             style="font-size:10px;letter-spacing:0.28em;text-transform:uppercase;color:#9a9ba0;">Numer</div>
+                        <div class="text"
+                             style="margin-top:8px;font-size:14px;font-weight:400;letter-spacing:0.04em;color:#0e0f13;"
+                             th:styleappend="${cancelled} ? 'text-decoration:line-through;'"
+                             th:text="${trackingNumber}">WLF-20261216-3F9A1C7E</div>
+                    </td>
+                </tr>
+            </table>
+        </td>
+    </tr>
+</table>
+</body>
+</html>

@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="pl" xmlns:th="http://www.thymeleaf.org">
+<body>
+<table>
+    <tr th:fragment="progress">
+        <td class="pad" style="padding:40px 32px 0;font-family:'Barlow','Helvetica Neue',Helvetica,Arial,sans-serif;">
+            <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+                <tr>
+                    <td th:replace="~{mail/fragments/status-progress :: marker(0, true)}"></td>
+                    <td th:replace="~{mail/fragments/status-progress :: marker(1, true)}"></td>
+                    <td th:replace="~{mail/fragments/status-progress :: marker(2, true)}"></td>
+                    <td th:replace="~{mail/fragments/status-progress :: marker(3, false)}"></td>
+                </tr>
+                <tr>
+                    <td th:replace="~{mail/fragments/status-progress :: label(0, 'Odebrana')}"></td>
+                    <td th:replace="~{mail/fragments/status-progress :: label(1, 'W drodze')}"></td>
+                    <td th:replace="~{mail/fragments/status-progress :: label(2, 'U kuriera')}"></td>
+                    <td th:replace="~{mail/fragments/status-progress :: label(3, 'Doręczona')}"></td>
+                </tr>
+            </table>
+        </td>
+    </tr>
+
+    <tr>
+        <td th:fragment="marker(step, hasNext)" width="25%" style="width:25%;">
+            <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+                <tr th:with="reached=${step <= reachedStep}">
+                    <td valign="middle" style="font-size:0;line-height:0;">
+                        <th:block th:if="${step > 0}">
+                            <div th:replace="~{mail/fragments/status-progress :: connector(${reached})}"></div>
+                        </th:block>
+                    </td>
+                    <td th:if="${reached}" class="step-done" width="30" height="30" align="center" valign="middle"
+                        style="width:30px;height:30px;background-color:#0e0f13;border-radius:50%;color:#f1f0ec;font-size:15px;line-height:30px;font-family:Arial,sans-serif;">✓</td>
+                    <td th:unless="${reached}" class="step-todo" width="26" height="26"
+                        style="width:26px;height:26px;border:2px solid #bdbcb8;border-radius:50%;font-size:0;line-height:0;">&nbsp;</td>
+                    <td valign="middle" style="font-size:0;line-height:0;">
+                        <th:block th:if="${hasNext}">
+                            <div th:replace="~{mail/fragments/status-progress :: connector(${step < reachedStep})}"></div>
+                        </th:block>
+                    </td>
+                </tr>
+            </table>
+        </td>
+    </tr>
+
+    <tr>
+        <td>
+            <div th:fragment="connector(done)" th:class="${done} ? 'line-done' : 'line-todo'"
+                 th:style="${done} ? 'height:0;border-top:2px solid #0e0f13;' : 'height:0;border-top:2px dashed #bdbcb8;'">&nbsp;</div>
+        </td>
+    </tr>
+
+    <tr>
+        <td th:fragment="label(step, text)" align="center" valign="top"
+            th:with="reached=${step <= reachedStep}, current=${step == reachedStep}"
+            th:class="${reached} ? 'step-label text' : 'step-label faint'"
+            style="padding-top:12px;font-size:10px;letter-spacing:0.14em;text-transform:uppercase;"
+            th:styleappend="${reached} ? 'color:#0e0f13;' : 'color:#9a9ba0;'">
+            <strong th:if="${current}" th:text="${text}">U kuriera</strong>
+            <th:block th:unless="${current}" th:text="${text}">Odebrana</th:block>
+        </td>
+    </tr>
+</table>
+</body>
+</html>

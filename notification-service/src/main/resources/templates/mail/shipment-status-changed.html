@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="pl" xmlns:th="http://www.thymeleaf.org" th:replace="~{mail/layout :: layout(~{::title}, ~{::content})}">
+<head>
+    <title>Aktualizacja paczki</title>
+</head>
+<body>
+<table>
+    <th:block th:fragment="content">
+        <th:block th:switch="${status.name()}">
+            <th:block th:case="'PICKED_UP'">
+                <tr th:replace="~{mail/fragments/heading :: heading('Status przesyłki', 'Paczka odebrana', 'Kurier odebrał paczkę od nadawcy.')}"></tr>
+            </th:block>
+            <th:block th:case="'IN_HUB'">
+                <tr th:replace="~{mail/fragments/heading :: heading('Status przesyłki', 'Paczka w drodze', 'Paczka dotarła do naszej sortowni i jedzie w Twoją stronę.')}"></tr>
+            </th:block>
+            <th:block th:case="'OUT_FOR_DELIVERY'">
+                <tr th:replace="~{mail/fragments/heading :: heading('Status przesyłki', 'Paczka u kuriera', 'Kurier wyruszył z Twoją paczką i wkrótce ją doręczy.')}"></tr>
+            </th:block>
+            <th:block th:case="'DELIVERED'">
+                <tr th:replace="~{mail/fragments/heading :: heading('Status przesyłki', 'Paczka doręczona', 'Paczka została doręczona. Dziękujemy!')}"></tr>
+            </th:block>
+        </th:block>
+        <tr th:replace="~{mail/fragments/status-progress :: progress}"></tr>
+        <tr th:replace="~{mail/fragments/shipment-summary :: summary(false)}"></tr>
+        <tr th:replace="~{mail/fragments/button :: button('Śledź paczkę', |${publicBaseUrl}/track/${trackingNumber}|)}"></tr>
+    </th:block>
+</table>
+</body>
+</html>

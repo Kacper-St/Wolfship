@@ -4,6 +4,7 @@ import jakarta.mail.MessagingException;
 import jakarta.mail.internet.MimeMessage;
 import lombok.RequiredArgsConstructor;
 import org.eclipse.angus.mail.smtp.SMTPAddressFailedException;
+import org.springframework.core.io.ClassPathResource;
 import org.springframework.mail.MailPreparationException;
 import org.springframework.mail.MailSendException;
 import org.springframework.mail.javamail.JavaMailSender;
@@ -18,6 +19,10 @@ import java.util.Optional;
 public class EmailService {
 
     private static final int SMTP_PERMANENT_FAILURE = 500;
+    private static final String LIGHT_LOGO_ID = "logo-light";
+    private static final String DARK_LOGO_ID = "logo-dark";
+    private static final ClassPathResource LIGHT_LOGO = new ClassPathResource("mail/logo-light.png");
+    private static final ClassPathResource DARK_LOGO = new ClassPathResource("mail/logo-dark.png");
 
     private final JavaMailSender mailSender;
 
@@ -60,6 +65,8 @@ public class EmailService {
             helper.setTo(to);
             helper.setSubject(content.subject());
             helper.setText(content.htmlBody(), true);
+            helper.addInline(LIGHT_LOGO_ID, LIGHT_LOGO);
+            helper.addInline(DARK_LOGO_ID, DARK_LOGO);
             helper.setFrom("noreply@wolfship.com");
 
             return message;

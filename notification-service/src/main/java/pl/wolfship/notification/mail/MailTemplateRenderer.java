@@ -3,60 +3,40 @@ package pl.wolfship.notification.mail;
 import pl.wolfship.notification.domain.model.NotificationType;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
+import org.thymeleaf.ITemplateEngine;
+import org.thymeleaf.context.Context;
 
+import java.time.Clock;
+import java.time.Year;
+import java.util.Locale;
 import java.util.Map;
 
 @Component
 public class MailTemplateRenderer {
 
-    private final String publicBaseUrl;
+    private static final String TEMPLATE_DIRECTORY = "mail/";
+    private static final String PUBLIC_BASE_URL = "publicBaseUrl";
+    private static final String YEAR = "year";
+    private static final Locale MAIL_LOCALE = Locale.of("pl", "PL");
 
-    public MailTemplateRenderer(@Value("${app.public-base-url}") String publicBaseUrl) {
+    private final ITemplateEngine templateEngine;
+    private final String publicBaseUrl;
+    private final Clock clock;
+
+    public MailTemplateRenderer(ITemplateEngine templateEngine,
+                                @Value("${app.public-base-url}") String publicBaseUrl,
+                                Clock clock) {
+        this.templateEngine = templateEngine;
         this.publicBaseUrl = publicBaseUrl;
+        this.clock = clock;
     }
 
     public MailContent render(NotificationType type, Map<String, Object> model) {
-        String trackingNumber = String.valueOf(model.get(MailModel.TRACKING_NUMBER));
-        String body = switch (type) {
-            case SHIPMENT_CREATED -> shipmentCreatedBody(trackingNumber);
-            case SHIPMENT_STATUS_CHANGED -> statusChangedBody(trackingNumber, model.get(MailModel.STATUS),
-                    model.get(MailModel.DESCRIPTION));
-            case SHIPMENT_CANCELLED -> shipmentCancelledBody(trackingNumber);
-        };
-        return new MailContent(type.getSubjectPrefix() + trackingNumber, body);
-    }
+        Context context = new Context(MAIL_LOCALE, model);
+        context.setVariable(PUBLIC_BASE_URL, publicBaseUrl);
+        context.setVariable(YEAR, Year.now(clock).getValue());
 
-    private String shipmentCreatedBody(String trackingNumber) {
-        return """
-                <h2>Paczka przyjęta w systemie</h2>
-                <p>Numer śledzenia: <strong>%s</strong></p>
-                <p>Pobierz etykietę:
-                <a href="%s/api/v1/shipments/%s/label">
-                Pobierz PDF</a></p>
-                <p>Śledź paczkę:
-                <a href="%s/api/v1/tracking/%s/history">
-                Historia przesyłki</a></p>
-                """.formatted(trackingNumber, publicBaseUrl, trackingNumber, publicBaseUrl, trackingNumber);
-    }
-
-    private String statusChangedBody(String trackingNumber, Object status, Object description) {
-        return """
-                <h2>Status paczki zaktualizowany</h2>
-                <p>Numer śledzenia: <strong>%s</strong></p>
-                <p>Aktualny status: <strong>%s</strong></p>
-                <p>%s</p>
-                <p>Śledź paczkę:
-                <a href="%s/api/v1/tracking/%s/history">
-                Historia przesyłki</a></p>
-                """.formatted(trackingNumber, status, description, publicBaseUrl, trackingNumber);
-    }
-
-    private String shipmentCancelledBody(String trackingNumber) {
-        return """
-                <h2>Paczka anulowana</h2>
-                <p>Numer śledzenia: <strong>%s</strong></p>
-                <p>Twoja paczka została anulowana.</p>
-                <p>W razie pytań skontaktuj się z nami.</p>
-                """.formatted(trackingNumber);
+        String body = templateEngine.process(TEMPLATE_DIRECTORY + type.getTemplate(), context);
+        return new MailContent(type.getSubjectPrefix() + model.get(MailModel.TRACKING_NUMBER), body);
     }
 }

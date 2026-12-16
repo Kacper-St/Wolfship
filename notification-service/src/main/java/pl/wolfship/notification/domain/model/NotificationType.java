@@ -6,9 +6,10 @@ import lombok.RequiredArgsConstructor;
 @Getter
 @RequiredArgsConstructor
 public enum NotificationType {
-    SHIPMENT_CREATED("Wolfship — paczka przyjęta: "),
-    SHIPMENT_STATUS_CHANGED("Wolfship — aktualizacja paczki: "),
-    SHIPMENT_CANCELLED("Wolfship — paczka anulowana: ");
+    SHIPMENT_CREATED("shipment-created", "Wolfship: paczka przyjęta "),
+    SHIPMENT_STATUS_CHANGED("shipment-status-changed", "Wolfship: aktualizacja paczki "),
+    SHIPMENT_CANCELLED("shipment-cancelled", "Wolfship: paczka anulowana ");
 
+    private final String template;
     private final String subjectPrefix;
 }

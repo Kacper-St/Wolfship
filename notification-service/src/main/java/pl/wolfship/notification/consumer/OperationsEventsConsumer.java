@@ -23,6 +23,6 @@ public class OperationsEventsConsumer {
 
     @KafkaHandler
     public void onShipmentScanned(ShipmentScannedEvent event) {
-        dispatcher.dispatch(commandFactory.from(event));
+        commandFactory.from(event).ifPresent(dispatcher::dispatch);
     }
 }
