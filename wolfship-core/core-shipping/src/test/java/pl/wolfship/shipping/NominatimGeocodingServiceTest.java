@@ -2,10 +2,15 @@ package pl.wolfship.shipping;
 
 import pl.wolfship.shipping.infrastructure.CacheConfig;
 import pl.wolfship.shipping.application.GeocodingService;
+import pl.wolfship.shipping.application.NominatimClient;
 import pl.wolfship.shipping.application.NominatimGeocodingService;
 import pl.wolfship.shipping.domain.exception.GeocodingException;
 import pl.wolfship.shipping.domain.exception.InvalidAddressException;
 import pl.wolfship.shipping.domain.model.valueobject.Address;
+import pl.wolfship.shipping.domain.model.valueobject.GeoPoint;
+import io.github.resilience4j.circuitbreaker.CircuitBreakerConfig;
+import io.github.resilience4j.circuitbreaker.CircuitBreakerRegistry;
+import io.github.resilience4j.timelimiter.TimeLimiterRegistry;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -14,6 +19,7 @@ import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.cache.annotation.EnableCaching;
+import org.springframework.cloud.circuitbreaker.resilience4j.Resilience4JCircuitBreakerFactory;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Import;
@@ -49,11 +55,15 @@ import static org.springframework.test.web.client.response.MockRestResponseCreat
 class NominatimGeocodingServiceTest {
 
     private static final int MAX_ATTEMPTS = 3;
+    private static final int BREAKER_WINDOW = 2;
+    private static final String BREAKER_ID = "nominatim";
+    private static final String GDYNIA = "Gdynia";
+    private static final GeoPoint GDYNIA_POINT = new GeoPoint(54.5189, 18.5305);
 
     @Configuration
     @EnableCaching(proxyTargetClass = true)
     @EnableResilientMethods
-    @Import({NominatimGeocodingService.class, CacheConfig.class})
+    @Import({NominatimGeocodingService.class, NominatimClient.class, CacheConfig.class})
     static class GeocodingTestConfiguration {
 
         @Bean
@@ -70,14 +80,30 @@ class NominatimGeocodingServiceTest {
         RestClient nominatimRestClient(RestClient.Builder restClientBuilder, MockRestServiceServer nominatimServer) {
             return restClientBuilder.build();
         }
+
+        @Bean
+        CircuitBreakerRegistry circuitBreakerRegistry() {
+            return CircuitBreakerRegistry.of(CircuitBreakerConfig.custom()
+                    .slidingWindowSize(BREAKER_WINDOW)
+                    .minimumNumberOfCalls(BREAKER_WINDOW)
+                    .build());
+        }
+
+        @Bean
+        Resilience4JCircuitBreakerFactory circuitBreakerFactory(CircuitBreakerRegistry circuitBreakerRegistry) {
+            return new Resilience4JCircuitBreakerFactory(circuitBreakerRegistry,
+                    TimeLimiterRegistry.ofDefaults(), null);
+        }
     }
 
     @Autowired private GeocodingService geocodingService;
     @Autowired private MockRestServiceServer nominatimServer;
+    @Autowired private CircuitBreakerRegistry circuitBreakerRegistry;
 
     @AfterEach
-    void resetServer() {
+    void resetServerAndBreaker() {
         nominatimServer.reset();
+        circuitBreakerRegistry.circuitBreaker(BREAKER_ID).reset();
     }
 
     @Test
@@ -121,6 +147,37 @@ class NominatimGeocodingServiceTest {
 
         assertThatThrownBy(() -> geocodingService.geocode(anAddress().withCity(BERLIN).build()))
                 .isInstanceOf(expected);
+
+        nominatimServer.verify();
+    }
+
+    @Test
+    @DisplayName("fails fast without calling Nominatim once repeated failures open the breaker")
+    void failsFastWithoutCallingNominatimWhenBreakerIsOpen() {
+        nominatimServer.expect(times(MAX_ATTEMPTS * BREAKER_WINDOW), requestTo(containsString(BERLIN)))
+                .andRespond(withServerError());
+        Address berlin = anAddress().withCity(BERLIN).build();
+        for (int call = 0; call < BREAKER_WINDOW; call++) {
+            assertThatThrownBy(() -> geocodingService.geocode(berlin)).isInstanceOf(GeocodingException.class);
+        }
+
+        assertThatThrownBy(() -> geocodingService.geocode(berlin)).isInstanceOf(GeocodingException.class);
+
+        nominatimServer.verify();
+    }
+
+    @Test
+    @DisplayName("keeps the breaker closed for addresses Nominatim does not know")
+    void missingAddressDoesNotOpenBreaker() {
+        nominatimServer.expect(times(BREAKER_WINDOW), requestTo(containsString(GDYNIA)))
+                .andRespond(withSuccess("[]", MediaType.APPLICATION_JSON));
+        expectCoordinates(GDYNIA, "54.5189", "18.5305");
+        Address gdynia = anAddress().withCity(GDYNIA).build();
+        for (int call = 0; call < BREAKER_WINDOW; call++) {
+            assertThatThrownBy(() -> geocodingService.geocode(gdynia)).isInstanceOf(InvalidAddressException.class);
+        }
+
+        assertThat(geocodingService.geocode(gdynia)).isEqualTo(GDYNIA_POINT);
 
         nominatimServer.verify();
     }

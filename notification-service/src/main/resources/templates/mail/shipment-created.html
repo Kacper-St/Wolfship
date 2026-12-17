@@ -1,0 +1,18 @@
+<!DOCTYPE html>
+<html lang="pl" xmlns:th="http://www.thymeleaf.org" th:replace="~{mail/layout :: layout(~{::title}, ~{::content})}">
+<head>
+    <title>Paczka przyjęta</title>
+</head>
+<body>
+<table>
+    <th:block th:fragment="content"
+              th:with="sentence=${receiverName != null}
+                      ? ${receiverName} + ', ktoś nadał do Ciebie paczkę. Damy znać, gdy będzie w drodze.'
+                      : 'Ktoś nadał do Ciebie paczkę. Damy znać, gdy będzie w drodze.'">
+        <tr th:replace="~{mail/fragments/heading :: heading('Nowa przesyłka', 'Paczka przyjęta', ${sentence})}"></tr>
+        <tr th:replace="~{mail/fragments/shipment-summary :: summary(false)}"></tr>
+        <tr th:replace="~{mail/fragments/button :: button('Śledź paczkę', |${publicBaseUrl}/track/${trackingNumber}|)}"></tr>
+    </th:block>
+</table>
+</body>
+</html>

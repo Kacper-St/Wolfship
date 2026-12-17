@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="pl" xmlns:th="http://www.thymeleaf.org" th:fragment="layout(title, content)">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="color-scheme" content="light dark">
+    <meta name="supported-color-schemes" content="light dark">
+    <title th:replace="${title}">Wolfship</title>
+    <style>
+        :root { color-scheme: light dark; supported-color-schemes: light dark; }
+        @media (prefers-color-scheme: dark) {
+            .bg { background-color: #0e0f13 !important; }
+            .text { color: #ffffff !important; }
+            .muted { color: #9a9ba0 !important; }
+            .faint { color: #5f6066 !important; }
+            .line { border-color: #2a2b30 !important; }
+            .btn { background-color: #ffffff !important; }
+            .btn-label { color: #0e0f13 !important; }
+            .step-done { background-color: #ffffff !important; color: #0e0f13 !important; }
+            .step-todo { border-color: #4a4b50 !important; }
+            .line-done { border-top-color: #ffffff !important; }
+            .line-todo { border-top-color: #4a4b50 !important; }
+            .logo-light { display: none !important; }
+            .logo-dark { display: block !important; max-height: none !important; }
+        }
+        @media (max-width: 480px) {
+            .pad { padding-left: 20px !important; padding-right: 20px !important; }
+            .headline { font-size: 22px !important; }
+            .btn-label { padding: 14px 28px !important; }
+            .step-label { font-size: 8px !important; letter-spacing: 0.04em !important; }
+        }
+    </style>
+</head>
+<body class="bg" style="margin:0;padding:0;background-color:#f1f0ec;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" class="bg"
+       style="background-color:#f1f0ec;">
+    <tr>
+        <td align="center">
+            <table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0" class="bg"
+                   style="width:100%;max-width:600px;background-color:#f1f0ec;">
+                <tr>
+                    <td align="center" style="padding:44px 40px 0;font-family:'Barlow','Helvetica Neue',Helvetica,Arial,sans-serif;">
+                        <img class="logo-light" src="cid:logo-light" width="52" alt="Wolfship"
+                             style="display:block;width:52px;height:auto;border:0;margin:0 auto;">
+                        <img class="logo-dark" src="cid:logo-dark" width="52" alt="Wolfship"
+                             style="display:none;width:52px;height:auto;border:0;margin:0 auto;max-height:0;overflow:hidden;mso-hide:all;">
+                        <div class="text"
+                             style="margin-top:4px;font-size:11px;font-weight:400;letter-spacing:0.42em;padding-left:0.42em;color:#0e0f13;">
+                            WOLFSHIP
+                        </div>
+                    </td>
+                </tr>
+                <th:block th:replace="${content}"></th:block>
+                <tr>
+                    <td align="center" class="pad" style="padding:56px 48px 44px;font-family:'Barlow','Helvetica Neue',Helvetica,Arial,sans-serif;">
+                        <div class="faint"
+                             style="font-size:10px;letter-spacing:0.3em;text-transform:uppercase;color:#9a9ba0;">
+                            Wolfship &copy; <span th:text="${year}">2026</span>
+                        </div>
+                        <div class="faint" style="margin-top:10px;font-size:12px;font-weight:300;color:#9a9ba0;">
+                            Wiadomość wysłana automatycznie, nie odpowiadaj na nią.
+                        </div>
+                    </td>
+                </tr>
+            </table>
+        </td>
+    </tr>
+</table>
+</body>
+</html>

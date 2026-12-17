@@ -1,6 +1,7 @@
 package pl.wolfship.events;
 
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
@@ -15,28 +16,40 @@ import static org.assertj.core.api.Assertions.assertThat;
 @DisplayName("Event contracts")
 class EventContractTest {
 
-    private static final String SAMPLE_PATH = "/contracts/%s.v1.json";
+    private static final String SAMPLE_PATH = "/contracts/%s.v%d.json";
 
     private final JsonMapper jsonMapper = JsonMapper.builder().build();
 
-    @ParameterizedTest(name = "{0}")
-    @MethodSource("externalizedEvents")
-    @DisplayName("stored sample deserializes into the current event class")
-    void storedSampleDeserializesIntoCurrentEventClass(String eventType, Class<?> eventClass) throws IOException {
-        try (InputStream sample = getClass().getResourceAsStream(SAMPLE_PATH.formatted(eventType))) {
-            assertThat(sample).isNotNull();
+    @ParameterizedTest(name = "{0} v{1}")
+    @MethodSource("latestSamples")
+    @DisplayName("latest sample deserializes into the current event class")
+    void latestSampleDeserializesIntoCurrentEventClass(String eventType, int version, Class<?> eventClass)
+            throws IOException {
+        Object event = readSample(eventType, version, eventClass);
 
-            Object event = jsonMapper.readValue(sample, eventClass);
-
-            assertThat(event).hasNoNullFieldsOrProperties();
-        }
+        assertThat(event).hasNoNullFieldsOrProperties();
     }
 
-    private static Stream<Arguments> externalizedEvents() {
+    @Test
+    @DisplayName("shipment created sample stored before the mail fields still deserializes")
+    void shipmentCreatedSampleWithoutMailFieldsStillDeserializes() throws IOException {
+        ShipmentCreatedEvent event = readSample(EventTypes.SHIPMENT_CREATED, 1, ShipmentCreatedEvent.class);
+
+        assertThat(event).hasNoNullFieldsOrPropertiesExcept("receiverFullName", "senderCity", "receiverCity");
+    }
+
+    private static Stream<Arguments> latestSamples() {
         return Stream.of(
-                Arguments.of(EventTypes.SHIPMENT_CREATED, ShipmentCreatedEvent.class),
-                Arguments.of(EventTypes.SHIPMENT_CANCELLED, ShipmentCancelledEvent.class),
-                Arguments.of(EventTypes.ROUTE_CALCULATION_FAILED, RouteCalculationFailedEvent.class),
-                Arguments.of(EventTypes.SHIPMENT_SCANNED, ShipmentScannedEvent.class));
+                Arguments.of(EventTypes.SHIPMENT_CREATED, 2, ShipmentCreatedEvent.class),
+                Arguments.of(EventTypes.SHIPMENT_CANCELLED, 1, ShipmentCancelledEvent.class),
+                Arguments.of(EventTypes.ROUTE_CALCULATION_FAILED, 1, RouteCalculationFailedEvent.class),
+                Arguments.of(EventTypes.SHIPMENT_SCANNED, 1, ShipmentScannedEvent.class));
+    }
+
+    private <T> T readSample(String eventType, int version, Class<T> eventClass) throws IOException {
+        try (InputStream sample = getClass().getResourceAsStream(SAMPLE_PATH.formatted(eventType, version))) {
+            assertThat(sample).isNotNull();
+            return jsonMapper.readValue(sample, eventClass);
+        }
     }
 }

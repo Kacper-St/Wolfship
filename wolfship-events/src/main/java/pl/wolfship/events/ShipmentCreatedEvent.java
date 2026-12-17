@@ -8,16 +8,19 @@ import java.util.UUID;
  * has been stored. It starts the asynchronous flow: routing calculates the route, tracking records
  * the first history entry and notifications sends the confirmation to the receiver.
  *
- * @param eventId        unique identifier of this event, lets consumers detect a repeated delivery
- * @param occurredAt     moment the producer published the event
- * @param shipmentId     identifier of the created shipment
- * @param trackingNumber public tracking number of the shipment
- * @param senderId       identifier of the user who created the shipment
- * @param receiverEmail  receiver address for notifications
- * @param receiverLat    latitude of the receiver address in WGS 84
- * @param receiverLon    longitude of the receiver address in WGS 84
- * @param senderLat      latitude of the sender address in WGS 84
- * @param senderLon      longitude of the sender address in WGS 84
+ * @param eventId          unique identifier of this event, lets consumers detect a repeated delivery
+ * @param occurredAt       moment the producer published the event
+ * @param shipmentId       identifier of the created shipment
+ * @param trackingNumber   public tracking number of the shipment
+ * @param senderId         identifier of the user who created the shipment
+ * @param receiverEmail    receiver address for notifications
+ * @param receiverLat      latitude of the receiver address in WGS 84
+ * @param receiverLon      longitude of the receiver address in WGS 84
+ * @param senderLat        latitude of the sender address in WGS 84
+ * @param senderLon        longitude of the sender address in WGS 84
+ * @param receiverFullName full name of the receiver, shown in the confirmation e-mail
+ * @param senderCity       city of the sender address, shown as the start of the route in the confirmation e-mail
+ * @param receiverCity     city of the receiver address, shown as the end of the route in the confirmation e-mail
  */
 public record ShipmentCreatedEvent(
         UUID eventId,
@@ -29,5 +32,8 @@ public record ShipmentCreatedEvent(
         double receiverLat,
         double receiverLon,
         double senderLat,
-        double senderLon
+        double senderLon,
+        String receiverFullName,
+        String senderCity,
+        String receiverCity
 ) {}

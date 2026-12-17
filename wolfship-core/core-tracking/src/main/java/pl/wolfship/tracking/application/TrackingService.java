@@ -45,7 +45,7 @@ public class TrackingService {
                 .shipmentId(command.shipmentId())
                 .trackingNumber(command.trackingNumber())
                 .status(command.status())
-                .description(command.description())
+                .description(command.status().getDescription())
                 .location(command.location())
                 .build();
 

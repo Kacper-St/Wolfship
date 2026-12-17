@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html lang="pl" xmlns:th="http://www.thymeleaf.org">
+<body>
+<table>
+    <tr th:fragment="heading(eyebrow, headline, sentence)">
+        <td align="center" class="pad" style="padding:48px 48px 0;font-family:'Barlow','Helvetica Neue',Helvetica,Arial,sans-serif;">
+            <div class="muted"
+                 style="font-size:11px;font-weight:400;letter-spacing:0.28em;text-transform:uppercase;color:#5f6066;"
+                 th:text="${eyebrow}">Nowa przesyłka</div>
+            <h1 class="text headline"
+                style="margin:18px 0 0;font-size:30px;line-height:1.25;font-weight:300;letter-spacing:0.06em;text-transform:uppercase;color:#0e0f13;"
+                th:text="${headline}">Paczka przyjęta</h1>
+            <p class="muted"
+               style="margin:20px auto 0;max-width:420px;font-size:15px;line-height:1.75;font-weight:300;color:#5f6066;"
+               th:text="${sentence}">Ktoś nadał do Ciebie paczkę.</p>
+        </td>
+    </tr>
+</table>
+</body>
+</html>

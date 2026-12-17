@@ -33,6 +33,9 @@ class ShipmentCreatedEventListenerTest {
 
     private static final String TRACKING_NUMBER = "WLF-20260927-ABCD1234";
     private static final String RECEIVER_EMAIL = "receiver@test.com";
+    private static final String RECEIVER_NAME = "Anna Kowalska";
+    private static final String WARSAW = "Warszawa";
+    private static final String KRAKOW = "Kraków";
     private static final double WARSAW_LATITUDE = 52.2297;
     private static final double WARSAW_LONGITUDE = 21.0122;
     private static final double KRAKOW_LATITUDE = 50.0614;
@@ -57,7 +60,7 @@ class ShipmentCreatedEventListenerTest {
 
     private ShipmentCreatedEvent warsawToKrakow() {
         return new ShipmentCreatedEvent(UUID.randomUUID(), NOW, shipmentId, TRACKING_NUMBER, UUID.randomUUID(), RECEIVER_EMAIL,
-                KRAKOW_LATITUDE, KRAKOW_LONGITUDE, WARSAW_LATITUDE, WARSAW_LONGITUDE);
+                KRAKOW_LATITUDE, KRAKOW_LONGITUDE, WARSAW_LATITUDE, WARSAW_LONGITUDE, RECEIVER_NAME, WARSAW, KRAKOW);
     }
 
     private void routingFailsWith(RuntimeException failure) {

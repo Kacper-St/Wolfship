@@ -3,14 +3,11 @@ package pl.wolfship.support;
 import pl.wolfship.shipping.application.GeocodingService;
 import pl.wolfship.shipping.application.LabelService;
 import pl.wolfship.tracking.application.TrackingService;
-import jakarta.mail.Session;
-import jakarta.mail.internet.MimeMessage;
 import org.junit.jupiter.api.BeforeEach;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.annotation.Import;
-import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
@@ -31,9 +28,6 @@ public abstract class IntegrationTest {
     @MockitoBean
     protected LabelService labelService;
 
-    @MockitoBean
-    protected JavaMailSender mailSender;
-
     @MockitoSpyBean
     protected TrackingService trackingService;
 
@@ -50,6 +44,5 @@ public abstract class IntegrationTest {
         api = new ApiClient(port, keycloakTestRealm);
         GeocodingStubs.stubCities(geocodingService);
         when(labelService.generateAndUploadLabel(any())).thenReturn(LABEL_PATH);
-        when(mailSender.createMimeMessage()).thenAnswer(invocation -> new MimeMessage((Session) null));
     }
 }

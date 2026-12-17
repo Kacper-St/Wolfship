@@ -27,7 +27,6 @@ public class ShipmentScannedTrackingListener {
                 .shipmentId(event.shipmentId())
                 .trackingNumber(event.trackingNumber())
                 .status(mapToTrackingStatus(event.completionStatus()))
-                .description(event.description())
                 .location(event.location())
                 .build());
     }

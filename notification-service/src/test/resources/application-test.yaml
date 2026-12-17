@@ -1,0 +1,19 @@
+spring:
+  mail:
+    host: localhost
+    port: 3025
+    username: test
+    password: test
+
+management:
+  health:
+    mail:
+      enabled: false
+
+app:
+  notifications:
+    retry:
+      initial-interval: 100ms
+      multiplier: 2
+      max-interval: 200ms
+      max-elapsed-time: 1s

@@ -26,7 +26,6 @@ public class ShipmentCancelledTrackingListener {
                 .shipmentId(event.shipmentId())
                 .trackingNumber(event.trackingNumber())
                 .status(TrackingStatus.CANCELLED)
-                .description("Paczka anulowana przez nadawcę")
                 .build());
     }
 }

@@ -70,32 +70,25 @@ spring:
           jwk-set-uri: ${KEYCLOAK_JWK_SET_URI:http://localhost:8180/realms/wolfship/protocol/openid-connect/certs}
           audiences: wolfship-api
 
-  mail:
-    host: ${MAIL_HOST}
-    port: ${MAIL_PORT}
-    username: ${MAIL_USERNAME}
-    password: ${MAIL_PASSWORD}
-    properties:
-      mail:
-        smtp:
-          auth: true
-          starttls:
-            enable: true
-
 springdoc:
   swagger-ui:
     oauth:
       client-id: wolfship-swagger
       use-pkce-with-authorization-code-grant: true
 
+resilience4j:
+  circuitbreaker:
+    instances:
+      nominatim:
+        sliding-window-size: 10
+        failure-rate-threshold: 50
+        wait-duration-in-open-state: 30s
+  timelimiter:
+    instances:
+      nominatim:
+        timeout-duration: 40s
+
 app:
-  public-base-url: ${APP_PUBLIC_BASE_URL:http://localhost:8080}
-  notifications:
-    retry:
-      initial-interval: 2s
-      multiplier: 2
-      max-interval: 1m
-      max-elapsed-time: 1h
   event-publications:
     resubmit-interval: 1m
     min-age: 1m

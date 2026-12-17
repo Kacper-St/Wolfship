@@ -2,6 +2,7 @@ package pl.wolfship.shipping.application;
 
 import pl.wolfship.events.ShipmentCreatedEvent;
 import pl.wolfship.shipping.domain.model.Shipment;
+import pl.wolfship.shipping.domain.model.valueobject.Address;
 import pl.wolfship.shipping.domain.model.valueobject.GeoPoint;
 import pl.wolfship.shipping.domain.repository.ShipmentRepository;
 import lombok.RequiredArgsConstructor;
@@ -37,8 +38,10 @@ public class ShipmentPersistenceService {
     }
 
     private void publishShipmentCreatedEvent(Shipment shipment) {
-        GeoPoint senderCoordinates = shipment.getSenderAddress().coordinates();
-        GeoPoint receiverCoordinates = shipment.getReceiverAddress().coordinates();
+        Address senderAddress = shipment.getSenderAddress();
+        Address receiverAddress = shipment.getReceiverAddress();
+        GeoPoint senderCoordinates = senderAddress.coordinates();
+        GeoPoint receiverCoordinates = receiverAddress.coordinates();
 
         eventPublisher.publishEvent(new ShipmentCreatedEvent(
                 UUID.randomUUID(),
@@ -46,11 +49,14 @@ public class ShipmentPersistenceService {
                 shipment.getId(),
                 shipment.getTrackingNumber().value(),
                 shipment.getSenderId(),
-                shipment.getReceiverAddress().email(),
+                receiverAddress.email(),
                 receiverCoordinates.latitude(),
                 receiverCoordinates.longitude(),
                 senderCoordinates.latitude(),
-                senderCoordinates.longitude()
+                senderCoordinates.longitude(),
+                receiverAddress.fullName(),
+                senderAddress.city(),
+                receiverAddress.city()
         ));
     }
 }
