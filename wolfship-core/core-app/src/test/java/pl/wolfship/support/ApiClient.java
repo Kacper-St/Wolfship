@@ -1,5 +1,6 @@
 package pl.wolfship.support;
 
+import pl.wolfship.shipping.api.dto.QuoteResponse;
 import pl.wolfship.shipping.api.dto.ShipmentResponse;
 import pl.wolfship.users.api.dto.UserResponse;
 import org.springframework.core.ParameterizedTypeReference;
@@ -64,6 +65,18 @@ public class ApiClient {
                         "serviceLevel", DEFAULT_SERVICE_LEVEL))
                 .retrieve()
                 .toEntity(ShipmentResponse.class);
+    }
+
+    public ResponseEntity<QuoteResponse> quote() {
+        return restClient.post()
+                .uri("/api/v1/quotes")
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(Map.of(
+                        "size", DEFAULT_SIZE,
+                        "weightGrams", DEFAULT_WEIGHT_GRAMS,
+                        "serviceLevel", DEFAULT_SERVICE_LEVEL))
+                .retrieve()
+                .toEntity(QuoteResponse.class);
     }
 
     public ResponseEntity<Void> scan(String token, String trackingNumber) {

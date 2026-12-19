@@ -4,6 +4,7 @@ import pl.wolfship.operations.domain.model.Task;
 import pl.wolfship.operations.domain.model.TaskStatus;
 import pl.wolfship.operations.domain.model.TaskType;
 import pl.wolfship.operations.domain.repository.TaskRepository;
+import pl.wolfship.shipping.api.dto.QuoteResponse;
 import pl.wolfship.shipping.api.dto.ShipmentResponse;
 import pl.wolfship.shipping.domain.model.ShipmentStatus;
 import pl.wolfship.support.IntegrationTest;
@@ -51,17 +52,20 @@ class ShipmentLifecycleIntegrationTest extends IntegrationTest {
     }
 
     @Test
-    @DisplayName("shipment travels from Warsaw to Krakow through every courier scan")
+    @DisplayName("quoted shipment travels from Warsaw to Krakow through every courier scan")
     void shipmentIsDeliveredThroughAllScans() {
         String senderToken = api.register("sender-" + UUID.randomUUID() + "@test.com");
 
+        ResponseEntity<QuoteResponse> quote = api.quote();
         ResponseEntity<ShipmentResponse> created = api.createShipment(senderToken, WARSAW, KRAKOW);
+
+        assertThat(quote.getStatusCode()).isEqualTo(HttpStatus.OK);
 
         assertThat(created.getStatusCode()).isEqualTo(HttpStatus.CREATED);
         String trackingNumber = created.getBody().trackingNumber();
         String today = LocalDate.now(clock).format(DateTimeFormatter.BASIC_ISO_DATE);
         assertThat(trackingNumber).matches("WLF-" + today + "-[0-9A-F]{8}");
-        assertThat(created.getBody().price()).isEqualByComparingTo("20.00");
+        assertThat(created.getBody().price()).isEqualByComparingTo(quote.getBody().total());
 
         await().atMost(ASYNC_TIMEOUT).until(() -> nextPendingTask(trackingNumber).isPresent());
 
