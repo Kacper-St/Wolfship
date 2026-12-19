@@ -6,6 +6,7 @@ import pl.wolfship.shipping.domain.model.valueobject.Address;
 import pl.wolfship.shipping.domain.model.valueobject.GeoPoint;
 import pl.wolfship.shipping.domain.model.valueobject.Money;
 import pl.wolfship.shipping.domain.model.valueobject.TrackingNumber;
+import pl.wolfship.shipping.domain.model.valueobject.Weight;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.NotNull;
 import lombok.AccessLevel;
@@ -67,6 +68,20 @@ public class Shipment {
 
     @NotNull
     @Embedded
+    private Weight weight;
+
+    @NotNull
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false)
+    private ServiceLevel serviceLevel;
+
+    @Embedded
+    @AttributeOverride(name = "amount", column = @Column(name = "declared_value"))
+    @AttributeOverride(name = "currency", column = @Column(name = "declared_value_currency", length = 3))
+    private Money declaredValue;
+
+    @NotNull
+    @Embedded
     private Money price;
 
     @Version
@@ -100,17 +115,24 @@ public class Shipment {
      * @param senderAddress   sender address without coordinates
      * @param receiverAddress receiver address without coordinates
      * @param size            parcel size
+     * @param weight          declared parcel weight, within the limit of the size
+     * @param serviceLevel    delivery speed bought by the sender
+     * @param declaredValue   declared value for insurance, or {@code null} when none is declared
      * @param price           price charged for the shipment
      * @throws NullPointerException if a required value is missing
      */
     @Builder(builderMethodName = "newShipment", builderClassName = "NewShipmentBuilder")
     private Shipment(TrackingNumber trackingNumber, UUID senderId, Address senderAddress,
-                     Address receiverAddress, ShipmentSize size, Money price) {
+                     Address receiverAddress, ShipmentSize size, Weight weight,
+                     ServiceLevel serviceLevel, Money declaredValue, Money price) {
         this.trackingNumber = Objects.requireNonNull(trackingNumber, "trackingNumber");
         this.senderId = Objects.requireNonNull(senderId, "senderId");
         this.senderAddress = Objects.requireNonNull(senderAddress, "senderAddress");
         this.receiverAddress = Objects.requireNonNull(receiverAddress, "receiverAddress");
         this.size = Objects.requireNonNull(size, "size");
+        this.weight = Objects.requireNonNull(weight, "weight");
+        this.serviceLevel = Objects.requireNonNull(serviceLevel, "serviceLevel");
+        this.declaredValue = declaredValue;
         this.price = Objects.requireNonNull(price, "price");
         this.status = ShipmentStatus.CREATED;
     }

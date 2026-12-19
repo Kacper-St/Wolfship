@@ -1,5 +1,6 @@
 package pl.wolfship.shipping.api.dto;
 
+import pl.wolfship.shipping.domain.model.ServiceLevel;
 import pl.wolfship.shipping.domain.model.ShipmentSize;
 import pl.wolfship.shipping.domain.model.ShipmentStatus;
 
@@ -15,6 +16,9 @@ public record ShipmentResponse(
         AddressDto receiverAddress,
         ShipmentStatus status,
         ShipmentSize size,
+        Integer weightGrams,
+        ServiceLevel serviceLevel,
+        BigDecimal declaredValue,
         BigDecimal price,
         String currency,
         String labelDownloadUrl,

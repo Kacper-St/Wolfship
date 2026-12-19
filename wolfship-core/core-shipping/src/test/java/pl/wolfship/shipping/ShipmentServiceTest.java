@@ -10,12 +10,16 @@ import pl.wolfship.shipping.application.LabelService;
 import pl.wolfship.shipping.application.ShipmentPersistenceService;
 import pl.wolfship.shipping.application.ShipmentService;
 import pl.wolfship.shipping.application.TrackingNumberGenerator;
+import pl.wolfship.shipping.application.pricing.ShipmentPriceCalculator;
 import pl.wolfship.events.ShipmentCancelledEvent;
 import pl.wolfship.shipping.domain.exception.InvalidTrackingNumberException;
 import pl.wolfship.shipping.domain.exception.ShipmentAccessDeniedException;
 import pl.wolfship.shipping.domain.exception.ShipmentCannotBeCancelledException;
 import pl.wolfship.shipping.domain.model.Shipment;
+import pl.wolfship.shipping.domain.model.ServiceLevel;
 import pl.wolfship.shipping.domain.model.ShipmentSize;
+import pl.wolfship.shipping.domain.model.valueobject.Money;
+import pl.wolfship.shipping.domain.model.valueobject.PriceQuote;
 import pl.wolfship.shipping.domain.model.ShipmentStatus;
 import pl.wolfship.shipping.domain.model.valueobject.TrackingNumber;
 import pl.wolfship.shipping.domain.repository.ShipmentRepository;
@@ -39,9 +43,11 @@ import org.springframework.dao.DataIntegrityViolationException;
 
 import java.io.ByteArrayInputStream;
 import java.io.InputStream;
+import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.stream.Stream;
@@ -65,6 +71,8 @@ class ShipmentServiceTest {
     private static final Instant NOW = Instant.parse("2026-09-24T18:00:00Z");
     private static final String LABEL_PATH = "labels/" + TRACKING_NUMBER + ".pdf";
     private static final UUID OWNER_ID = UUID.fromString("5f0c2a4e-8d1b-4c3a-9e7f-2b6d8a1c4e30");
+    private static final int WEIGHT_GRAMS = 1_000;
+    private static final PriceQuote PRICE_QUOTE = new PriceQuote(List.of(), Money.ofPln(new BigDecimal("20.00")));
     private static final String VIEWERS = "pl.wolfship.shipping.ShipmentServiceTest#viewers";
 
     @Mock private ShipmentRepository shipmentRepository;
@@ -74,6 +82,7 @@ class ShipmentServiceTest {
     @Mock private ShipmentMapper shipmentMapper;
     @Mock private ApplicationEventPublisher eventPublisher;
     @Mock private ShipmentPersistenceService shipmentPersistenceService;
+    @Mock private ShipmentPriceCalculator priceCalculator;
 
     private final Clock clock = Clock.fixed(NOW, ZoneOffset.UTC);
 
@@ -83,7 +92,7 @@ class ShipmentServiceTest {
     void setUp() {
         shipmentService = new ShipmentService(shipmentRepository, geocodingService, labelService,
                 trackingNumberGenerator, shipmentMapper, eventPublisher, shipmentPersistenceService,
-                clock, new SortValidator(), Runnable::run);
+                clock, new SortValidator(), Runnable::run, priceCalculator);
     }
 
     static Stream<Named<Requester>> viewers() {
@@ -241,9 +250,10 @@ class ShipmentServiceTest {
         @Test
         @DisplayName("deletes uploaded label and rethrows when saving fails")
         void deletesLabelWhenSavingFails() {
-            ShipmentRequest request = new ShipmentRequest(null, null, ShipmentSize.M);
+            ShipmentRequest request = new ShipmentRequest(null, null, ShipmentSize.M, WEIGHT_GRAMS, ServiceLevel.STANDARD, null);
             DataIntegrityViolationException failure = new DataIntegrityViolationException("duplicate tracking number");
             when(shipmentMapper.toEntity(any())).thenReturn(AddressBuilder.anAddress().build());
+            when(priceCalculator.calculate(any(), any(), any(), any())).thenReturn(PRICE_QUOTE);
             when(trackingNumberGenerator.generate()).thenReturn(new TrackingNumber(TRACKING_NUMBER));
             when(geocodingService.geocode(any())).thenReturn(GeocodingStubs.WARSAW_POINT);
             when(labelService.generateAndUploadLabel(any())).thenReturn(LABEL_PATH);

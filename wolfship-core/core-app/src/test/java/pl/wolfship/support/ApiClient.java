@@ -20,6 +20,8 @@ public class ApiClient {
 
     private static final String BEARER_PREFIX = "Bearer ";
     private static final String DEFAULT_SIZE = "M";
+    private static final int DEFAULT_WEIGHT_GRAMS = 1_000;
+    private static final String DEFAULT_SERVICE_LEVEL = "STANDARD";
     private static final String DEFAULT_ZIP_CODE = "00-001";
     private static final String USER_ROLE = "USER";
 
@@ -57,7 +59,9 @@ public class ApiClient {
                 .body(Map.of(
                         "senderAddress", address(senderCity, DEFAULT_ZIP_CODE, "sender@test.com"),
                         "receiverAddress", address(receiverCity, receiverZipCode, "receiver@test.com"),
-                        "size", DEFAULT_SIZE))
+                        "size", DEFAULT_SIZE,
+                        "weightGrams", DEFAULT_WEIGHT_GRAMS,
+                        "serviceLevel", DEFAULT_SERVICE_LEVEL))
                 .retrieve()
                 .toEntity(ShipmentResponse.class);
     }

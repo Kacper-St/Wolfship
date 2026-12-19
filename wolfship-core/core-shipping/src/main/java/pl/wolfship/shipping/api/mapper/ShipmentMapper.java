@@ -19,6 +19,8 @@ public interface ShipmentMapper {
     AddressDto toDto(Address address);
 
     @Mapping(target = "trackingNumber", source = "trackingNumber.value")
+    @Mapping(target = "weightGrams", source = "weight.grams")
+    @Mapping(target = "declaredValue", source = "declaredValue.amount")
     @Mapping(target = "price", source = "price.amount")
     @Mapping(target = "currency", source = "price.currency")
     @Mapping(target = "labelDownloadUrl",

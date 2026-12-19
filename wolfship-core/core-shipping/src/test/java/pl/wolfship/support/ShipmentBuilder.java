@@ -1,12 +1,15 @@
 package pl.wolfship.support;
 
 import org.springframework.test.util.ReflectionTestUtils;
+import pl.wolfship.shipping.domain.model.ServiceLevel;
 import pl.wolfship.shipping.domain.model.Shipment;
 import pl.wolfship.shipping.domain.model.ShipmentSize;
 import pl.wolfship.shipping.domain.model.ShipmentStatus;
 import pl.wolfship.shipping.domain.model.valueobject.Money;
 import pl.wolfship.shipping.domain.model.valueobject.TrackingNumber;
+import pl.wolfship.shipping.domain.model.valueobject.Weight;
 
+import java.math.BigDecimal;
 import java.util.UUID;
 
 public final class ShipmentBuilder {
@@ -14,6 +17,8 @@ public final class ShipmentBuilder {
     public static final String TRACKING_NUMBER = "WLF-20260924-ABCD1234";
 
     private static final ShipmentSize DEFAULT_SIZE = ShipmentSize.M;
+    private static final Weight DEFAULT_WEIGHT = new Weight(1_000);
+    private static final Money DEFAULT_PRICE = Money.ofPln(new BigDecimal("20.00"));
 
     private UUID id = UUID.randomUUID();
     private UUID senderId = UUID.randomUUID();
@@ -65,7 +70,9 @@ public final class ShipmentBuilder {
                         .withCity(GeocodingStubs.KRAKOW)
                         .build())
                 .size(DEFAULT_SIZE)
-                .price(Money.ofPln(DEFAULT_SIZE.getBasePrice()))
+                .weight(DEFAULT_WEIGHT)
+                .serviceLevel(ServiceLevel.STANDARD)
+                .price(DEFAULT_PRICE)
                 .build();
         shipment.attachLabel(labelUrl);
         ReflectionTestUtils.setField(shipment, "id", id);

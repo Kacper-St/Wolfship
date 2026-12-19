@@ -92,6 +92,19 @@ app:
   business-time:
     zone: Europe/Warsaw
     cutoff: "15:00"
+  pricing:
+    currency: PLN
+    base-prices:
+      S: 15.00
+      M: 20.00
+      L: 30.00
+      XL: 50.00
+    express-surcharge: 15.00
+    insurance:
+      free-coverage: 500.00
+      rate: 0.01
+      minimum-fee: 2.00
+      max-declared-value: 5000.00
   event-publications:
     resubmit-interval: 1m
     min-age: 1m

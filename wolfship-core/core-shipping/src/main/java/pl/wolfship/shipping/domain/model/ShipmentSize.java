@@ -1,20 +1,22 @@
 package pl.wolfship.shipping.domain.model;
 
+import pl.wolfship.shipping.domain.model.valueobject.Weight;
 import lombok.Getter;
-
-import java.math.BigDecimal;
 
 @Getter
 public enum ShipmentSize {
-    S(BigDecimal.valueOf(15.00)),
-    M(BigDecimal.valueOf(20.00)),
-    L(BigDecimal.valueOf(30.00)),
-    XL(BigDecimal.valueOf(50.00));
+    S(new Weight(5_000)),
+    M(new Weight(10_000)),
+    L(new Weight(20_000)),
+    XL(new Weight(30_000));
 
-    private final BigDecimal basePrice;
+    private final Weight maxWeight;
 
-    ShipmentSize(BigDecimal basePrice) {
-        this.basePrice = basePrice;
+    ShipmentSize(Weight maxWeight) {
+        this.maxWeight = maxWeight;
     }
 
+    public boolean accepts(Weight weight) {
+        return !weight.isHeavierThan(maxWeight);
+    }
 }

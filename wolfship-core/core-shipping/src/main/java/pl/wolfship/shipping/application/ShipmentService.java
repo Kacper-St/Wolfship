@@ -5,6 +5,7 @@ import pl.wolfship.common.security.Requester;
 import pl.wolfship.shipping.api.dto.ShipmentRequest;
 import pl.wolfship.shipping.api.dto.ShipmentResponse;
 import pl.wolfship.shipping.api.mapper.ShipmentMapper;
+import pl.wolfship.shipping.application.pricing.ShipmentPriceCalculator;
 import pl.wolfship.events.ShipmentCancelledEvent;
 import pl.wolfship.shipping.domain.exception.LabelGenerationException;
 import pl.wolfship.shipping.domain.exception.LabelUnavailableException;
@@ -16,6 +17,8 @@ import pl.wolfship.shipping.domain.model.ShipmentStatus;
 import pl.wolfship.shipping.domain.model.valueobject.Address;
 import pl.wolfship.shipping.domain.model.valueobject.GeoPoint;
 import pl.wolfship.shipping.domain.model.valueobject.Money;
+import pl.wolfship.shipping.domain.model.valueobject.PriceQuote;
+import pl.wolfship.shipping.domain.model.valueobject.Weight;
 import pl.wolfship.shipping.domain.model.valueobject.TrackingNumber;
 import pl.wolfship.shipping.domain.repository.ShipmentRepository;
 import lombok.RequiredArgsConstructor;
@@ -56,9 +59,10 @@ public class ShipmentService {
     private final Clock clock;
     private final SortValidator sortValidator;
     private final Executor applicationTaskExecutor;
+    private final ShipmentPriceCalculator priceCalculator;
 
     /**
-     * Creates a shipment: geocodes both addresses in parallel, generates and uploads the PDF label,
+     * Creates a shipment: prices it, geocodes both addresses in parallel, generates and uploads the PDF label,
      * then stores the shipment and publishes {@link pl.wolfship.events.ShipmentCreatedEvent} in one transaction.
      * The method itself is not transactional, so no database connection is held during external calls.
      * If storing fails, the already uploaded label is deleted to avoid orphaned files.
@@ -69,6 +73,8 @@ public class ShipmentService {
      * @throws pl.wolfship.shipping.domain.exception.InvalidAddressException if an address cannot be geocoded
      * @throws pl.wolfship.shipping.domain.exception.GeocodingException if the geocoding service is unavailable
      * @throws LabelGenerationException if the label cannot be generated or uploaded
+     * @throws pl.wolfship.shipping.domain.exception.ShipmentWeightLimitExceededException if the weight exceeds the size limit
+     * @throws pl.wolfship.shipping.domain.exception.DeclaredValueLimitExceededException if the declared value is too high
      */
     public ShipmentResponse createShipment(ShipmentRequest request, UUID senderId) {
         log.info("Creating shipment for sender: {}", senderId);
@@ -230,13 +236,21 @@ public class ShipmentService {
     }
 
     private Shipment buildShipment(ShipmentRequest request, UUID senderId) {
+        Weight weight = new Weight(request.weightGrams());
+        PriceQuote quote = priceCalculator.calculate(
+                request.size(), weight, request.serviceLevel(), request.declaredValue());
+        Money declaredValue = request.declaredValue() == null ? null : Money.ofPln(request.declaredValue());
+
         return Shipment.newShipment()
                 .trackingNumber(trackingNumberGenerator.generate())
                 .senderId(senderId)
                 .senderAddress(shipmentMapper.toEntity(request.senderAddress()))
                 .receiverAddress(shipmentMapper.toEntity(request.receiverAddress()))
                 .size(request.size())
-                .price(Money.ofPln(request.size().getBasePrice()))
+                .weight(weight)
+                .serviceLevel(request.serviceLevel())
+                .declaredValue(declaredValue)
+                .price(quote.total())
                 .build();
     }
 
