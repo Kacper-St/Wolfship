@@ -58,25 +58,25 @@ class ShipmentCancellationIntegrationTest extends IntegrationTest {
     void cancelsFreshShipment() {
         ShipmentResponse shipment = createShipment();
 
-        assertThat(api.cancel(ownerToken, shipment.getTrackingNumber()).getStatusCode()).isEqualTo(HttpStatus.NO_CONTENT);
+        assertThat(api.cancel(ownerToken, shipment.trackingNumber()).getStatusCode()).isEqualTo(HttpStatus.NO_CONTENT);
 
-        ShipmentResponse cancelled = api.getShipment(ownerToken, shipment.getTrackingNumber()).getBody();
-        assertThat(cancelled.getStatus()).isEqualTo(ShipmentStatus.CANCELLED);
-        assertThat(cancelled.getCancelledAt()).isNotNull();
-        await().atMost(ASYNC_TIMEOUT).until(() -> cancelledShipmentRepository.existsById(shipment.getId()));
+        ShipmentResponse cancelled = api.getShipment(ownerToken, shipment.trackingNumber()).getBody();
+        assertThat(cancelled.status()).isEqualTo(ShipmentStatus.CANCELLED);
+        assertThat(cancelled.cancelledAt()).isNotNull();
+        await().atMost(ASYNC_TIMEOUT).until(() -> cancelledShipmentRepository.existsById(shipment.id()));
     }
 
     @Test
     @DisplayName("cancelling routed shipment cancels all its tasks")
     void cancelsAllTasksOfRoutedShipment() {
         ShipmentResponse shipment = createShipment();
-        awaitTasksCreated(shipment.getId());
+        awaitTasksCreated(shipment.id());
 
-        assertThat(api.cancel(ownerToken, shipment.getTrackingNumber()).getStatusCode()).isEqualTo(HttpStatus.NO_CONTENT);
+        assertThat(api.cancel(ownerToken, shipment.trackingNumber()).getStatusCode()).isEqualTo(HttpStatus.NO_CONTENT);
 
         await().atMost(ASYNC_TIMEOUT).untilAsserted(() -> {
-            assertThat(taskRepository.findAllByShipmentIdAndTaskStatus(shipment.getId(), TaskStatus.PENDING)).isEmpty();
-            List<Task> cancelledTasks = taskRepository.findAllByShipmentIdAndTaskStatus(shipment.getId(), TaskStatus.CANCELLED);
+            assertThat(taskRepository.findAllByShipmentIdAndTaskStatus(shipment.id(), TaskStatus.PENDING)).isEmpty();
+            List<Task> cancelledTasks = taskRepository.findAllByShipmentIdAndTaskStatus(shipment.id(), TaskStatus.CANCELLED);
             assertThat(cancelledTasks).isNotEmpty();
         });
     }
@@ -85,12 +85,12 @@ class ShipmentCancellationIntegrationTest extends IntegrationTest {
     @DisplayName("scanning cancelled shipment returns 404")
     void scanningCancelledShipmentIsNotFound() {
         ShipmentResponse shipment = createShipment();
-        awaitTasksCreated(shipment.getId());
-        api.cancel(ownerToken, shipment.getTrackingNumber());
+        awaitTasksCreated(shipment.id());
+        api.cancel(ownerToken, shipment.trackingNumber());
         await().atMost(ASYNC_TIMEOUT).until(() ->
-                taskRepository.findAllByShipmentIdAndTaskStatus(shipment.getId(), TaskStatus.PENDING).isEmpty());
+                taskRepository.findAllByShipmentIdAndTaskStatus(shipment.id(), TaskStatus.PENDING).isEmpty());
 
-        assertThat(api.scan(courierToken, shipment.getTrackingNumber()).getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
+        assertThat(api.scan(courierToken, shipment.trackingNumber()).getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
     }
 
     @Test

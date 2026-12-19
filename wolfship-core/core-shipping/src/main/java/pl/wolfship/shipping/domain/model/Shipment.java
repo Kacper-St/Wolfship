@@ -8,7 +8,10 @@ import pl.wolfship.shipping.domain.model.valueobject.Money;
 import pl.wolfship.shipping.domain.model.valueobject.TrackingNumber;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.NotNull;
-import lombok.*;
+import lombok.AccessLevel;
+import lombok.Builder;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
 import org.hibernate.annotations.EmbeddedColumnNaming;
 import org.springframework.data.annotation.CreatedDate;
 import org.springframework.data.annotation.LastModifiedDate;
@@ -16,6 +19,7 @@ import org.springframework.data.jpa.domain.support.AuditingEntityListener;
 
 import java.time.Clock;
 import java.time.Instant;
+import java.util.Objects;
 import java.util.UUID;
 
 @Entity
@@ -26,10 +30,7 @@ import java.util.UUID;
         @Index(name = "idx_status", columnList = "status")
 })
 @Getter
-@Setter
-@NoArgsConstructor
-@AllArgsConstructor
-@Builder
+@NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class Shipment {
 
     @Id
@@ -44,26 +45,20 @@ public class Shipment {
     @Column(nullable = false)
     private UUID senderId;
 
-    private UUID courierId;
-
     @NotNull
     @Embedded
     @EmbeddedColumnNaming("sender_%s")
-    @Setter(AccessLevel.NONE)
     private Address senderAddress;
 
     @NotNull
     @Embedded
     @EmbeddedColumnNaming("receiver_%s")
-    @Setter(AccessLevel.NONE)
     private Address receiverAddress;
 
     @NotNull
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
-    @Builder.Default
-    @Setter(AccessLevel.NONE)
-    private ShipmentStatus status = ShipmentStatus.CREATED;
+    private ShipmentStatus status;
 
     @NotNull
     @Enumerated(EnumType.STRING)
@@ -75,11 +70,9 @@ public class Shipment {
     private Money price;
 
     @Version
-    @Setter(AccessLevel.NONE)
     private long version;
 
     @Column(nullable = false)
-    @Setter(AccessLevel.NONE)
     private int lastTaskSequence;
 
     @CreatedDate
@@ -97,6 +90,39 @@ public class Shipment {
     private Instant deliveredAt;
 
     private Instant cancelledAt;
+
+    /**
+     * Creates a new shipment in status {@code CREATED}, before geocoding and label generation. Called through
+     * {@code Shipment.newShipment()...build()}, so every value is named and nothing else can be set.
+     *
+     * @param trackingNumber  public tracking number
+     * @param senderId        identifier of the user who sends the shipment
+     * @param senderAddress   sender address without coordinates
+     * @param receiverAddress receiver address without coordinates
+     * @param size            parcel size
+     * @param price           price charged for the shipment
+     * @throws NullPointerException if a required value is missing
+     */
+    @Builder(builderMethodName = "newShipment", builderClassName = "NewShipmentBuilder")
+    private Shipment(TrackingNumber trackingNumber, UUID senderId, Address senderAddress,
+                     Address receiverAddress, ShipmentSize size, Money price) {
+        this.trackingNumber = Objects.requireNonNull(trackingNumber, "trackingNumber");
+        this.senderId = Objects.requireNonNull(senderId, "senderId");
+        this.senderAddress = Objects.requireNonNull(senderAddress, "senderAddress");
+        this.receiverAddress = Objects.requireNonNull(receiverAddress, "receiverAddress");
+        this.size = Objects.requireNonNull(size, "size");
+        this.price = Objects.requireNonNull(price, "price");
+        this.status = ShipmentStatus.CREATED;
+    }
+
+    /**
+     * Records the storage location of the generated PDF label.
+     *
+     * @param labelUrl key of the label in object storage
+     */
+    public void attachLabel(String labelUrl) {
+        this.labelUrl = labelUrl;
+    }
 
     /**
      * Assigns geocoded coordinates to the sender and receiver addresses.

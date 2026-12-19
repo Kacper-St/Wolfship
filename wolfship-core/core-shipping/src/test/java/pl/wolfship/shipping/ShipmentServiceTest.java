@@ -15,9 +15,11 @@ import pl.wolfship.shipping.domain.exception.InvalidTrackingNumberException;
 import pl.wolfship.shipping.domain.exception.ShipmentAccessDeniedException;
 import pl.wolfship.shipping.domain.exception.ShipmentCannotBeCancelledException;
 import pl.wolfship.shipping.domain.model.Shipment;
+import pl.wolfship.shipping.domain.model.ShipmentSize;
 import pl.wolfship.shipping.domain.model.ShipmentStatus;
 import pl.wolfship.shipping.domain.model.valueobject.TrackingNumber;
 import pl.wolfship.shipping.domain.repository.ShipmentRepository;
+import pl.wolfship.support.AddressBuilder;
 import pl.wolfship.support.GeocodingStubs;
 import pl.wolfship.support.Requesters;
 import org.assertj.core.api.ThrowableAssert.ThrowingCallable;
@@ -50,6 +52,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.junit.jupiter.api.Named.named;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
@@ -126,7 +129,7 @@ class ShipmentServiceTest {
         @DisplayName("owner, admin and courier see the shipment")
         void allowedRequesterSeesShipment(Requester requester) {
             Shipment shipment = storedShipment(ShipmentStatus.CREATED);
-            ShipmentResponse response = new ShipmentResponse();
+            ShipmentResponse response = mock(ShipmentResponse.class);
             when(shipmentMapper.toResponse(shipment)).thenReturn(response);
 
             assertThat(shipmentService.getShipmentByTrackingNumber(TRACKING_NUMBER, requester)).isSameAs(response);
@@ -238,9 +241,9 @@ class ShipmentServiceTest {
         @Test
         @DisplayName("deletes uploaded label and rethrows when saving fails")
         void deletesLabelWhenSavingFails() {
-            ShipmentRequest request = new ShipmentRequest();
+            ShipmentRequest request = new ShipmentRequest(null, null, ShipmentSize.M);
             DataIntegrityViolationException failure = new DataIntegrityViolationException("duplicate tracking number");
-            when(shipmentMapper.toEntity(request)).thenReturn(aShipment().build());
+            when(shipmentMapper.toEntity(any())).thenReturn(AddressBuilder.anAddress().build());
             when(trackingNumberGenerator.generate()).thenReturn(new TrackingNumber(TRACKING_NUMBER));
             when(geocodingService.geocode(any())).thenReturn(GeocodingStubs.WARSAW_POINT);
             when(labelService.generateAndUploadLabel(any())).thenReturn(LABEL_PATH);

@@ -1,5 +1,6 @@
 package pl.wolfship.support;
 
+import org.springframework.test.util.ReflectionTestUtils;
 import pl.wolfship.shipping.domain.model.Shipment;
 import pl.wolfship.shipping.domain.model.ShipmentSize;
 import pl.wolfship.shipping.domain.model.ShipmentStatus;
@@ -53,8 +54,7 @@ public final class ShipmentBuilder {
     }
 
     public Shipment build() {
-        return Shipment.builder()
-                .id(id)
+        Shipment shipment = Shipment.newShipment()
                 .trackingNumber(new TrackingNumber(TRACKING_NUMBER))
                 .senderId(senderId)
                 .senderAddress(AddressBuilder.anAddress()
@@ -64,11 +64,13 @@ public final class ShipmentBuilder {
                 .receiverAddress(AddressBuilder.anAddress()
                         .withCity(GeocodingStubs.KRAKOW)
                         .build())
-                .status(status)
                 .size(DEFAULT_SIZE)
                 .price(Money.ofPln(DEFAULT_SIZE.getBasePrice()))
-                .labelUrl(labelUrl)
-                .lastTaskSequence(lastTaskSequence)
                 .build();
+        shipment.attachLabel(labelUrl);
+        ReflectionTestUtils.setField(shipment, "id", id);
+        ReflectionTestUtils.setField(shipment, "status", status);
+        ReflectionTestUtils.setField(shipment, "lastTaskSequence", lastTaskSequence);
+        return shipment;
     }
 }

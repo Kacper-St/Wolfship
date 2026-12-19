@@ -40,7 +40,7 @@ class ShipmentAccessIntegrationTest extends IntegrationTest {
     @BeforeEach
     void createOwnedShipment() {
         ownerToken = registerUser();
-        trackingNumber = api.createShipment(ownerToken, WARSAW, KRAKOW).getBody().getTrackingNumber();
+        trackingNumber = api.createShipment(ownerToken, WARSAW, KRAKOW).getBody().trackingNumber();
     }
 
     private String registerUser() {
@@ -108,7 +108,7 @@ class ShipmentAccessIntegrationTest extends IntegrationTest {
     @Test
     @DisplayName("lists own shipments newest first by default")
     void listsNewestFirstByDefault() {
-        String newerTrackingNumber = api.createShipment(ownerToken, WARSAW, KRAKOW).getBody().getTrackingNumber();
+        String newerTrackingNumber = api.createShipment(ownerToken, WARSAW, KRAKOW).getBody().trackingNumber();
 
         ResponseEntity<String> page = api.myShipments(ownerToken, "");
 

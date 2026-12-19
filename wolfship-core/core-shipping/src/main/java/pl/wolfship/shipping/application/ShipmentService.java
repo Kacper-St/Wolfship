@@ -15,6 +15,7 @@ import pl.wolfship.shipping.domain.model.Shipment;
 import pl.wolfship.shipping.domain.model.ShipmentStatus;
 import pl.wolfship.shipping.domain.model.valueobject.Address;
 import pl.wolfship.shipping.domain.model.valueobject.GeoPoint;
+import pl.wolfship.shipping.domain.model.valueobject.Money;
 import pl.wolfship.shipping.domain.model.valueobject.TrackingNumber;
 import pl.wolfship.shipping.domain.repository.ShipmentRepository;
 import lombok.RequiredArgsConstructor;
@@ -76,7 +77,7 @@ public class ShipmentService {
         geocodeAddresses(shipment);
 
         String labelUrl = labelService.generateAndUploadLabel(shipment);
-        shipment.setLabelUrl(labelUrl);
+        shipment.attachLabel(labelUrl);
 
         Shipment saved = saveOrDeleteLabel(shipment, labelUrl);
 
@@ -229,10 +230,14 @@ public class ShipmentService {
     }
 
     private Shipment buildShipment(ShipmentRequest request, UUID senderId) {
-        Shipment shipment = shipmentMapper.toEntity(request);
-        shipment.setSenderId(senderId);
-        shipment.setTrackingNumber(trackingNumberGenerator.generate());
-        return shipment;
+        return Shipment.newShipment()
+                .trackingNumber(trackingNumberGenerator.generate())
+                .senderId(senderId)
+                .senderAddress(shipmentMapper.toEntity(request.senderAddress()))
+                .receiverAddress(shipmentMapper.toEntity(request.receiverAddress()))
+                .size(request.size())
+                .price(Money.ofPln(request.size().getBasePrice()))
+                .build();
     }
 
     private void geocodeAddresses(Shipment shipment) {

@@ -33,9 +33,9 @@ class RoutingFailureIntegrationTest extends IntegrationTest {
     @BeforeEach
     void createShipmentOutsideNetwork() {
         ownerToken = api.register("owner-" + UUID.randomUUID() + "@test.com");
-        trackingNumber = api.createShipment(ownerToken, WARSAW, BERLIN).getBody().getTrackingNumber();
+        trackingNumber = api.createShipment(ownerToken, WARSAW, BERLIN).getBody().trackingNumber();
         await().atMost(ASYNC_TIMEOUT).until(() ->
-                api.getShipment(ownerToken, trackingNumber).getBody().getStatus() == ShipmentStatus.ROUTING_FAILED);
+                api.getShipment(ownerToken, trackingNumber).getBody().status() == ShipmentStatus.ROUTING_FAILED);
     }
 
     @Test
