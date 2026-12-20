@@ -66,6 +66,7 @@ class ShipmentLifecycleIntegrationTest extends IntegrationTest {
         String today = LocalDate.now(clock).format(DateTimeFormatter.BASIC_ISO_DATE);
         assertThat(trackingNumber).matches("WLF-" + today + "-[0-9A-F]{8}");
         assertThat(created.getBody().price()).isEqualByComparingTo(quote.getBody().total());
+        assertThat(created.getBody().promisedDeliveryDate()).isEqualTo(quote.getBody().promisedDeliveryDate());
 
         await().atMost(ASYNC_TIMEOUT).until(() -> nextPendingTask(trackingNumber).isPresent());
 

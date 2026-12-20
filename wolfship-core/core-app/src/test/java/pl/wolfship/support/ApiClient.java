@@ -129,6 +129,14 @@ public class ApiClient {
                 .toEntity(String.class);
     }
 
+    public ResponseEntity<String> delayedShipments(String token) {
+        return restClient.get()
+                .uri("/api/v1/shipments/delayed")
+                .headers(headers -> authorize(headers, token))
+                .retrieve()
+                .toEntity(String.class);
+    }
+
     public ResponseEntity<UserResponse> createUser(String token, String email, String role) {
         return restClient.post()
                 .uri("/api/v1/users")
