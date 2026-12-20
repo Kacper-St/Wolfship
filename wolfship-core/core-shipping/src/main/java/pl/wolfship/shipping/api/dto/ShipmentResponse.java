@@ -6,6 +6,7 @@ import pl.wolfship.shipping.domain.model.ShipmentStatus;
 
 import java.math.BigDecimal;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.UUID;
 
 public record ShipmentResponse(
@@ -21,6 +22,7 @@ public record ShipmentResponse(
         BigDecimal declaredValue,
         BigDecimal price,
         String currency,
+        LocalDate promisedDeliveryDate,
         String labelDownloadUrl,
         Instant createdAt,
         Instant updatedAt,

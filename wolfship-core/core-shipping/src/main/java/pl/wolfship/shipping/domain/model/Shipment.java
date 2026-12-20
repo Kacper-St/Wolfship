@@ -20,6 +20,7 @@ import org.springframework.data.jpa.domain.support.AuditingEntityListener;
 
 import java.time.Clock;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.Objects;
 import java.util.UUID;
 
@@ -84,6 +85,10 @@ public class Shipment {
     @Embedded
     private Money price;
 
+    @NotNull
+    @Column(nullable = false)
+    private LocalDate promisedDeliveryDate;
+
     @Version
     private long version;
 
@@ -119,12 +124,14 @@ public class Shipment {
      * @param serviceLevel    delivery speed bought by the sender
      * @param declaredValue   declared value for insurance, or {@code null} when none is declared
      * @param price           price charged for the shipment
+     * @param promisedDeliveryDate delivery date promised to the sender
      * @throws NullPointerException if a required value is missing
      */
     @Builder(builderMethodName = "newShipment", builderClassName = "NewShipmentBuilder")
     private Shipment(TrackingNumber trackingNumber, UUID senderId, Address senderAddress,
                      Address receiverAddress, ShipmentSize size, Weight weight,
-                     ServiceLevel serviceLevel, Money declaredValue, Money price) {
+                     ServiceLevel serviceLevel, Money declaredValue, Money price,
+                     LocalDate promisedDeliveryDate) {
         this.trackingNumber = Objects.requireNonNull(trackingNumber, "trackingNumber");
         this.senderId = Objects.requireNonNull(senderId, "senderId");
         this.senderAddress = Objects.requireNonNull(senderAddress, "senderAddress");
@@ -134,6 +141,7 @@ public class Shipment {
         this.serviceLevel = Objects.requireNonNull(serviceLevel, "serviceLevel");
         this.declaredValue = declaredValue;
         this.price = Objects.requireNonNull(price, "price");
+        this.promisedDeliveryDate = Objects.requireNonNull(promisedDeliveryDate, "promisedDeliveryDate");
         this.status = ShipmentStatus.CREATED;
     }
 

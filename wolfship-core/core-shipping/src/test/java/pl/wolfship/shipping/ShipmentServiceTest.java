@@ -11,6 +11,7 @@ import pl.wolfship.shipping.application.ShipmentPersistenceService;
 import pl.wolfship.shipping.application.ShipmentService;
 import pl.wolfship.shipping.application.TrackingNumberGenerator;
 import pl.wolfship.shipping.application.pricing.ShipmentPriceCalculator;
+import pl.wolfship.shipping.application.sla.DeliveryPromiseCalculator;
 import pl.wolfship.events.ShipmentCancelledEvent;
 import pl.wolfship.shipping.domain.exception.InvalidTrackingNumberException;
 import pl.wolfship.shipping.domain.exception.ShipmentAccessDeniedException;
@@ -46,6 +47,7 @@ import java.io.InputStream;
 import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Optional;
@@ -72,6 +74,7 @@ class ShipmentServiceTest {
     private static final String LABEL_PATH = "labels/" + TRACKING_NUMBER + ".pdf";
     private static final UUID OWNER_ID = UUID.fromString("5f0c2a4e-8d1b-4c3a-9e7f-2b6d8a1c4e30");
     private static final int WEIGHT_GRAMS = 1_000;
+    private static final LocalDate PROMISED_DELIVERY_DATE = LocalDate.of(2026, 9, 28);
     private static final PriceQuote PRICE_QUOTE = new PriceQuote(List.of(), Money.ofPln(new BigDecimal("20.00")));
     private static final String VIEWERS = "pl.wolfship.shipping.ShipmentServiceTest#viewers";
 
@@ -83,6 +86,7 @@ class ShipmentServiceTest {
     @Mock private ApplicationEventPublisher eventPublisher;
     @Mock private ShipmentPersistenceService shipmentPersistenceService;
     @Mock private ShipmentPriceCalculator priceCalculator;
+    @Mock private DeliveryPromiseCalculator deliveryPromiseCalculator;
 
     private final Clock clock = Clock.fixed(NOW, ZoneOffset.UTC);
 
@@ -92,7 +96,8 @@ class ShipmentServiceTest {
     void setUp() {
         shipmentService = new ShipmentService(shipmentRepository, geocodingService, labelService,
                 trackingNumberGenerator, shipmentMapper, eventPublisher, shipmentPersistenceService,
-                clock, new SortValidator(), Runnable::run, priceCalculator);
+                clock, new SortValidator(), Runnable::run, priceCalculator,
+                deliveryPromiseCalculator);
     }
 
     static Stream<Named<Requester>> viewers() {
@@ -254,6 +259,7 @@ class ShipmentServiceTest {
             DataIntegrityViolationException failure = new DataIntegrityViolationException("duplicate tracking number");
             when(shipmentMapper.toEntity(any())).thenReturn(AddressBuilder.anAddress().build());
             when(priceCalculator.calculate(any(), any(), any(), any())).thenReturn(PRICE_QUOTE);
+            when(deliveryPromiseCalculator.promiseFor(any())).thenReturn(PROMISED_DELIVERY_DATE);
             when(trackingNumberGenerator.generate()).thenReturn(new TrackingNumber(TRACKING_NUMBER));
             when(geocodingService.geocode(any())).thenReturn(GeocodingStubs.WARSAW_POINT);
             when(labelService.generateAndUploadLabel(any())).thenReturn(LABEL_PATH);

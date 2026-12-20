@@ -6,6 +6,7 @@ import pl.wolfship.shipping.api.dto.ShipmentRequest;
 import pl.wolfship.shipping.api.dto.ShipmentResponse;
 import pl.wolfship.shipping.api.mapper.ShipmentMapper;
 import pl.wolfship.shipping.application.pricing.ShipmentPriceCalculator;
+import pl.wolfship.shipping.application.sla.DeliveryPromiseCalculator;
 import pl.wolfship.events.ShipmentCancelledEvent;
 import pl.wolfship.shipping.domain.exception.LabelGenerationException;
 import pl.wolfship.shipping.domain.exception.LabelUnavailableException;
@@ -60,9 +61,10 @@ public class ShipmentService {
     private final SortValidator sortValidator;
     private final Executor applicationTaskExecutor;
     private final ShipmentPriceCalculator priceCalculator;
+    private final DeliveryPromiseCalculator deliveryPromiseCalculator;
 
     /**
-     * Creates a shipment: prices it, geocodes both addresses in parallel, generates and uploads the PDF label,
+     * Creates a shipment: prices it, promises a delivery date, geocodes both addresses in parallel, generates and uploads the PDF label,
      * then stores the shipment and publishes {@link pl.wolfship.events.ShipmentCreatedEvent} in one transaction.
      * The method itself is not transactional, so no database connection is held during external calls.
      * If storing fails, the already uploaded label is deleted to avoid orphaned files.
@@ -251,6 +253,7 @@ public class ShipmentService {
                 .serviceLevel(request.serviceLevel())
                 .declaredValue(declaredValue)
                 .price(quote.total())
+                .promisedDeliveryDate(deliveryPromiseCalculator.promiseFor(request.serviceLevel()))
                 .build();
     }
 

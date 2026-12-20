@@ -7,12 +7,15 @@ import pl.wolfship.shipping.api.dto.QuoteResponse;
 import pl.wolfship.shipping.domain.model.valueobject.PriceLine;
 import pl.wolfship.shipping.domain.model.valueobject.PriceQuote;
 
+import java.time.LocalDate;
+
 @Mapper(componentModel = "spring")
 public interface QuoteMapper {
 
-    @Mapping(target = "total", source = "total.amount")
-    @Mapping(target = "currency", source = "total.currency")
-    QuoteResponse toResponse(PriceQuote quote);
+    @Mapping(target = "total", source = "quote.total.amount")
+    @Mapping(target = "currency", source = "quote.total.currency")
+    @Mapping(target = "lines", source = "quote.lines")
+    QuoteResponse toResponse(PriceQuote quote, LocalDate promisedDeliveryDate);
 
     @Mapping(target = "amount", source = "amount.amount")
     PriceLineResponse toResponse(PriceLine line);

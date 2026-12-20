@@ -10,6 +10,7 @@ import pl.wolfship.shipping.domain.model.valueobject.TrackingNumber;
 import pl.wolfship.shipping.domain.model.valueobject.Weight;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.util.UUID;
 
 public final class ShipmentBuilder {
@@ -19,6 +20,7 @@ public final class ShipmentBuilder {
     private static final ShipmentSize DEFAULT_SIZE = ShipmentSize.M;
     private static final Weight DEFAULT_WEIGHT = new Weight(1_000);
     private static final Money DEFAULT_PRICE = Money.ofPln(new BigDecimal("20.00"));
+    private static final LocalDate DEFAULT_PROMISED_DELIVERY_DATE = LocalDate.of(2026, 9, 28);
 
     private UUID id = UUID.randomUUID();
     private UUID senderId = UUID.randomUUID();
@@ -73,6 +75,7 @@ public final class ShipmentBuilder {
                 .weight(DEFAULT_WEIGHT)
                 .serviceLevel(ServiceLevel.STANDARD)
                 .price(DEFAULT_PRICE)
+                .promisedDeliveryDate(DEFAULT_PROMISED_DELIVERY_DATE)
                 .build();
         shipment.attachLabel(labelUrl);
         ReflectionTestUtils.setField(shipment, "id", id);
