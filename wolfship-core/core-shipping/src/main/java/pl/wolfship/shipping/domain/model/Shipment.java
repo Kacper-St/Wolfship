@@ -111,6 +111,8 @@ public class Shipment {
 
     private Instant cancelledAt;
 
+    private Instant delayedAt;
+
     /**
      * Creates a new shipment in status {@code CREATED}, before geocoding and label generation. Called through
      * {@code Shipment.newShipment()...build()}, so every value is named and nothing else can be set.
@@ -188,6 +190,26 @@ public class Shipment {
 
         changeStatus(target, clock);
         lastTaskSequence = taskSequence;
+        return true;
+    }
+
+    /**
+     * Marks the shipment as delayed after its promised delivery date has passed. The delay is a flag next to
+     * the status, so the shipment keeps moving through its route, and it is recorded only once.
+     *
+     * @param clock source of the current time
+     * @return {@code true} if the shipment has just been marked, {@code false} if it was already delayed
+     * @throws IllegalStateException if the delivery promise does not apply in the current status
+     */
+    public boolean markDelayed(Clock clock) {
+        if (!status.isSlaTracked()) {
+            throw new IllegalStateException(
+                    "Shipment " + trackingNumber.value() + " in status " + status + " cannot be delayed");
+        }
+        if (delayedAt != null) {
+            return false;
+        }
+        delayedAt = Instant.now(clock);
         return true;
     }
 

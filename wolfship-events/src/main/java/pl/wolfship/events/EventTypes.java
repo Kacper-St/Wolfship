@@ -10,6 +10,7 @@ public final class EventTypes {
     public static final String SHIPMENT_CANCELLED = "ShipmentCancelled";
     public static final String ROUTE_CALCULATION_FAILED = "RouteCalculationFailed";
     public static final String SHIPMENT_SCANNED = "ShipmentScanned";
+    public static final String SHIPMENT_DELAYED = "ShipmentDelayed";
 
     private EventTypes() {
     }

@@ -1,4 +1,6 @@
 app:
+  sla:
+    delay-check-cron: "-"
   event-publications:
     resubmit-interval: 100ms
     min-age: 100ms

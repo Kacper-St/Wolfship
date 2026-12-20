@@ -48,7 +48,8 @@ import java.util.concurrent.Executor;
 @RequiredArgsConstructor
 public class ShipmentService {
 
-    private static final Set<String> SORTABLE_PROPERTIES = Set.of("createdAt", "updatedAt", "status", "trackingNumber");
+    private static final Set<String> SORTABLE_PROPERTIES = Set.of(
+            "createdAt", "updatedAt", "status", "trackingNumber", "promisedDeliveryDate");
 
     private final ShipmentRepository shipmentRepository;
     private final GeocodingService geocodingService;
@@ -144,6 +145,24 @@ public class ShipmentService {
         sortValidator.validate(pageable, SORTABLE_PROPERTIES);
 
         return shipmentRepository.findAllByStatus(ShipmentStatus.ROUTING_FAILED, pageable)
+                .map(shipmentMapper::toResponse);
+    }
+
+    /**
+     * Returns one page of active shipments that missed their promised delivery date, so an administrator can
+     * follow them up. Delivered and cancelled shipments drop out of the list.
+     *
+     * @param pageable requested page, with the same sorting limits as {@link #getMyShipments(UUID, Pageable)}
+     *                 plus {@code promisedDeliveryDate}
+     * @return the requested page of delayed shipments
+     * @throws pl.wolfship.common.exception.InvalidSortPropertyException if sorting uses an unsupported property
+     */
+    @Transactional(readOnly = true)
+    public Page<ShipmentResponse> getDelayedShipments(Pageable pageable) {
+        log.info("Getting delayed shipments, page: {}", pageable.getPageNumber());
+        sortValidator.validate(pageable, SORTABLE_PROPERTIES);
+
+        return shipmentRepository.findAllByDelayedAtIsNotNullAndStatusIn(ShipmentStatus.slaTrackedStatuses(), pageable)
                 .map(shipmentMapper::toResponse);
     }
 

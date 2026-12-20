@@ -61,6 +61,15 @@ public class ShipmentController {
         return ResponseEntity.ok(shipmentService.getRoutingFailures(pageable));
     }
 
+    @GetMapping("/delayed")
+    @PreAuthorize("hasRole('ADMIN')")
+    public ResponseEntity<Page<ShipmentResponse>> getDelayedShipments(
+            @PageableDefault(size = 20, sort = "promisedDeliveryDate", direction = Sort.Direction.ASC)
+            Pageable pageable) {
+
+        return ResponseEntity.ok(shipmentService.getDelayedShipments(pageable));
+    }
+
     @DeleteMapping("/{trackingNumber}")
     public ResponseEntity<Void> cancelShipment(@PathVariable String trackingNumber,
                                                Requester requester) {

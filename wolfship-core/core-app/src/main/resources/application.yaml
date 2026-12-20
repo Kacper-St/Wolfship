@@ -92,6 +92,8 @@ app:
   business-time:
     zone: Europe/Warsaw
     cutoff: "15:00"
+  sla:
+    delay-check-cron: "0 5 * * * *"
   pricing:
     currency: PLN
     base-prices:
