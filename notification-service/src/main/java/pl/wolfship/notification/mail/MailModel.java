@@ -8,6 +8,7 @@ public final class MailModel {
     public static final String RECEIVER_NAME = "receiverName";
     public static final String SENDER_CITY = "senderCity";
     public static final String RECEIVER_CITY = "receiverCity";
+    public static final String PROMISED_DELIVERY_DATE = "promisedDeliveryDate";
 
     private MailModel() {
     }

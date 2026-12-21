@@ -2,6 +2,7 @@ package pl.wolfship.notification.application;
 
 import pl.wolfship.events.ShipmentCancelledEvent;
 import pl.wolfship.events.ShipmentCreatedEvent;
+import pl.wolfship.events.ShipmentDelayedEvent;
 import pl.wolfship.events.ShipmentScannedEvent;
 import pl.wolfship.events.TaskCompletionStatus;
 import pl.wolfship.notification.domain.model.Audience;
@@ -43,6 +44,25 @@ public class NotificationCommandFactory {
     public NotificationCommand from(ShipmentCancelledEvent event) {
         return new NotificationCommand(event.eventId(), NotificationType.SHIPMENT_CANCELLED, Audience.RECEIVER,
                 event.receiverEmail(), Map.of(MailModel.TRACKING_NUMBER, event.trackingNumber()));
+    }
+
+    /**
+     * Builds the delay notifications. A delay concerns both sides of the shipment, so one event gives one mail
+     * to the receiver and one to the sender; each is tracked separately, so a retry does not repeat the mail
+     * already sent.
+     *
+     * @param event delayed shipment
+     * @return receiver and sender notifications with the same content
+     */
+    public List<NotificationCommand> from(ShipmentDelayedEvent event) {
+        Map<String, Object> model = Map.of(
+                MailModel.TRACKING_NUMBER, event.trackingNumber(),
+                MailModel.PROMISED_DELIVERY_DATE, event.promisedDeliveryDate());
+        return List.of(
+                new NotificationCommand(event.eventId(), NotificationType.SHIPMENT_DELAYED, Audience.RECEIVER,
+                        event.receiverEmail(), model),
+                new NotificationCommand(event.eventId(), NotificationType.SHIPMENT_DELAYED, Audience.SENDER,
+                        event.senderEmail(), model));
     }
 
     /**

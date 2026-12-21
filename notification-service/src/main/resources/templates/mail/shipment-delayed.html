@@ -1,0 +1,16 @@
+<!DOCTYPE html>
+<html lang="pl" xmlns:th="http://www.thymeleaf.org" th:replace="~{mail/layout :: layout(~{::title}, ~{::content})}">
+<head>
+    <title>Paczka opóźniona</title>
+</head>
+<body>
+<table>
+    <th:block th:fragment="content"
+              th:with="sentence=|Przesyłka nie dotrze w planowanym terminie (${#temporals.format(promisedDeliveryDate, 'd MMMM yyyy')}). Pracujemy nad jak najszybszym doręczeniem.|">
+        <tr th:replace="~{mail/fragments/heading :: heading('Przesyłka opóźniona', 'Paczka opóźniona', ${sentence})}"></tr>
+        <tr th:replace="~{mail/fragments/shipment-summary :: summary(false)}"></tr>
+        <tr th:replace="~{mail/fragments/button :: button('Śledź paczkę', |${publicBaseUrl}/track/${trackingNumber}|)}"></tr>
+    </th:block>
+</table>
+</body>
+</html>
