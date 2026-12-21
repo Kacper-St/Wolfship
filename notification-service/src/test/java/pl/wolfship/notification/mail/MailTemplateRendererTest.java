@@ -12,6 +12,7 @@ import pl.wolfship.notification.domain.model.NotificationType;
 
 import java.time.Clock;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.time.ZoneOffset;
 import java.util.Map;
 
@@ -24,6 +25,8 @@ class MailTemplateRendererTest {
     private static final String TRACKING_NUMBER = "WLF-20260929-ABCD1234";
     private static final String TRACKING_LINK = PUBLIC_BASE_URL + "/track/" + TRACKING_NUMBER;
     private static final String REACHED_STEP_MARK = "✓";
+    private static final LocalDate PROMISED_DELIVERY_DATE = LocalDate.of(2026, 1, 5);
+    private static final String FORMATTED_PROMISED_DELIVERY_DATE = "5 stycznia 2026";
 
     private final MailTemplateRenderer renderer = new MailTemplateRenderer(templateEngine(), PUBLIC_BASE_URL,
             Clock.fixed(Instant.parse("2026-12-16T10:00:00Z"), ZoneOffset.UTC));
@@ -35,7 +38,8 @@ class MailTemplateRendererTest {
         MailContent content = renderer.render(type, Map.of(
                 MailModel.TRACKING_NUMBER, TRACKING_NUMBER,
                 MailModel.STATUS, TaskCompletionStatus.PICKED_UP,
-                MailModel.REACHED_STEP, 0));
+                MailModel.REACHED_STEP, 0,
+                MailModel.PROMISED_DELIVERY_DATE, PROMISED_DELIVERY_DATE));
 
         assertThat(content.subject()).endsWith(TRACKING_NUMBER);
         assertThat(content.htmlBody())
@@ -43,6 +47,9 @@ class MailTemplateRendererTest {
                 .doesNotContain("/label", "/shipments/", "localhost");
         if (type != NotificationType.SHIPMENT_CANCELLED) {
             assertThat(content.htmlBody()).contains(TRACKING_LINK);
+        }
+        if (type == NotificationType.SHIPMENT_DELAYED) {
+            assertThat(content.htmlBody()).contains(FORMATTED_PROMISED_DELIVERY_DATE);
         }
     }
 

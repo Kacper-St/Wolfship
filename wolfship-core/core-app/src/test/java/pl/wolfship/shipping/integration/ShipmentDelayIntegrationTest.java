@@ -1,5 +1,6 @@
 package pl.wolfship.shipping.integration;
 
+import com.jayway.jsonpath.JsonPath;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -12,12 +13,14 @@ import pl.wolfship.shipping.application.sla.ShipmentDelayService;
 import pl.wolfship.support.IntegrationTest;
 import pl.wolfship.support.UserSeeder;
 
+import java.time.Duration;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.awaitility.Awaitility.await;
 import static pl.wolfship.support.GeocodingStubs.KRAKOW;
 import static pl.wolfship.support.GeocodingStubs.WARSAW;
 
@@ -26,6 +29,7 @@ import static pl.wolfship.support.GeocodingStubs.WARSAW;
 class ShipmentDelayIntegrationTest extends IntegrationTest {
 
     private static final LocalDate PAST_PROMISE = LocalDate.of(2026, 1, 5);
+    private static final Duration ASYNC_TIMEOUT = Duration.ofSeconds(10);
 
     @Autowired private UserSeeder userSeeder;
     @Autowired private ShipmentDelayService shipmentDelayService;
@@ -33,7 +37,7 @@ class ShipmentDelayIntegrationTest extends IntegrationTest {
     @Autowired private ApplicationEvents applicationEvents;
 
     @Test
-    @DisplayName("marks overdue active shipment once, skips cancelled one and lists it for admin")
+    @DisplayName("marks overdue active shipment once, skips cancelled one, lists it for admin and shows it in tracking")
     void marksOverdueActiveShipmentOnce() {
         String ownerToken = api.register("owner-" + UUID.randomUUID() + "@test.com");
         ShipmentResponse active = api.createShipment(ownerToken, WARSAW, KRAKOW).getBody();
@@ -52,6 +56,10 @@ class ShipmentDelayIntegrationTest extends IntegrationTest {
         assertThat(api.delayedShipments(adminToken).getBody())
                 .contains(active.trackingNumber())
                 .doesNotContain(cancelled.trackingNumber());
+        await().atMost(ASYNC_TIMEOUT).untilAsserted(() -> {
+            List<String> statuses = JsonPath.read(api.trackingHistory(active.trackingNumber()).getBody(), "$[*].status");
+            assertThat(statuses).contains("DELAYED");
+        });
     }
 
     private void movePromiseToPast(ShipmentResponse shipment) {
