@@ -5,7 +5,7 @@
 	<parent>
 		<groupId>org.springframework.boot</groupId>
 		<artifactId>spring-boot-starter-parent</artifactId>
-		<version>4.0.10</version>
+		<version>4.0.11</version>
 		<relativePath/>
 	</parent>
 	<groupId>pl.wolfship</groupId>
@@ -28,6 +28,7 @@
 		<spring-modulith.version>2.0.10</spring-modulith.version>
 		<spring-cloud.version>2025.1.5</spring-cloud.version>
 		<archunit.version>1.5.1</archunit.version>
+		<httpclient5.version>5.6.5</httpclient5.version>
 		<httpcore5.version>5.4.4</httpcore5.version>
 		<jib-maven-plugin.version>3.5.4</jib-maven-plugin.version>
 		<jib.base.digest>4d4dcd22a86e89648ddee73ca484ae307df38d26c33a7475fe0b0458d2da2c0e</jib.base.digest>
