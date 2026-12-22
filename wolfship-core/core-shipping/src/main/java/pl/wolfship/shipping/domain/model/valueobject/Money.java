@@ -4,10 +4,12 @@ import jakarta.persistence.Column;
 import jakarta.persistence.Embeddable;
 
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.util.Locale;
 
 /**
- * Positive amount of money in a given currency. The currency is stored as an upper-case ISO 4217 code.
+ * Positive amount of money in a given currency, rounded half up to two decimal places. The currency is stored
+ * as an upper-case ISO 4217 code.
  *
  * @param amount   positive amount
  * @param currency three-letter currency code
@@ -22,11 +24,13 @@ public record Money(
         String currency
 ) {
     private static final String DEFAULT_CURRENCY = "PLN";
+    private static final int SCALE = 2;
 
     public Money {
         if (amount == null) {
             throw new IllegalArgumentException("Amount is required");
         }
+        amount = amount.setScale(SCALE, RoundingMode.HALF_UP);
         if (amount.signum() <= 0) {
             throw new IllegalArgumentException("Amount must be positive, was: " + amount);
         }
@@ -60,7 +64,7 @@ public record Money(
     }
 
     /**
-     * Multiplies the amount. The scale of the result is not rounded.
+     * Multiplies the amount. The result is rounded half up to two decimal places.
      *
      * @param factor positive multiplier
      * @return a new amount in the same currency

@@ -1,5 +1,6 @@
 package pl.wolfship.support;
 
+import pl.wolfship.shipping.api.dto.QuoteResponse;
 import pl.wolfship.shipping.api.dto.ShipmentResponse;
 import pl.wolfship.users.api.dto.UserResponse;
 import org.springframework.core.ParameterizedTypeReference;
@@ -20,6 +21,8 @@ public class ApiClient {
 
     private static final String BEARER_PREFIX = "Bearer ";
     private static final String DEFAULT_SIZE = "M";
+    private static final int DEFAULT_WEIGHT_GRAMS = 1_000;
+    private static final String DEFAULT_SERVICE_LEVEL = "STANDARD";
     private static final String DEFAULT_ZIP_CODE = "00-001";
     private static final String USER_ROLE = "USER";
 
@@ -57,9 +60,23 @@ public class ApiClient {
                 .body(Map.of(
                         "senderAddress", address(senderCity, DEFAULT_ZIP_CODE, "sender@test.com"),
                         "receiverAddress", address(receiverCity, receiverZipCode, "receiver@test.com"),
-                        "size", DEFAULT_SIZE))
+                        "size", DEFAULT_SIZE,
+                        "weightGrams", DEFAULT_WEIGHT_GRAMS,
+                        "serviceLevel", DEFAULT_SERVICE_LEVEL))
                 .retrieve()
                 .toEntity(ShipmentResponse.class);
+    }
+
+    public ResponseEntity<QuoteResponse> quote() {
+        return restClient.post()
+                .uri("/api/v1/quotes")
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(Map.of(
+                        "size", DEFAULT_SIZE,
+                        "weightGrams", DEFAULT_WEIGHT_GRAMS,
+                        "serviceLevel", DEFAULT_SERVICE_LEVEL))
+                .retrieve()
+                .toEntity(QuoteResponse.class);
     }
 
     public ResponseEntity<Void> scan(String token, String trackingNumber) {
@@ -107,6 +124,14 @@ public class ApiClient {
     public ResponseEntity<String> routingFailures(String token) {
         return restClient.get()
                 .uri("/api/v1/shipments/routing-failures")
+                .headers(headers -> authorize(headers, token))
+                .retrieve()
+                .toEntity(String.class);
+    }
+
+    public ResponseEntity<String> delayedShipments(String token) {
+        return restClient.get()
+                .uri("/api/v1/shipments/delayed")
                 .headers(headers -> authorize(headers, token))
                 .retrieve()
                 .toEntity(String.class);

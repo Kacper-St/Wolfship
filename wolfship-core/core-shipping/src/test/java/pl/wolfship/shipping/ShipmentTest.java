@@ -11,6 +11,7 @@ import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 
 import java.time.Clock;
+import java.time.Duration;
 import java.time.Instant;
 import java.time.ZoneOffset;
 import java.util.function.Function;
@@ -103,5 +104,25 @@ class ShipmentTest {
 
         assertThat(shipment.getStatus()).isEqualTo(ShipmentStatus.PICKED_UP);
         assertThat(shipment.getLastTaskSequence()).isEqualTo(1);
+    }
+
+    @Test
+    @DisplayName("marks active shipment as delayed only once")
+    void marksActiveShipmentAsDelayedOnlyOnce() {
+        Shipment shipment = aShipment().withStatus(ShipmentStatus.IN_TRANSIT).build();
+
+        assertThat(shipment.markDelayed(clock)).isTrue();
+        assertThat(shipment.markDelayed(Clock.offset(clock, Duration.ofHours(1)))).isFalse();
+
+        assertThat(shipment.getDelayedAt()).isEqualTo(NOW);
+    }
+
+    @Test
+    @DisplayName("refuses to mark delivered shipment as delayed")
+    void refusesToMarkDeliveredShipmentAsDelayed() {
+        Shipment shipment = aShipment().withStatus(ShipmentStatus.DELIVERED).build();
+
+        assertThatThrownBy(() -> shipment.markDelayed(clock)).isInstanceOf(IllegalStateException.class);
+        assertThat(shipment.getDelayedAt()).isNull();
     }
 }

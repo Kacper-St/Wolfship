@@ -1,11 +1,16 @@
 package pl.wolfship.support;
 
+import org.springframework.test.util.ReflectionTestUtils;
+import pl.wolfship.shipping.domain.model.ServiceLevel;
 import pl.wolfship.shipping.domain.model.Shipment;
 import pl.wolfship.shipping.domain.model.ShipmentSize;
 import pl.wolfship.shipping.domain.model.ShipmentStatus;
 import pl.wolfship.shipping.domain.model.valueobject.Money;
 import pl.wolfship.shipping.domain.model.valueobject.TrackingNumber;
+import pl.wolfship.shipping.domain.model.valueobject.Weight;
 
+import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.util.UUID;
 
 public final class ShipmentBuilder {
@@ -13,6 +18,9 @@ public final class ShipmentBuilder {
     public static final String TRACKING_NUMBER = "WLF-20260924-ABCD1234";
 
     private static final ShipmentSize DEFAULT_SIZE = ShipmentSize.M;
+    private static final Weight DEFAULT_WEIGHT = new Weight(1_000);
+    private static final Money DEFAULT_PRICE = Money.ofPln(new BigDecimal("20.00"));
+    private static final LocalDate DEFAULT_PROMISED_DELIVERY_DATE = LocalDate.of(2026, 9, 28);
 
     private UUID id = UUID.randomUUID();
     private UUID senderId = UUID.randomUUID();
@@ -53,8 +61,7 @@ public final class ShipmentBuilder {
     }
 
     public Shipment build() {
-        return Shipment.builder()
-                .id(id)
+        Shipment shipment = Shipment.newShipment()
                 .trackingNumber(new TrackingNumber(TRACKING_NUMBER))
                 .senderId(senderId)
                 .senderAddress(AddressBuilder.anAddress()
@@ -64,11 +71,16 @@ public final class ShipmentBuilder {
                 .receiverAddress(AddressBuilder.anAddress()
                         .withCity(GeocodingStubs.KRAKOW)
                         .build())
-                .status(status)
                 .size(DEFAULT_SIZE)
-                .price(Money.ofPln(DEFAULT_SIZE.getBasePrice()))
-                .labelUrl(labelUrl)
-                .lastTaskSequence(lastTaskSequence)
+                .weight(DEFAULT_WEIGHT)
+                .serviceLevel(ServiceLevel.STANDARD)
+                .price(DEFAULT_PRICE)
+                .promisedDeliveryDate(DEFAULT_PROMISED_DELIVERY_DATE)
                 .build();
+        shipment.attachLabel(labelUrl);
+        ReflectionTestUtils.setField(shipment, "id", id);
+        ReflectionTestUtils.setField(shipment, "status", status);
+        ReflectionTestUtils.setField(shipment, "lastTaskSequence", lastTaskSequence);
+        return shipment;
     }
 }

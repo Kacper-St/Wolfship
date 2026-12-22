@@ -5,6 +5,8 @@ import pl.wolfship.common.security.Requester;
 import pl.wolfship.shipping.api.dto.ShipmentRequest;
 import pl.wolfship.shipping.api.dto.ShipmentResponse;
 import pl.wolfship.shipping.api.mapper.ShipmentMapper;
+import pl.wolfship.shipping.application.pricing.ShipmentPriceCalculator;
+import pl.wolfship.shipping.application.sla.DeliveryPromiseCalculator;
 import pl.wolfship.events.ShipmentCancelledEvent;
 import pl.wolfship.shipping.domain.exception.LabelGenerationException;
 import pl.wolfship.shipping.domain.exception.LabelUnavailableException;
@@ -15,6 +17,9 @@ import pl.wolfship.shipping.domain.model.Shipment;
 import pl.wolfship.shipping.domain.model.ShipmentStatus;
 import pl.wolfship.shipping.domain.model.valueobject.Address;
 import pl.wolfship.shipping.domain.model.valueobject.GeoPoint;
+import pl.wolfship.shipping.domain.model.valueobject.Money;
+import pl.wolfship.shipping.domain.model.valueobject.PriceQuote;
+import pl.wolfship.shipping.domain.model.valueobject.Weight;
 import pl.wolfship.shipping.domain.model.valueobject.TrackingNumber;
 import pl.wolfship.shipping.domain.repository.ShipmentRepository;
 import lombok.RequiredArgsConstructor;
@@ -43,7 +48,8 @@ import java.util.concurrent.Executor;
 @RequiredArgsConstructor
 public class ShipmentService {
 
-    private static final Set<String> SORTABLE_PROPERTIES = Set.of("createdAt", "updatedAt", "status", "trackingNumber");
+    private static final Set<String> SORTABLE_PROPERTIES = Set.of(
+            "createdAt", "updatedAt", "status", "trackingNumber", "promisedDeliveryDate");
 
     private final ShipmentRepository shipmentRepository;
     private final GeocodingService geocodingService;
@@ -55,9 +61,11 @@ public class ShipmentService {
     private final Clock clock;
     private final SortValidator sortValidator;
     private final Executor applicationTaskExecutor;
+    private final ShipmentPriceCalculator priceCalculator;
+    private final DeliveryPromiseCalculator deliveryPromiseCalculator;
 
     /**
-     * Creates a shipment: geocodes both addresses in parallel, generates and uploads the PDF label,
+     * Creates a shipment: prices it, promises a delivery date, geocodes both addresses in parallel, generates and uploads the PDF label,
      * then stores the shipment and publishes {@link pl.wolfship.events.ShipmentCreatedEvent} in one transaction.
      * The method itself is not transactional, so no database connection is held during external calls.
      * If storing fails, the already uploaded label is deleted to avoid orphaned files.
@@ -68,6 +76,8 @@ public class ShipmentService {
      * @throws pl.wolfship.shipping.domain.exception.InvalidAddressException if an address cannot be geocoded
      * @throws pl.wolfship.shipping.domain.exception.GeocodingException if the geocoding service is unavailable
      * @throws LabelGenerationException if the label cannot be generated or uploaded
+     * @throws pl.wolfship.shipping.domain.exception.ShipmentWeightLimitExceededException if the weight exceeds the size limit
+     * @throws pl.wolfship.shipping.domain.exception.DeclaredValueLimitExceededException if the declared value is too high
      */
     public ShipmentResponse createShipment(ShipmentRequest request, UUID senderId) {
         log.info("Creating shipment for sender: {}", senderId);
@@ -76,7 +86,7 @@ public class ShipmentService {
         geocodeAddresses(shipment);
 
         String labelUrl = labelService.generateAndUploadLabel(shipment);
-        shipment.setLabelUrl(labelUrl);
+        shipment.attachLabel(labelUrl);
 
         Shipment saved = saveOrDeleteLabel(shipment, labelUrl);
 
@@ -135,6 +145,24 @@ public class ShipmentService {
         sortValidator.validate(pageable, SORTABLE_PROPERTIES);
 
         return shipmentRepository.findAllByStatus(ShipmentStatus.ROUTING_FAILED, pageable)
+                .map(shipmentMapper::toResponse);
+    }
+
+    /**
+     * Returns one page of active shipments that missed their promised delivery date, so an administrator can
+     * follow them up. Delivered and cancelled shipments drop out of the list.
+     *
+     * @param pageable requested page, with the same sorting limits as {@link #getMyShipments(UUID, Pageable)}
+     *                 plus {@code promisedDeliveryDate}
+     * @return the requested page of delayed shipments
+     * @throws pl.wolfship.common.exception.InvalidSortPropertyException if sorting uses an unsupported property
+     */
+    @Transactional(readOnly = true)
+    public Page<ShipmentResponse> getDelayedShipments(Pageable pageable) {
+        log.info("Getting delayed shipments, page: {}", pageable.getPageNumber());
+        sortValidator.validate(pageable, SORTABLE_PROPERTIES);
+
+        return shipmentRepository.findAllByDelayedAtIsNotNullAndStatusIn(ShipmentStatus.slaTrackedStatuses(), pageable)
                 .map(shipmentMapper::toResponse);
     }
 
@@ -229,10 +257,23 @@ public class ShipmentService {
     }
 
     private Shipment buildShipment(ShipmentRequest request, UUID senderId) {
-        Shipment shipment = shipmentMapper.toEntity(request);
-        shipment.setSenderId(senderId);
-        shipment.setTrackingNumber(trackingNumberGenerator.generate());
-        return shipment;
+        Weight weight = new Weight(request.weightGrams());
+        PriceQuote quote = priceCalculator.calculate(
+                request.size(), weight, request.serviceLevel(), request.declaredValue());
+        Money declaredValue = request.declaredValue() == null ? null : Money.ofPln(request.declaredValue());
+
+        return Shipment.newShipment()
+                .trackingNumber(trackingNumberGenerator.generate())
+                .senderId(senderId)
+                .senderAddress(shipmentMapper.toEntity(request.senderAddress()))
+                .receiverAddress(shipmentMapper.toEntity(request.receiverAddress()))
+                .size(request.size())
+                .weight(weight)
+                .serviceLevel(request.serviceLevel())
+                .declaredValue(declaredValue)
+                .price(quote.total())
+                .promisedDeliveryDate(deliveryPromiseCalculator.promiseFor(request.serviceLevel()))
+                .build();
     }
 
     private void geocodeAddresses(Shipment shipment) {

@@ -6,9 +6,13 @@ import pl.wolfship.shipping.domain.model.valueobject.Address;
 import pl.wolfship.shipping.domain.model.valueobject.GeoPoint;
 import pl.wolfship.shipping.domain.model.valueobject.Money;
 import pl.wolfship.shipping.domain.model.valueobject.TrackingNumber;
+import pl.wolfship.shipping.domain.model.valueobject.Weight;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.NotNull;
-import lombok.*;
+import lombok.AccessLevel;
+import lombok.Builder;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
 import org.hibernate.annotations.EmbeddedColumnNaming;
 import org.springframework.data.annotation.CreatedDate;
 import org.springframework.data.annotation.LastModifiedDate;
@@ -16,6 +20,8 @@ import org.springframework.data.jpa.domain.support.AuditingEntityListener;
 
 import java.time.Clock;
 import java.time.Instant;
+import java.time.LocalDate;
+import java.util.Objects;
 import java.util.UUID;
 
 @Entity
@@ -26,10 +32,7 @@ import java.util.UUID;
         @Index(name = "idx_status", columnList = "status")
 })
 @Getter
-@Setter
-@NoArgsConstructor
-@AllArgsConstructor
-@Builder
+@NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class Shipment {
 
     @Id
@@ -44,26 +47,20 @@ public class Shipment {
     @Column(nullable = false)
     private UUID senderId;
 
-    private UUID courierId;
-
     @NotNull
     @Embedded
     @EmbeddedColumnNaming("sender_%s")
-    @Setter(AccessLevel.NONE)
     private Address senderAddress;
 
     @NotNull
     @Embedded
     @EmbeddedColumnNaming("receiver_%s")
-    @Setter(AccessLevel.NONE)
     private Address receiverAddress;
 
     @NotNull
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
-    @Builder.Default
-    @Setter(AccessLevel.NONE)
-    private ShipmentStatus status = ShipmentStatus.CREATED;
+    private ShipmentStatus status;
 
     @NotNull
     @Enumerated(EnumType.STRING)
@@ -72,14 +69,30 @@ public class Shipment {
 
     @NotNull
     @Embedded
+    private Weight weight;
+
+    @NotNull
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false)
+    private ServiceLevel serviceLevel;
+
+    @Embedded
+    @AttributeOverride(name = "amount", column = @Column(name = "declared_value"))
+    @AttributeOverride(name = "currency", column = @Column(name = "declared_value_currency", length = 3))
+    private Money declaredValue;
+
+    @NotNull
+    @Embedded
     private Money price;
 
+    @NotNull
+    @Column(nullable = false)
+    private LocalDate promisedDeliveryDate;
+
     @Version
-    @Setter(AccessLevel.NONE)
     private long version;
 
     @Column(nullable = false)
-    @Setter(AccessLevel.NONE)
     private int lastTaskSequence;
 
     @CreatedDate
@@ -97,6 +110,51 @@ public class Shipment {
     private Instant deliveredAt;
 
     private Instant cancelledAt;
+
+    private Instant delayedAt;
+
+    /**
+     * Creates a new shipment in status {@code CREATED}, before geocoding and label generation. Called through
+     * {@code Shipment.newShipment()...build()}, so every value is named and nothing else can be set.
+     *
+     * @param trackingNumber  public tracking number
+     * @param senderId        identifier of the user who sends the shipment
+     * @param senderAddress   sender address without coordinates
+     * @param receiverAddress receiver address without coordinates
+     * @param size            parcel size
+     * @param weight          declared parcel weight, within the limit of the size
+     * @param serviceLevel    delivery speed bought by the sender
+     * @param declaredValue   declared value for insurance, or {@code null} when none is declared
+     * @param price           price charged for the shipment
+     * @param promisedDeliveryDate delivery date promised to the sender
+     * @throws NullPointerException if a required value is missing
+     */
+    @Builder(builderMethodName = "newShipment", builderClassName = "NewShipmentBuilder")
+    private Shipment(TrackingNumber trackingNumber, UUID senderId, Address senderAddress,
+                     Address receiverAddress, ShipmentSize size, Weight weight,
+                     ServiceLevel serviceLevel, Money declaredValue, Money price,
+                     LocalDate promisedDeliveryDate) {
+        this.trackingNumber = Objects.requireNonNull(trackingNumber, "trackingNumber");
+        this.senderId = Objects.requireNonNull(senderId, "senderId");
+        this.senderAddress = Objects.requireNonNull(senderAddress, "senderAddress");
+        this.receiverAddress = Objects.requireNonNull(receiverAddress, "receiverAddress");
+        this.size = Objects.requireNonNull(size, "size");
+        this.weight = Objects.requireNonNull(weight, "weight");
+        this.serviceLevel = Objects.requireNonNull(serviceLevel, "serviceLevel");
+        this.declaredValue = declaredValue;
+        this.price = Objects.requireNonNull(price, "price");
+        this.promisedDeliveryDate = Objects.requireNonNull(promisedDeliveryDate, "promisedDeliveryDate");
+        this.status = ShipmentStatus.CREATED;
+    }
+
+    /**
+     * Records the storage location of the generated PDF label.
+     *
+     * @param labelUrl key of the label in object storage
+     */
+    public void attachLabel(String labelUrl) {
+        this.labelUrl = labelUrl;
+    }
 
     /**
      * Assigns geocoded coordinates to the sender and receiver addresses.
@@ -132,6 +190,26 @@ public class Shipment {
 
         changeStatus(target, clock);
         lastTaskSequence = taskSequence;
+        return true;
+    }
+
+    /**
+     * Marks the shipment as delayed after its promised delivery date has passed. The delay is a flag next to
+     * the status, so the shipment keeps moving through its route, and it is recorded only once.
+     *
+     * @param clock source of the current time
+     * @return {@code true} if the shipment has just been marked, {@code false} if it was already delayed
+     * @throws IllegalStateException if the delivery promise does not apply in the current status
+     */
+    public boolean markDelayed(Clock clock) {
+        if (!status.isSlaTracked()) {
+            throw new IllegalStateException(
+                    "Shipment " + trackingNumber.value() + " in status " + status + " cannot be delayed");
+        }
+        if (delayedAt != null) {
+            return false;
+        }
+        delayedAt = Instant.now(clock);
         return true;
     }
 

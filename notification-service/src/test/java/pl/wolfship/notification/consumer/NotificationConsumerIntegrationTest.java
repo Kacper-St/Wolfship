@@ -25,6 +25,7 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import pl.wolfship.events.EventTopics;
 import pl.wolfship.events.EventTypes;
 import pl.wolfship.events.ShipmentCreatedEvent;
+import pl.wolfship.events.ShipmentDelayedEvent;
 import pl.wolfship.notification.domain.model.Audience;
 import pl.wolfship.notification.domain.model.Notification;
 import pl.wolfship.notification.domain.model.NotificationStatus;
@@ -35,6 +36,7 @@ import tools.jackson.databind.json.JsonMapper;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
@@ -65,6 +67,7 @@ class NotificationConsumerIntegrationTest {
     private static final String RECEIVER_NAME = "Anna Kowalska";
     private static final String SENDER_CITY = "Kraków";
     private static final String RECEIVER_CITY = "Warszawa";
+    private static final LocalDate PROMISED_DELIVERY_DATE = LocalDate.of(2026, 12, 16);
 
     @MockitoBean private JavaMailSender mailSender;
 
@@ -139,6 +142,25 @@ class NotificationConsumerIntegrationTest {
         awaitStatus(event, NotificationStatus.SENT);
     }
 
+    @Test
+    @DisplayName("delay event delivered twice sends one mail to the receiver and one to the sender")
+    void redeliveredDelayEventSendsOneMailToEachSide() {
+        ShipmentDelayedEvent event = new ShipmentDelayedEvent(UUID.randomUUID(), OCCURRED_AT, UUID.randomUUID(),
+                TRACKING_NUMBER, PROMISED_DELIVERY_DATE, UUID.randomUUID() + "@test.com",
+                UUID.randomUUID() + "@test.com");
+
+        publish(event.shipmentId(), EventTypes.SHIPMENT_DELAYED, event);
+        publish(event.shipmentId(), EventTypes.SHIPMENT_DELAYED, event);
+
+        await().during(QUIET_PERIOD).atMost(ASYNC_TIMEOUT).until(() ->
+                mailAttemptsTo(event.receiverEmail()) == 1 && mailAttemptsTo(event.senderEmail()) == 1);
+        for (Audience audience : Audience.values()) {
+            assertThat(notificationRepository.findByEventIdAndAudience(event.eventId(), audience))
+                    .hasValueSatisfying(notification ->
+                            assertThat(notification.getStatus()).isEqualTo(NotificationStatus.SENT));
+        }
+    }
+
     private ShipmentCreatedEvent shipmentCreated() {
         return new ShipmentCreatedEvent(UUID.randomUUID(), OCCURRED_AT, UUID.randomUUID(), TRACKING_NUMBER,
                 UUID.randomUUID(), UUID.randomUUID() + "@test.com", LATITUDE, LONGITUDE, LATITUDE, LONGITUDE,
@@ -146,10 +168,14 @@ class NotificationConsumerIntegrationTest {
     }
 
     private void publish(ShipmentCreatedEvent event) {
+        publish(event.shipmentId(), EventTypes.SHIPMENT_CREATED, event);
+    }
+
+    private void publish(UUID shipmentId, String typeId, Object event) {
         ProducerRecord<Object, Object> producerRecord = new ProducerRecord<>(EventTopics.SHIPMENT_EVENTS,
-                event.shipmentId().toString(), jsonMapper.writeValueAsBytes(event));
+                shipmentId.toString(), jsonMapper.writeValueAsBytes(event));
         producerRecord.headers().add(DefaultJacksonJavaTypeMapper.DEFAULT_CLASSID_FIELD_NAME,
-                EventTypes.SHIPMENT_CREATED.getBytes(StandardCharsets.UTF_8));
+                typeId.getBytes(StandardCharsets.UTF_8));
         kafkaTemplate.send(producerRecord).join();
     }
 

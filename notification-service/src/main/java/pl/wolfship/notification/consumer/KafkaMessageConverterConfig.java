@@ -4,6 +4,7 @@ import pl.wolfship.events.EventTypes;
 import pl.wolfship.events.RouteCalculationFailedEvent;
 import pl.wolfship.events.ShipmentCancelledEvent;
 import pl.wolfship.events.ShipmentCreatedEvent;
+import pl.wolfship.events.ShipmentDelayedEvent;
 import pl.wolfship.events.ShipmentScannedEvent;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -21,7 +22,8 @@ public class KafkaMessageConverterConfig {
             EventTypes.SHIPMENT_CREATED, ShipmentCreatedEvent.class,
             EventTypes.SHIPMENT_CANCELLED, ShipmentCancelledEvent.class,
             EventTypes.ROUTE_CALCULATION_FAILED, RouteCalculationFailedEvent.class,
-            EventTypes.SHIPMENT_SCANNED, ShipmentScannedEvent.class
+            EventTypes.SHIPMENT_SCANNED, ShipmentScannedEvent.class,
+            EventTypes.SHIPMENT_DELAYED, ShipmentDelayedEvent.class
     );
 
     @Bean

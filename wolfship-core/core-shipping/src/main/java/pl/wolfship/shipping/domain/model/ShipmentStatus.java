@@ -32,6 +32,29 @@ public enum ShipmentStatus {
         return allowedTargets().isEmpty();
     }
 
+    /**
+     * Tells whether the delivery promise applies in this status. It stops in terminal statuses
+     * and for shipments with failed routing, which an administrator resolves separately.
+     *
+     * @return {@code true} if a shipment in this status can become delayed
+     */
+    public boolean isSlaTracked() {
+        return switch (this) {
+            case CREATED, PICKED_UP, IN_HUB, IN_TRANSIT, OUT_FOR_DELIVERY -> true;
+            case ROUTING_FAILED, DELIVERED, CANCELLED -> false;
+        };
+    }
+
+    public static Set<ShipmentStatus> slaTrackedStatuses() {
+        Set<ShipmentStatus> tracked = EnumSet.noneOf(ShipmentStatus.class);
+        for (ShipmentStatus status : values()) {
+            if (status.isSlaTracked()) {
+                tracked.add(status);
+            }
+        }
+        return tracked;
+    }
+
     private Set<ShipmentStatus> allowedTargets() {
         return switch (this) {
             case CREATED -> EnumSet.of(PICKED_UP, CANCELLED, ROUTING_FAILED);

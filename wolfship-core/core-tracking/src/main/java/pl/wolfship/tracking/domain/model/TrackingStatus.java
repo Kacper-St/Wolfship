@@ -13,7 +13,8 @@ public enum TrackingStatus {
     OUT_FOR_DELIVERY("Kurier jedzie do odbiorcy"),
     DELIVERED("Paczka doręczona"),
     CANCELLED("Paczka anulowana przez nadawcę"),
-    ROUTING_FAILED("Nie udało się wyznaczyć trasy przesyłki");
+    ROUTING_FAILED("Nie udało się wyznaczyć trasy przesyłki"),
+    DELAYED("Przesyłka jest opóźniona względem planowanego terminu");
 
     private final String description;
 }
