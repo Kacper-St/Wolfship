@@ -30,13 +30,13 @@ public class CourierService {
 
     private final CourierRepository courierRepository;
     private final TaskRepository taskRepository;
+    private final TaskChainPlanner taskChainPlanner;
     private final OperationsMapper operationsMapper;
     private final CancelledShipmentRepository cancelledShipmentRepository;
 
     /**
-     * Creates the ordered chain of courier tasks for a routed shipment: pickup and hub drop-off by the source zone
-     * courier, one line-haul task per pair of consecutive hubs, then hub pickup and delivery by the target zone
-     * courier. Zone couriers are chosen by the lowest number of open tasks. When no active courier is available,
+     * Creates the chain of courier tasks for a routed shipment, in the shape planned by {@link TaskChainPlanner}.
+     * Zone couriers are chosen by the lowest number of open tasks. When no active courier is available,
      * the task is created without a courier and appears among unassigned tasks. Shipments cancelled before
      * routing finished are skipped. Skipped as well when the shipment already has tasks, because the event can be
      * delivered more than once.
@@ -57,74 +57,7 @@ public class CourierService {
             return;
         }
 
-        List<Task> tasks = new ArrayList<>();
-        int sequence = 1;
-
-        Courier zoneCourierSource = findZoneCourier(event.sourceZoneId());
-
-        tasks.add(Task.builder()
-                .shipmentId(event.shipmentId())
-                .trackingNumber(event.trackingNumber())
-                .courier(zoneCourierSource)
-                .taskType(TaskType.PICKUP)
-                .taskStatus(TaskStatus.PENDING)
-                .receiverEmail(event.recipientEmail())
-                .sequenceOrder(sequence++)
-                .build());
-
-        tasks.add(Task.builder()
-                .shipmentId(event.shipmentId())
-                .trackingNumber(event.trackingNumber())
-                .courier(zoneCourierSource)
-                .taskType(TaskType.HUB_DROPOFF)
-                .taskStatus(TaskStatus.PENDING)
-                .targetHubId(event.sourceHubId())
-                .receiverEmail(event.recipientEmail())
-                .sequenceOrder(sequence++)
-                .build());
-
-        List<UUID> hubs = event.hubSequence();
-        for (int i = 0; i < hubs.size() - 1; i++) {
-            UUID sourceHub = hubs.get(i);
-            UUID targetHub = hubs.get(i + 1);
-
-            Courier lineHaulCourier = findLineHaulCourier(sourceHub, targetHub);
-
-            tasks.add(Task.builder()
-                    .shipmentId(event.shipmentId())
-                    .trackingNumber(event.trackingNumber())
-                    .courier(lineHaulCourier)
-                    .taskType(TaskType.LINE_HAUL)
-                    .taskStatus(TaskStatus.PENDING)
-                    .sourceHubId(sourceHub)
-                    .targetHubId(targetHub)
-                    .receiverEmail(event.recipientEmail())
-                    .sequenceOrder(sequence++)
-                    .build());
-        }
-
-        Courier zoneCourierTarget = findZoneCourier(event.targetZoneId());
-
-        tasks.add(Task.builder()
-                .shipmentId(event.shipmentId())
-                .trackingNumber(event.trackingNumber())
-                .courier(zoneCourierTarget)
-                .taskType(TaskType.HUB_PICKUP)
-                .taskStatus(TaskStatus.PENDING)
-                .sourceHubId(event.targetHubId())
-                .receiverEmail(event.recipientEmail())
-                .sequenceOrder(sequence++)
-                .build());
-
-        tasks.add(Task.builder()
-                .shipmentId(event.shipmentId())
-                .trackingNumber(event.trackingNumber())
-                .courier(zoneCourierTarget)
-                .taskType(TaskType.DELIVERY)
-                .taskStatus(TaskStatus.PENDING)
-                .receiverEmail(event.recipientEmail())
-                .sequenceOrder(sequence)
-                .build());
+        List<Task> tasks = taskChainPlanner.plan(event, findCouriers(event));
 
         taskRepository.saveAll(tasks);
         log.info("Created {} tasks for shipment: {}", tasks.size(), event.trackingNumber());
@@ -195,6 +128,20 @@ public class CourierService {
         Courier courier = courierRepository.findById(courierId)
                 .orElseThrow(() -> new CourierNotFoundException("Courier not found: " + courierId));
         return operationsMapper.toCourierResponse(courier);
+    }
+
+    private CourierAssignment findCouriers(RouteCalculatedEvent route) {
+        List<UUID> hubs = route.hubSequence();
+        List<LineHaulLeg> lineHaulLegs = new ArrayList<>();
+        for (int i = 0; i < hubs.size() - 1; i++) {
+            UUID sourceHubId = hubs.get(i);
+            UUID targetHubId = hubs.get(i + 1);
+            lineHaulLegs.add(new LineHaulLeg(sourceHubId, targetHubId, findLineHaulCourier(sourceHubId, targetHubId)));
+        }
+        return new CourierAssignment(
+                findZoneCourier(route.sourceZoneId()),
+                lineHaulLegs,
+                findZoneCourier(route.targetZoneId()));
     }
 
     private Courier findZoneCourier(UUID zoneId) {

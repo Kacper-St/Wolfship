@@ -3,6 +3,7 @@ package pl.wolfship.operations;
 import pl.wolfship.operations.api.dto.AssignCourierRequest;
 import pl.wolfship.operations.api.mapper.OperationsMapper;
 import pl.wolfship.operations.application.CourierService;
+import pl.wolfship.operations.application.TaskChainPlanner;
 import pl.wolfship.operations.domain.exception.CourierAlreadyExistsException;
 import pl.wolfship.operations.domain.exception.InvalidCourierAssignmentException;
 import pl.wolfship.operations.domain.model.*;
@@ -51,7 +52,8 @@ class CourierServiceTest {
     @BeforeEach
     void setUp() {
         courierService = new CourierService(
-                courierRepository, taskRepository, operationsMapper, cancelledShipmentRepository);
+                courierRepository, taskRepository, new TaskChainPlanner(), operationsMapper,
+                cancelledShipmentRepository);
     }
 
     private Courier anyCourier() {
