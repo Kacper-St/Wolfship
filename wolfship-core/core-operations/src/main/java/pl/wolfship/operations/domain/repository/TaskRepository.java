@@ -6,6 +6,7 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.stereotype.Repository;
 
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -16,9 +17,10 @@ public interface TaskRepository extends JpaRepository<Task, UUID> {
     @Query("SELECT t FROM Task t " +
            "JOIN FETCH t.courier " +
            "WHERE t.courier.id = :courierId " +
-           "AND t.taskStatus IN ('PENDING', 'IN_PROGRESS') " +
+           "AND t.taskStatus = 'PENDING' " +
+           "AND (t.scheduledFor IS NULL OR t.scheduledFor <= :today) " +
            "ORDER BY t.sequenceOrder ASC")
-    List<Task> findActiveByCourierId(UUID courierId);
+    List<Task> findActiveByCourierId(UUID courierId, LocalDate today);
 
     Optional<Task> findFirstByTrackingNumberAndTaskStatusOrderBySequenceOrder(String trackingNumber, TaskStatus taskStatus);
     List<Task> findAllByCourierIsNullAndTaskStatus(TaskStatus taskStatus);

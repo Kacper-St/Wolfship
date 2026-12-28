@@ -1,5 +1,6 @@
 package pl.wolfship.operations;
 
+import pl.wolfship.common.time.BusinessCalendar;
 import pl.wolfship.operations.api.dto.ScanRequest;
 import pl.wolfship.operations.api.mapper.OperationsMapper;
 import pl.wolfship.operations.application.CourierService;
@@ -48,6 +49,7 @@ class OperationsServiceTest {
     @Mock private OperationsMapper operationsMapper;
     @Mock private ApplicationEventPublisher eventPublisher;
     @Mock private CancelledShipmentRepository cancelledShipmentRepository;
+    @Mock private BusinessCalendar calendar;
 
     private final Clock clock = Clock.fixed(NOW, ZoneOffset.UTC);
 
@@ -62,7 +64,7 @@ class OperationsServiceTest {
     void setUp() {
         operationsService = new OperationsService(
                 taskRepository, courierService, operationsMapper, eventPublisher,
-                cancelledShipmentRepository, clock);
+                cancelledShipmentRepository, calendar, clock);
     }
 
     private Courier courier(UUID id) {
@@ -150,8 +152,14 @@ class OperationsServiceTest {
         void reportsSourceHubAsHubPickupLocation() {
             UUID sourceHubId = UUID.randomUUID();
             Courier courier = courier(courierId);
-            Task task = pendingTask(courier, TaskType.HUB_PICKUP, 4);
-            task.setSourceHubId(sourceHubId);
+            Task task = aTask()
+                    .withShipmentId(shipmentId)
+                    .withTrackingNumber(trackingNumber)
+                    .withCourier(courier)
+                    .withType(TaskType.HUB_PICKUP)
+                    .withSequenceOrder(4)
+                    .withSourceHubId(sourceHubId)
+                    .build();
             mockScanSetup(task, courier);
 
             operationsService.scanShipment(new ScanRequest(trackingNumber), userId);

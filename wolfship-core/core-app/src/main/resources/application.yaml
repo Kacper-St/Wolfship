@@ -94,6 +94,8 @@ app:
     cutoff: "15:00"
   sla:
     delay-check-cron: "0 5 * * * *"
+  delivery:
+    max-attempts: 3
   pricing:
     currency: PLN
     base-prices:

@@ -6,6 +6,7 @@ import pl.wolfship.operations.domain.model.Courier;
 import pl.wolfship.operations.domain.model.Task;
 import pl.wolfship.operations.domain.model.TaskType;
 
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -46,13 +47,43 @@ public class TaskChainPlanner {
         return tasks;
     }
 
+    /**
+     * Plans another delivery attempt: the same courier picks the shipment up from the same hub and delivers it again.
+     * Delivery is always the last task of a chain, so the new tasks continue its numbering.
+     *
+     * @param hubPickup       hub pickup task that preceded the failed delivery
+     * @param failedDelivery  delivery task that failed
+     * @param nextAttemptDate day of the next attempt
+     * @return hub pickup and delivery tasks, not stored yet
+     */
+    public List<Task> planRetry(Task hubPickup, Task failedDelivery, LocalDate nextAttemptDate) {
+        int sequence = failedDelivery.getSequenceOrder() + 1;
+        return List.of(
+                retryTask(failedDelivery, TaskType.HUB_PICKUP, nextAttemptDate, sequence)
+                        .sourceHubId(hubPickup.getSourceHubId())
+                        .build(),
+                retryTask(failedDelivery, TaskType.DELIVERY, nextAttemptDate, sequence + 1).build());
+    }
+
+    private Task.TaskBuilder retryTask(Task failedDelivery, TaskType type, LocalDate nextAttemptDate, int sequence) {
+        return Task.builder()
+                .shipmentId(failedDelivery.getShipmentId())
+                .trackingNumber(failedDelivery.getTrackingNumber())
+                .courier(failedDelivery.getCourier())
+                .taskType(type)
+                .direction(failedDelivery.getDirection())
+                .scheduledFor(nextAttemptDate)
+                .recipientEmail(failedDelivery.getRecipientEmail())
+                .sequenceOrder(sequence);
+    }
+
     private Task.TaskBuilder task(RouteCalculatedEvent route, TaskType type, Courier courier, int sequence) {
         return Task.builder()
                 .shipmentId(route.shipmentId())
                 .trackingNumber(route.trackingNumber())
                 .courier(courier)
                 .taskType(type)
-                .receiverEmail(route.recipientEmail())
+                .recipientEmail(route.recipientEmail())
                 .sequenceOrder(sequence);
     }
 }

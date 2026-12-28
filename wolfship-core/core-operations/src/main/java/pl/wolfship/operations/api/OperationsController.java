@@ -2,9 +2,12 @@ package pl.wolfship.operations.api;
 
 import pl.wolfship.operations.api.dto.AssignCourierRequest;
 import pl.wolfship.operations.api.dto.CourierResponse;
+import pl.wolfship.operations.api.dto.DeliveryAttemptResponse;
+import pl.wolfship.operations.api.dto.FailedAttemptRequest;
 import pl.wolfship.operations.api.dto.ScanRequest;
 import pl.wolfship.operations.api.dto.TaskResponse;
 import pl.wolfship.operations.application.CourierService;
+import pl.wolfship.operations.application.DeliveryAttemptService;
 import pl.wolfship.operations.application.OperationsService;
 import pl.wolfship.common.security.Requester;
 import jakarta.validation.Valid;
@@ -24,6 +27,7 @@ public class OperationsController {
 
     private final OperationsService operationsService;
     private final CourierService courierService;
+    private final DeliveryAttemptService deliveryAttemptService;
 
     @PostMapping("/scan")
     @PreAuthorize("hasRole('COURIER')")
@@ -31,6 +35,15 @@ public class OperationsController {
                                      Requester requester) {
         operationsService.scanShipment(request, requester.id());
         return ResponseEntity.ok().build();
+    }
+
+    @PostMapping("/tasks/{taskId}/failed-attempts")
+    @PreAuthorize("hasRole('COURIER')")
+    public ResponseEntity<DeliveryAttemptResponse> reportFailedAttempt(@PathVariable UUID taskId,
+                                                                       @Valid @RequestBody FailedAttemptRequest request,
+                                                                       Requester requester) {
+        return ResponseEntity.status(HttpStatus.CREATED)
+                .body(deliveryAttemptService.reportFailure(taskId, request, requester.id()));
     }
 
     @GetMapping("/my-tasks")
