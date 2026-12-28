@@ -41,11 +41,16 @@ public class CourierService {
      * routing finished are skipped. Skipped as well when the shipment already has tasks, because the event can be
      * delivered more than once.
      *
+     * <p>Takes the shipment lock first, so a cancellation running at the same time is either seen here
+     * or sees the tasks created here.
+     *
      * @param event the calculated route of the shipment
      */
     @Transactional
     public void createTasksForRoute(RouteCalculatedEvent event) {
         log.info("Creating tasks for shipment: {}", event.trackingNumber());
+
+        taskRepository.lockShipment(event.shipmentId());
 
         if (cancelledShipmentRepository.existsById(event.shipmentId())) {
             log.info("Shipment {} was cancelled before routing finished, skipping task creation", event.trackingNumber());

@@ -158,7 +158,8 @@ class CourierServiceTest {
 
             courierService.createTasksForRoute(event);
 
-            verifyNoInteractions(courierRepository, taskRepository);
+            verifyNoInteractions(courierRepository);
+            verify(taskRepository, never()).saveAll(any());
         }
     }
 

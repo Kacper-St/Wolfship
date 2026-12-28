@@ -126,11 +126,14 @@ public class OperationsService {
     /**
      * Records the shipment as cancelled and cancels its pending tasks. The record is kept because cancellation
      * can arrive before the tasks exist; {@link CourierService#createTasksForRoute} checks it and skips planning.
+     * Takes the shipment lock first, so planning that runs at the same time cannot leave tasks behind.
      *
      * @param shipmentId identifier of the cancelled shipment
      */
     @Transactional
     public void cancelShipmentOperations(UUID shipmentId) {
+        taskRepository.lockShipment(shipmentId);
+
         cancelledShipmentRepository.save(new CancelledShipment(shipmentId, Instant.now(clock)));
 
         List<Task> pendingTasks = taskRepository.findAllByShipmentIdAndTaskStatus(shipmentId, TaskStatus.PENDING);
