@@ -5,6 +5,7 @@ import lombok.*;
 import org.springframework.data.annotation.CreatedDate;
 import org.springframework.data.annotation.LastModifiedDate;
 import org.springframework.data.jpa.domain.support.AuditingEntityListener;
+import pl.wolfship.events.RouteDirection;
 
 import java.time.Instant;
 import java.util.ArrayList;
@@ -25,8 +26,13 @@ public class ShipmentRoute {
     @GeneratedValue(strategy = GenerationType.UUID)
     private UUID id;
 
-    @Column(nullable = false, unique = true)
+    @Column(nullable = false)
     private UUID shipmentId;
+
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false)
+    @Builder.Default
+    private RouteDirection direction = RouteDirection.OUTBOUND;
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "source_zone_id", nullable = false)
