@@ -3,11 +3,15 @@ package pl.wolfship.operations.application;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import pl.wolfship.common.api.SortValidator;
 import pl.wolfship.common.time.BusinessCalendar;
 import pl.wolfship.events.DeliveryAttemptFailedEvent;
 import pl.wolfship.operations.api.dto.DeliveryAttemptResponse;
+import pl.wolfship.operations.api.dto.EscalationResponse;
 import pl.wolfship.operations.api.dto.FailedAttemptRequest;
 import pl.wolfship.operations.api.mapper.OperationsMapper;
 import pl.wolfship.operations.domain.exception.FailedAttemptNotAllowedException;
@@ -25,6 +29,7 @@ import pl.wolfship.operations.domain.repository.TaskRepository;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.util.Set;
 import java.util.UUID;
 
 /**
@@ -35,12 +40,15 @@ import java.util.UUID;
 @RequiredArgsConstructor
 public class DeliveryAttemptService {
 
+    private static final Set<String> SORTABLE_PROPERTIES = Set.of("attemptedAt");
+
     private final TaskRepository taskRepository;
     private final DeliveryAttemptRepository deliveryAttemptRepository;
     private final CourierService courierService;
     private final DeliveryRetryPolicy retryPolicy;
     private final TaskChainPlanner taskChainPlanner;
     private final OperationsMapper operationsMapper;
+    private final SortValidator sortValidator;
     private final BusinessCalendar calendar;
     private final ApplicationEventPublisher eventPublisher;
     private final Clock clock;
@@ -81,6 +89,23 @@ public class DeliveryAttemptService {
                 attempt, nextAttemptDate, outcome == FailedDeliveryOutcome.RETURN_TO_SENDER);
     }
 
+    /**
+     * Returns one page of failed attempts after which the shipment can neither be delivered nor returned,
+     * so an administrator can decide what happens next.
+     *
+     * @param pageable requested page; sorting is limited to {@code attemptedAt}
+     * @return the requested page of attempts that need intervention
+     * @throws pl.wolfship.common.exception.InvalidSortPropertyException if sorting uses an unsupported property
+     */
+    @Transactional(readOnly = true)
+    public Page<EscalationResponse> getEscalations(Pageable pageable) {
+        log.info("Getting deliveries needing intervention, page: {}", pageable.getPageNumber());
+        sortValidator.validate(pageable, SORTABLE_PROPERTIES);
+
+        return deliveryAttemptRepository.findAllByRequiresInterventionTrue(pageable)
+                .map(operationsMapper::toEscalationResponse);
+    }
+
     private Task findTask(UUID taskId) {
         return taskRepository.findById(taskId)
                 .orElseThrow(() -> new TaskNotFoundException("Task not found: " + taskId));
@@ -116,7 +141,7 @@ public class DeliveryAttemptService {
     private DeliveryAttempt saveAttempt(Task delivery, FailedAttemptRequest request, int attemptNumber,
                                         FailedDeliveryOutcome outcome) {
         return deliveryAttemptRepository.save(DeliveryAttempt.builder()
-                .taskId(delivery.getId())
+                .task(delivery)
                 .shipmentId(delivery.getShipmentId())
                 .courierId(delivery.getCourier().getId())
                 .direction(delivery.getDirection())

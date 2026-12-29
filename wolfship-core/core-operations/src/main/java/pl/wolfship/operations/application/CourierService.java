@@ -18,6 +18,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 /**
@@ -27,6 +28,8 @@ import java.util.UUID;
 @Service
 @RequiredArgsConstructor
 public class CourierService {
+
+    private static final int FIRST_SEQUENCE = 1;
 
     private final CourierRepository courierRepository;
     private final TaskRepository taskRepository;
@@ -38,8 +41,11 @@ public class CourierService {
      * Creates the chain of courier tasks for a routed shipment, in the shape planned by {@link TaskChainPlanner}.
      * Zone couriers are chosen by the lowest number of open tasks. When no active courier is available,
      * the task is created without a courier and appears among unassigned tasks. Shipments cancelled before
-     * routing finished are skipped. Skipped as well when the shipment already has tasks, because the event can be
-     * delivered more than once.
+     * routing finished are skipped. Skipped as well when the shipment already has tasks in this direction, because
+     * the event can be delivered more than once.
+     *
+     * <p>A return continues the numbering of the existing tasks and starts with the courier of the last one,
+     * who still has the shipment after the failed delivery.
      *
      * <p>Takes the shipment lock first, so a cancellation running at the same time is either seen here
      * or sees the tasks created here.
@@ -57,12 +63,18 @@ public class CourierService {
             return;
         }
 
-        if (taskRepository.existsByShipmentId(event.shipmentId())) {
-            log.debug("Tasks for shipment {} already exist, skipping repeated event", event.trackingNumber());
+        if (taskRepository.existsByShipmentIdAndDirection(event.shipmentId(), event.direction())) {
+            log.debug("{} tasks for shipment {} already exist, skipping repeated event",
+                    event.direction(), event.trackingNumber());
             return;
         }
 
-        List<Task> tasks = taskChainPlanner.plan(event, findCouriers(event));
+        Optional<Task> lastTask = taskRepository.findFirstByShipmentIdOrderBySequenceOrderDesc(event.shipmentId());
+        int firstSequence = lastTask.map(task -> task.getSequenceOrder() + 1).orElse(FIRST_SEQUENCE);
+        Courier sourceZoneCourier = lastTask.map(Task::getCourier)
+                .orElseGet(() -> findZoneCourier(event.sourceZoneId()));
+
+        List<Task> tasks = taskChainPlanner.plan(event, firstSequence, findCouriers(event, sourceZoneCourier));
 
         taskRepository.saveAll(tasks);
         log.info("Created {} tasks for shipment: {}", tasks.size(), event.trackingNumber());
@@ -135,7 +147,7 @@ public class CourierService {
         return operationsMapper.toCourierResponse(courier);
     }
 
-    private CourierAssignment findCouriers(RouteCalculatedEvent route) {
+    private CourierAssignment findCouriers(RouteCalculatedEvent route, Courier sourceZoneCourier) {
         List<UUID> hubs = route.hubSequence();
         List<LineHaulLeg> lineHaulLegs = new ArrayList<>();
         for (int i = 0; i < hubs.size() - 1; i++) {
@@ -144,7 +156,7 @@ public class CourierService {
             lineHaulLegs.add(new LineHaulLeg(sourceHubId, targetHubId, findLineHaulCourier(sourceHubId, targetHubId)));
         }
         return new CourierAssignment(
-                findZoneCourier(route.sourceZoneId()),
+                sourceZoneCourier,
                 lineHaulLegs,
                 findZoneCourier(route.targetZoneId()));
     }

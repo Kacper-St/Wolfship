@@ -1,5 +1,6 @@
 package pl.wolfship.operations.domain.repository;
 
+import pl.wolfship.events.RouteDirection;
 import pl.wolfship.operations.domain.model.Task;
 import pl.wolfship.operations.domain.model.TaskStatus;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -26,7 +27,8 @@ public interface TaskRepository extends JpaRepository<Task, UUID> {
     List<Task> findAllByCourierIsNullAndTaskStatus(TaskStatus taskStatus);
     Optional<Task> findByShipmentIdAndSequenceOrder(UUID shipmentId, Integer sequenceOrder);
     List<Task> findAllByShipmentIdAndTaskStatus(UUID shipmentId, TaskStatus taskStatus);
-    boolean existsByShipmentId(UUID shipmentId);
+    Optional<Task> findFirstByShipmentIdOrderBySequenceOrderDesc(UUID shipmentId);
+    boolean existsByShipmentIdAndDirection(UUID shipmentId, RouteDirection direction);
 
     /**
      * Serializes changes to the tasks of one shipment until the end of the current transaction. Needed because

@@ -2,6 +2,7 @@ package pl.wolfship.operations.api.mapper;
 
 import pl.wolfship.operations.api.dto.CourierResponse;
 import pl.wolfship.operations.api.dto.DeliveryAttemptResponse;
+import pl.wolfship.operations.api.dto.EscalationResponse;
 import pl.wolfship.operations.api.dto.TaskResponse;
 import pl.wolfship.operations.domain.model.Courier;
 import pl.wolfship.operations.domain.model.DeliveryAttempt;
@@ -20,4 +21,7 @@ public interface OperationsMapper {
     TaskResponse toTaskResponse(Task task);
 
     DeliveryAttemptResponse toDeliveryAttemptResponse(DeliveryAttempt attempt, LocalDate nextAttemptDate, boolean returnToSender);
+
+    @Mapping(target = "trackingNumber", source = "task.trackingNumber")
+    EscalationResponse toEscalationResponse(DeliveryAttempt attempt);
 }

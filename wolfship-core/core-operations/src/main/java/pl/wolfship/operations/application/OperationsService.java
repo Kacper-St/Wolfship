@@ -4,6 +4,7 @@ import pl.wolfship.common.time.BusinessCalendar;
 import pl.wolfship.operations.api.dto.TaskResponse;
 import pl.wolfship.operations.api.dto.ScanRequest;
 import pl.wolfship.operations.api.mapper.OperationsMapper;
+import pl.wolfship.events.RouteDirection;
 import pl.wolfship.events.ShipmentScannedEvent;
 import pl.wolfship.operations.domain.exception.TaskNotCompletedException;
 import pl.wolfship.operations.domain.exception.TaskNotDueYetException;
@@ -169,7 +170,7 @@ public class OperationsService {
             case HUB_DROPOFF -> "Hub " + task.getTargetHubId();
             case HUB_PICKUP -> "Hub " + task.getSourceHubId();
             case LINE_HAUL -> "Trasa " + task.getSourceHubId() + " → " + task.getTargetHubId();
-            case DELIVERY -> "Strefa odbiorcy";
+            case DELIVERY -> task.getDirection() == RouteDirection.RETURN ? "Strefa nadawcy" : "Strefa odbiorcy";
         };
     }
 

@@ -2,6 +2,7 @@ package pl.wolfship.operations.application;
 
 import org.springframework.stereotype.Component;
 import pl.wolfship.events.RouteCalculatedEvent;
+import pl.wolfship.events.RouteDirection;
 import pl.wolfship.operations.domain.model.Courier;
 import pl.wolfship.operations.domain.model.Task;
 import pl.wolfship.operations.domain.model.TaskType;
@@ -13,21 +14,23 @@ import java.util.List;
 @Component
 public class TaskChainPlanner {
 
-    private static final int FIRST_SEQUENCE = 1;
-
     /**
      * Plans the ordered chain of courier tasks for a route: pickup and hub drop-off by the source zone courier,
      * one line-haul task per pair of consecutive hubs, then hub pickup and delivery by the target zone courier.
+     * A return has no pickup, because the courier already has the shipment after the failed delivery.
      *
-     * @param route    the calculated route of the shipment
-     * @param couriers couriers chosen for the route
+     * @param route         the calculated route of the shipment
+     * @param firstSequence position of the first planned task in the shipment's task chain
+     * @param couriers      couriers chosen for the route
      * @return tasks in the order they have to be completed, not stored yet
      */
-    public List<Task> plan(RouteCalculatedEvent route, CourierAssignment couriers) {
+    public List<Task> plan(RouteCalculatedEvent route, int firstSequence, CourierAssignment couriers) {
         List<Task> tasks = new ArrayList<>();
-        int sequence = FIRST_SEQUENCE;
+        int sequence = firstSequence;
 
-        tasks.add(task(route, TaskType.PICKUP, couriers.sourceZoneCourier(), sequence++).build());
+        if (route.direction() == RouteDirection.OUTBOUND) {
+            tasks.add(task(route, TaskType.PICKUP, couriers.sourceZoneCourier(), sequence++).build());
+        }
         tasks.add(task(route, TaskType.HUB_DROPOFF, couriers.sourceZoneCourier(), sequence++)
                 .targetHubId(route.sourceHubId())
                 .build());
@@ -83,6 +86,7 @@ public class TaskChainPlanner {
                 .trackingNumber(route.trackingNumber())
                 .courier(courier)
                 .taskType(type)
+                .direction(route.direction())
                 .recipientEmail(route.recipientEmail())
                 .sequenceOrder(sequence);
     }
