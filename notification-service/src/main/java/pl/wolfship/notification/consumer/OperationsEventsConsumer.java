@@ -15,7 +15,7 @@ import org.springframework.stereotype.Component;
  */
 @Component
 @RequiredArgsConstructor
-@KafkaListener(topics = EventTopics.OPERATIONS_EVENTS, groupId = NotificationConsumers.GROUP_ID)
+@KafkaListener(topics = EventTopics.OPERATIONS_EVENTS)
 public class OperationsEventsConsumer {
 
     private final NotificationDispatcher dispatcher;

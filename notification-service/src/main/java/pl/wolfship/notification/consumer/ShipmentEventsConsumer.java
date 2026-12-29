@@ -20,7 +20,7 @@ import org.springframework.stereotype.Component;
 @Slf4j
 @Component
 @RequiredArgsConstructor
-@KafkaListener(topics = EventTopics.SHIPMENT_EVENTS, groupId = NotificationConsumers.GROUP_ID)
+@KafkaListener(topics = EventTopics.SHIPMENT_EVENTS)
 public class ShipmentEventsConsumer {
 
     private final NotificationDispatcher dispatcher;

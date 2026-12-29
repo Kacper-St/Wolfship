@@ -1,4 +1,4 @@
-package pl.wolfship.notification.consumer;
+package pl.wolfship.notification.config.kafka;
 
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Positive;

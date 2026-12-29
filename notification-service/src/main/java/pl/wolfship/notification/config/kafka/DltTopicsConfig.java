@@ -1,4 +1,4 @@
-package pl.wolfship.notification.consumer;
+package pl.wolfship.notification.config.kafka;
 
 import pl.wolfship.events.EventTopics;
 import org.apache.kafka.clients.admin.NewTopic;

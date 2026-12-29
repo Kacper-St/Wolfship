@@ -1,4 +1,4 @@
-package pl.wolfship.notification.consumer;
+package pl.wolfship.notification.config.kafka;
 
 import pl.wolfship.notification.application.NotificationAttemptService;
 import lombok.RequiredArgsConstructor;
