@@ -43,7 +43,7 @@ class EventContractTest {
                 Arguments.of(EventTypes.SHIPMENT_CREATED, 2, ShipmentCreatedEvent.class),
                 Arguments.of(EventTypes.SHIPMENT_CANCELLED, 1, ShipmentCancelledEvent.class),
                 Arguments.of(EventTypes.ROUTE_CALCULATION_FAILED, 1, RouteCalculationFailedEvent.class),
-                Arguments.of(EventTypes.SHIPMENT_SCANNED, 1, ShipmentScannedEvent.class),
+                Arguments.of(EventTypes.SHIPMENT_SCANNED, 2, ShipmentScannedEvent.class),
                 Arguments.of(EventTypes.SHIPMENT_DELAYED, 1, ShipmentDelayedEvent.class));
     }
 

@@ -168,15 +168,16 @@ public class Shipment {
     }
 
     /**
-     * Applies the status change of a completed courier task. The task sequence orders the changes, because
-     * scan events can be delivered again or out of order. A repeated or older scan, and any scan of a shipment
-     * in a terminal status, is ignored. A scan that skips a task is rejected, so it can be delivered again
-     * after the missing scan has been applied.
+     * Applies the outcome of a closed courier task: a scan or a failed delivery. The task sequence orders
+     * the changes, because scan events can be delivered again or out of order. A repeated or older scan,
+     * and any scan of a shipment in a terminal status, is ignored. A scan that skips a task is rejected,
+     * so it can be delivered again after the missing scan has been applied.
      *
-     * @param taskSequence position of the completed task in the shipment's task chain, starting at 1
-     * @param target       status reached by completing the task
+     * @param taskSequence position of the closed task in the shipment's task chain, starting at 1
+     * @param target       status reached by closing the task, or {@code null} when it only moves the task order forward,
+     *                     like the intermediate steps of a return
      * @param clock        source of the current time
-     * @return {@code true} if the status changed, {@code false} if the scan was ignored
+     * @return {@code true} if the scan was applied, {@code false} if it was ignored
      * @throws ScanOutOfOrderException if an earlier scan of the shipment has not been applied yet
      * @throws IllegalShipmentStateTransitionException if the transition is not allowed from the current status
      */
@@ -188,7 +189,9 @@ public class Shipment {
             throw new ScanOutOfOrderException(trackingNumber.value(), lastTaskSequence + 1, taskSequence);
         }
 
-        changeStatus(target, clock);
+        if (target != null) {
+            changeStatus(target, clock);
+        }
         lastTaskSequence = taskSequence;
         return true;
     }

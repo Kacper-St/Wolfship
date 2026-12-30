@@ -1,5 +1,6 @@
 package pl.wolfship.shipping;
 
+import pl.wolfship.events.RouteDirection;
 import pl.wolfship.events.ShipmentScannedEvent;
 import pl.wolfship.events.TaskCompletionStatus;
 import pl.wolfship.shipping.application.listener.ShipmentStatusUpdateListener;
@@ -44,8 +45,8 @@ class ShipmentStatusUpdateListenerTest {
 
     private ShipmentScannedEvent scanned(Shipment shipment, TaskCompletionStatus completionStatus, int taskSequence) {
         return new ShipmentScannedEvent(UUID.randomUUID(), clock.instant(), shipment.getId(),
-                shipment.getTrackingNumber().value(), completionStatus, taskSequence,
-                UUID.randomUUID(), "Strefa nadawcy", "receiver@test.com");
+                shipment.getTrackingNumber().value(), RouteDirection.OUTBOUND, completionStatus, taskSequence,
+                UUID.randomUUID(), null, "Strefa nadawcy", "receiver@test.com");
     }
 
     @Test

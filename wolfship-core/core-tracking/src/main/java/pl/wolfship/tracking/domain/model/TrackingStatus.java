@@ -12,6 +12,7 @@ public enum TrackingStatus {
     IN_TRANSIT("Paczka w transporcie między hubami"),
     OUT_FOR_DELIVERY("Kurier jedzie do odbiorcy"),
     DELIVERED("Paczka doręczona"),
+    RETURNED_TO_SENDER("Paczka oddana"),
     CANCELLED("Paczka anulowana przez nadawcę"),
     ROUTING_FAILED("Nie udało się wyznaczyć trasy przesyłki"),
     DELAYED("Przesyłka jest opóźniona względem planowanego terminu");

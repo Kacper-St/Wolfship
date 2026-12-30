@@ -89,9 +89,11 @@ public class OperationsService {
                 Instant.now(clock),
                 task.getShipmentId(),
                 task.getTrackingNumber(),
+                task.getDirection(),
                 completionStatus,
                 task.getSequenceOrder(),
                 courier.getId(),
+                resolveHubId(task),
                 resolveLocation(task),
                 task.getRecipientEmail()
         ));
@@ -160,7 +162,17 @@ public class OperationsService {
             case HUB_DROPOFF -> TaskCompletionStatus.IN_HUB;
             case LINE_HAUL -> TaskCompletionStatus.IN_TRANSIT;
             case HUB_PICKUP -> TaskCompletionStatus.OUT_FOR_DELIVERY;
-            case DELIVERY -> TaskCompletionStatus.DELIVERED;
+            case DELIVERY -> task.getDirection() == RouteDirection.RETURN
+                    ? TaskCompletionStatus.RETURNED_TO_SENDER
+                    : TaskCompletionStatus.DELIVERED;
+        };
+    }
+
+    private UUID resolveHubId(Task task) {
+        return switch (task.getTaskType()) {
+            case HUB_DROPOFF, LINE_HAUL -> task.getTargetHubId();
+            case HUB_PICKUP -> task.getSourceHubId();
+            case PICKUP, DELIVERY -> null;
         };
     }
 
