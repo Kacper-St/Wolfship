@@ -1,7 +1,9 @@
 package pl.wolfship.config;
 
+import pl.wolfship.events.DeliveryAttemptFailedEvent;
 import pl.wolfship.events.EventTopics;
 import pl.wolfship.events.EventTypes;
+import pl.wolfship.events.ReturnToSenderInitiatedEvent;
 import pl.wolfship.events.RouteCalculationFailedEvent;
 import pl.wolfship.events.ShipmentCancelledEvent;
 import pl.wolfship.events.ShipmentCreatedEvent;
@@ -32,7 +34,9 @@ public class KafkaEventsConfig {
             EventTypes.SHIPMENT_CANCELLED, ShipmentCancelledEvent.class,
             EventTypes.ROUTE_CALCULATION_FAILED, RouteCalculationFailedEvent.class,
             EventTypes.SHIPMENT_SCANNED, ShipmentScannedEvent.class,
-            EventTypes.SHIPMENT_DELAYED, ShipmentDelayedEvent.class
+            EventTypes.SHIPMENT_DELAYED, ShipmentDelayedEvent.class,
+            EventTypes.DELIVERY_ATTEMPT_FAILED, DeliveryAttemptFailedEvent.class,
+            EventTypes.RETURN_TO_SENDER_INITIATED, ReturnToSenderInitiatedEvent.class
     );
 
     @Bean
@@ -44,7 +48,11 @@ public class KafkaEventsConfig {
                 .route(RouteCalculationFailedEvent.class,
                         event -> toTopic(EventTopics.SHIPMENT_EVENTS, event.shipmentId()))
                 .route(ShipmentDelayedEvent.class, event -> toTopic(EventTopics.SHIPMENT_EVENTS, event.shipmentId()))
+                .route(ReturnToSenderInitiatedEvent.class,
+                        event -> toTopic(EventTopics.SHIPMENT_EVENTS, event.shipmentId()))
                 .route(ShipmentScannedEvent.class, event -> toTopic(EventTopics.OPERATIONS_EVENTS, event.shipmentId()))
+                .route(DeliveryAttemptFailedEvent.class,
+                        event -> toTopic(EventTopics.OPERATIONS_EVENTS, event.shipmentId()))
                 .build();
     }
 

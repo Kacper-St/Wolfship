@@ -1,6 +1,8 @@
 package pl.wolfship.notification.config.kafka;
 
+import pl.wolfship.events.DeliveryAttemptFailedEvent;
 import pl.wolfship.events.EventTypes;
+import pl.wolfship.events.ReturnToSenderInitiatedEvent;
 import pl.wolfship.events.RouteCalculationFailedEvent;
 import pl.wolfship.events.ShipmentCancelledEvent;
 import pl.wolfship.events.ShipmentCreatedEvent;
@@ -23,7 +25,9 @@ public class KafkaMessageConverterConfig {
             EventTypes.SHIPMENT_CANCELLED, ShipmentCancelledEvent.class,
             EventTypes.ROUTE_CALCULATION_FAILED, RouteCalculationFailedEvent.class,
             EventTypes.SHIPMENT_SCANNED, ShipmentScannedEvent.class,
-            EventTypes.SHIPMENT_DELAYED, ShipmentDelayedEvent.class
+            EventTypes.SHIPMENT_DELAYED, ShipmentDelayedEvent.class,
+            EventTypes.DELIVERY_ATTEMPT_FAILED, DeliveryAttemptFailedEvent.class,
+            EventTypes.RETURN_TO_SENDER_INITIATED, ReturnToSenderInitiatedEvent.class
     );
 
     @Bean

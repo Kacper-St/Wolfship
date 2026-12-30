@@ -1,5 +1,8 @@
 package pl.wolfship.notification.application;
 
+import pl.wolfship.events.DeliveryAttemptFailedEvent;
+import pl.wolfship.events.ReturnToSenderInitiatedEvent;
+import pl.wolfship.events.RouteDirection;
 import pl.wolfship.events.ShipmentCancelledEvent;
 import pl.wolfship.events.ShipmentCreatedEvent;
 import pl.wolfship.events.ShipmentDelayedEvent;
@@ -66,15 +69,19 @@ public class NotificationCommandFactory {
     }
 
     /**
-     * Builds the receiver notification for a courier scan. Only the stages shown in the e-mail produce a mail,
+     * Builds the notification for a courier scan. Only the stages shown in the e-mail produce a mail,
      * in the order of its progress bar; transfers between hubs repeat on longer routes and stay visible
-     * in the tracking history only.
+     * in the tracking history only. A return is announced to the sender only when the shipment is handed over.
      *
      * @param event courier scan
      * @return notification to send, or empty when the reached stage is not announced by e-mail
      */
     public Optional<NotificationCommand> from(ShipmentScannedEvent event) {
-        if (!MAILED_STAGES.contains(event.completionStatus())) {
+        if (event.completionStatus() == TaskCompletionStatus.RETURNED_TO_SENDER) {
+            return Optional.of(new NotificationCommand(event.eventId(), NotificationType.RETURNED_TO_SENDER,
+                    Audience.SENDER, event.receiverEmail(), Map.of(MailModel.TRACKING_NUMBER, event.trackingNumber())));
+        }
+        if (event.direction() == RouteDirection.RETURN || !MAILED_STAGES.contains(event.completionStatus())) {
             return Optional.empty();
         }
         Map<String, Object> model = Map.of(
@@ -83,5 +90,27 @@ public class NotificationCommandFactory {
                 MailModel.REACHED_STEP, MAILED_STAGES.indexOf(event.completionStatus()));
         return Optional.of(new NotificationCommand(event.eventId(), NotificationType.SHIPMENT_STATUS_CHANGED,
                 Audience.RECEIVER, event.receiverEmail(), model));
+    }
+
+    /**
+     * Builds the notification about a failed delivery for the person the shipment was being delivered to:
+     * the receiver, or the sender when the shipment is being returned.
+     *
+     * @param event failed delivery attempt
+     * @return notification with the day of the next attempt, if there will be one
+     */
+    public NotificationCommand from(DeliveryAttemptFailedEvent event) {
+        Map<String, Object> model = new HashMap<>();
+        model.put(MailModel.TRACKING_NUMBER, event.trackingNumber());
+        model.put(MailModel.NEXT_ATTEMPT_DATE, event.nextAttemptDate());
+        model.put(MailModel.REQUIRES_INTERVENTION, event.requiresIntervention());
+        Audience audience = event.direction() == RouteDirection.RETURN ? Audience.SENDER : Audience.RECEIVER;
+        return new NotificationCommand(event.eventId(), NotificationType.DELIVERY_FAILED, audience,
+                event.recipientEmail(), model);
+    }
+
+    public NotificationCommand from(ReturnToSenderInitiatedEvent event) {
+        return new NotificationCommand(event.eventId(), NotificationType.RETURN_INITIATED, Audience.SENDER,
+                event.senderEmail(), Map.of(MailModel.TRACKING_NUMBER, event.trackingNumber()));
     }
 }

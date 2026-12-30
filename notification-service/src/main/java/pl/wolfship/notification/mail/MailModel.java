@@ -9,6 +9,8 @@ public final class MailModel {
     public static final String SENDER_CITY = "senderCity";
     public static final String RECEIVER_CITY = "receiverCity";
     public static final String PROMISED_DELIVERY_DATE = "promisedDeliveryDate";
+    public static final String NEXT_ATTEMPT_DATE = "nextAttemptDate";
+    public static final String REQUIRES_INTERVENTION = "requiresIntervention";
 
     private MailModel() {
     }
