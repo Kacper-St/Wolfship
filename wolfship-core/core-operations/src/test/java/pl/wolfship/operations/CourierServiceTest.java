@@ -23,7 +23,6 @@ import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.time.Instant;
 import java.util.List;
-import java.util.Optional;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -82,8 +81,8 @@ class CourierServiceTest {
 
             when(courierRepository.findByZoneIdAndActiveTrueOrderByWorkload(any()))
                     .thenReturn(List.of(anyCourier()));
-            when(courierRepository.findBySourceHubIdAndTargetHubIdAndActiveTrue(any(), any()))
-                    .thenReturn(Optional.of(anyCourier()));
+            when(courierRepository.findBySourceHubIdAndTargetHubIdAndActiveTrueOrderByWorkload(any(), any()))
+                    .thenReturn(List.of(anyCourier()));
 
             // when
             courierService.createTasksForRoute(event);
@@ -125,8 +124,8 @@ class CourierServiceTest {
 
             when(courierRepository.findByZoneIdAndActiveTrueOrderByWorkload(any()))
                     .thenReturn(List.of(anyCourier()));
-            when(courierRepository.findBySourceHubIdAndTargetHubIdAndActiveTrue(any(), any()))
-                    .thenReturn(Optional.of(anyCourier()));
+            when(courierRepository.findBySourceHubIdAndTargetHubIdAndActiveTrueOrderByWorkload(any(), any()))
+                    .thenReturn(List.of(anyCourier()));
 
             // when
             courierService.createTasksForRoute(event);

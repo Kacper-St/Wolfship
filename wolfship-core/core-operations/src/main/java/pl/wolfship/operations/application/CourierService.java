@@ -39,7 +39,7 @@ public class CourierService {
 
     /**
      * Creates the chain of courier tasks for a routed shipment, in the shape planned by {@link TaskChainPlanner}.
-     * Zone couriers are chosen by the lowest number of open tasks. When no active courier is available,
+     * Couriers are chosen by the lowest number of open tasks. When no active courier is available,
      * the task is created without a courier and appears among unassigned tasks. Shipments cancelled before
      * routing finished are skipped. Skipped as well when the shipment already has tasks in this direction, because
      * the event can be delivered more than once.
@@ -173,7 +173,10 @@ public class CourierService {
     }
 
     private Courier findLineHaulCourier(UUID sourceHubId, UUID targetHubId) {
-        return courierRepository.findBySourceHubIdAndTargetHubIdAndActiveTrue(sourceHubId, targetHubId)
+        return courierRepository
+                .findBySourceHubIdAndTargetHubIdAndActiveTrueOrderByWorkload(sourceHubId, targetHubId)
+                .stream()
+                .findFirst()
                 .orElseGet(() -> {
                     log.warn("No active line-haul courier found for route: {} → {}", sourceHubId, targetHubId);
                     return null;

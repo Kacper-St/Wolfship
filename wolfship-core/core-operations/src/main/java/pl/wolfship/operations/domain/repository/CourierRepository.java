@@ -11,7 +11,6 @@ import java.util.UUID;
 
 @Repository
 public interface CourierRepository extends JpaRepository<Courier, UUID> {
-    Optional<Courier> findBySourceHubIdAndTargetHubIdAndActiveTrue(UUID sourceHubId, UUID targetHubId);
     Optional<Courier> findByUserId(UUID userId);
     boolean existsByUserId(UUID userId);
 
@@ -19,4 +18,10 @@ public interface CourierRepository extends JpaRepository<Courier, UUID> {
             "ORDER BY (SELECT COUNT(t) FROM Task t WHERE t.courier = c " +
             "AND t.taskStatus = 'PENDING') ASC")
     List<Courier> findByZoneIdAndActiveTrueOrderByWorkload(UUID zoneId);
+
+    @Query("SELECT c FROM Courier c WHERE c.sourceHubId = :sourceHubId AND c.targetHubId = :targetHubId " +
+            "AND c.active = true " +
+            "ORDER BY (SELECT COUNT(t) FROM Task t WHERE t.courier = c " +
+            "AND t.taskStatus = 'PENDING') ASC")
+    List<Courier> findBySourceHubIdAndTargetHubIdAndActiveTrueOrderByWorkload(UUID sourceHubId, UUID targetHubId);
 }
