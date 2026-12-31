@@ -2,10 +2,14 @@ package pl.wolfship.operations.application;
 
 import pl.wolfship.operations.api.dto.AssignCourierRequest;
 import pl.wolfship.operations.api.dto.CourierResponse;
+import pl.wolfship.operations.api.dto.TaskResponse;
 import pl.wolfship.operations.api.mapper.OperationsMapper;
 import pl.wolfship.operations.domain.exception.CourierAlreadyExistsException;
+import pl.wolfship.operations.domain.exception.CourierNotEligibleForTaskException;
 import pl.wolfship.operations.domain.exception.CourierNotFoundException;
 import pl.wolfship.operations.domain.exception.InvalidCourierAssignmentException;
+import pl.wolfship.operations.domain.exception.TaskNotFoundException;
+import pl.wolfship.operations.domain.exception.TaskNotPendingException;
 import pl.wolfship.operations.domain.model.*;
 import pl.wolfship.operations.domain.repository.CancelledShipmentRepository;
 import pl.wolfship.operations.domain.repository.CourierRepository;
@@ -22,7 +26,7 @@ import java.util.Optional;
 import java.util.UUID;
 
 /**
- * Manages courier profiles and plans courier tasks for routed shipments.
+ * Manages courier profiles, plans courier tasks for routed shipments and assigns couriers to them.
  */
 @Slf4j
 @Service
@@ -78,6 +82,40 @@ public class CourierService {
 
         taskRepository.saveAll(tasks);
         log.info("Created {} tasks for shipment: {}", tasks.size(), event.trackingNumber());
+    }
+
+    /**
+     * Assigns a courier to a pending task, either because none was available when the route was planned
+     * or to replace the current one. Only this task changes, other tasks of the shipment keep their couriers.
+     * Takes the shipment lock, so changes to the tasks of one shipment run one after another.
+     *
+     * @param taskId    identifier of the task
+     * @param courierId identifier of the courier profile
+     * @return the task with its new courier
+     * @throws TaskNotFoundException if the task does not exist
+     * @throws TaskNotPendingException if the task is already closed
+     * @throws CourierNotFoundException if no courier has this identifier
+     * @throws CourierNotEligibleForTaskException if the courier is inactive or serves another zone or hub connection
+     */
+    @Transactional
+    public TaskResponse assignCourierToTask(UUID taskId, UUID courierId) {
+        Task task = taskRepository.findById(taskId)
+                .orElseThrow(() -> new TaskNotFoundException("Task not found: " + taskId));
+        taskRepository.lockShipment(task.getShipmentId());
+
+        if (task.getTaskStatus() != TaskStatus.PENDING) {
+            throw new TaskNotPendingException(taskId);
+        }
+
+        Courier courier = findCourier(courierId);
+        if (!courier.canPerform(task)) {
+            throw new CourierNotEligibleForTaskException(courierId, taskId);
+        }
+
+        task.assignCourier(courier);
+        log.info("Courier {} assigned to task {}", courierId, taskId);
+
+        return operationsMapper.toTaskResponse(task);
     }
 
     /**
@@ -142,9 +180,12 @@ public class CourierService {
      */
     @Transactional(readOnly = true)
     public CourierResponse getCourierById(UUID courierId) {
-        Courier courier = courierRepository.findById(courierId)
+        return operationsMapper.toCourierResponse(findCourier(courierId));
+    }
+
+    private Courier findCourier(UUID courierId) {
+        return courierRepository.findById(courierId)
                 .orElseThrow(() -> new CourierNotFoundException("Courier not found: " + courierId));
-        return operationsMapper.toCourierResponse(courier);
     }
 
     private CourierAssignment findCouriers(RouteCalculatedEvent route, Courier sourceZoneCourier) {

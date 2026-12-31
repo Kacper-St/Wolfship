@@ -55,6 +55,9 @@ public class Task {
     private String recipientEmail;
 
     @Column
+    private UUID zoneId;
+
+    @Column
     private UUID sourceHubId;
 
     @Column
@@ -101,6 +104,17 @@ public class Task {
         close(TaskStatus.CANCELLED);
     }
 
+    /**
+     * Hands the task over to a courier, replacing the previous one if there was any.
+     *
+     * @param newCourier courier who will perform the task
+     * @throws IllegalStateException if the task is already closed
+     */
+    public void assignCourier(Courier newCourier) {
+        requirePending();
+        courier = newCourier;
+    }
+
     public boolean isAssignedTo(Courier candidate) {
         return courier != null && courier.getId().equals(candidate.getId());
     }
@@ -110,9 +124,13 @@ public class Task {
     }
 
     private void close(TaskStatus closedStatus) {
+        requirePending();
+        taskStatus = closedStatus;
+    }
+
+    private void requirePending() {
         if (taskStatus != TaskStatus.PENDING) {
             throw new IllegalStateException("Task " + id + " is already " + taskStatus);
         }
-        taskStatus = closedStatus;
     }
 }

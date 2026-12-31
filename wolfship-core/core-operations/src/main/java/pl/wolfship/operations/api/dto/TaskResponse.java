@@ -13,6 +13,7 @@ public record TaskResponse(
         CourierResponse courier,
         TaskType taskType,
         TaskStatus taskStatus,
+        UUID zoneId,
         UUID sourceHubId,
         UUID targetHubId,
         Integer sequenceOrder,

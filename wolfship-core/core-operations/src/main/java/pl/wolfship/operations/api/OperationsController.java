@@ -1,6 +1,7 @@
 package pl.wolfship.operations.api;
 
 import pl.wolfship.operations.api.dto.AssignCourierRequest;
+import pl.wolfship.operations.api.dto.AssignTaskCourierRequest;
 import pl.wolfship.operations.api.dto.CourierResponse;
 import pl.wolfship.operations.api.dto.DeliveryAttemptResponse;
 import pl.wolfship.operations.api.dto.EscalationResponse;
@@ -49,6 +50,13 @@ public class OperationsController {
                                                                        Requester requester) {
         return ResponseEntity.status(HttpStatus.CREATED)
                 .body(deliveryAttemptService.reportFailure(taskId, request, requester.id()));
+    }
+
+    @PutMapping("/tasks/{taskId}/courier")
+    @PreAuthorize("hasRole('ADMIN')")
+    public ResponseEntity<TaskResponse> assignCourierToTask(@PathVariable UUID taskId,
+                                                            @Valid @RequestBody AssignTaskCourierRequest request) {
+        return ResponseEntity.ok(courierService.assignCourierToTask(taskId, request.courierId()));
     }
 
     @GetMapping("/my-tasks")

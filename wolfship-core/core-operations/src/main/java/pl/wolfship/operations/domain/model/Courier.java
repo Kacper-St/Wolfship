@@ -50,4 +50,19 @@ public class Courier {
     @LastModifiedDate
     @Column(nullable = false)
     private Instant updatedAt;
+
+    /**
+     * Tells whether the courier may perform the task: an active courier serving the hub connection
+     * of a line-haul task, or the zone of any other task.
+     *
+     * @param task the task to perform
+     * @return {@code true} if the task can be assigned to this courier
+     */
+    public boolean canPerform(Task task) {
+        return active && switch (task.getTaskType()) {
+            case LINE_HAUL -> sourceHubId != null && sourceHubId.equals(task.getSourceHubId())
+                    && targetHubId != null && targetHubId.equals(task.getTargetHubId());
+            case PICKUP, HUB_DROPOFF, HUB_PICKUP, DELIVERY -> zoneId != null && zoneId.equals(task.getZoneId());
+        };
+    }
 }

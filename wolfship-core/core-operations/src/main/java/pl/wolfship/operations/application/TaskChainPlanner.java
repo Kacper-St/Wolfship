@@ -29,9 +29,12 @@ public class TaskChainPlanner {
         int sequence = firstSequence;
 
         if (route.direction() == RouteDirection.OUTBOUND) {
-            tasks.add(task(route, TaskType.PICKUP, couriers.sourceZoneCourier(), sequence++).build());
+            tasks.add(task(route, TaskType.PICKUP, couriers.sourceZoneCourier(), sequence++)
+                    .zoneId(route.sourceZoneId())
+                    .build());
         }
         tasks.add(task(route, TaskType.HUB_DROPOFF, couriers.sourceZoneCourier(), sequence++)
+                .zoneId(route.sourceZoneId())
                 .targetHubId(route.sourceHubId())
                 .build());
 
@@ -43,9 +46,12 @@ public class TaskChainPlanner {
         }
 
         tasks.add(task(route, TaskType.HUB_PICKUP, couriers.targetZoneCourier(), sequence++)
+                .zoneId(route.targetZoneId())
                 .sourceHubId(route.targetHubId())
                 .build());
-        tasks.add(task(route, TaskType.DELIVERY, couriers.targetZoneCourier(), sequence).build());
+        tasks.add(task(route, TaskType.DELIVERY, couriers.targetZoneCourier(), sequence)
+                .zoneId(route.targetZoneId())
+                .build());
 
         return tasks;
     }
@@ -75,6 +81,7 @@ public class TaskChainPlanner {
                 .courier(failedDelivery.getCourier())
                 .taskType(type)
                 .direction(failedDelivery.getDirection())
+                .zoneId(failedDelivery.getZoneId())
                 .scheduledFor(nextAttemptDate)
                 .recipientEmail(failedDelivery.getRecipientEmail())
                 .sequenceOrder(sequence);
