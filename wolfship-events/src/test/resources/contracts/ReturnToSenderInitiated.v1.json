@@ -1,0 +1,8 @@
+{
+  "eventId": "e5a90c37-2f4b-4d18-9c6a-83b7d1f02e64",
+  "occurredAt": "2026-12-31T09:40:00Z",
+  "shipmentId": "a1b2c3d4-e5f6-4a7b-8c9d-0e1f2a3b4c5d",
+  "trackingNumber": "WLF-20261229-RET00001",
+  "reason": "REFUSED",
+  "senderEmail": "sender@example.com"
+}
