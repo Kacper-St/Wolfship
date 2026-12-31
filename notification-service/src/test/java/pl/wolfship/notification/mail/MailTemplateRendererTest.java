@@ -14,6 +14,7 @@ import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneOffset;
+import java.util.HashMap;
 import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -69,6 +70,22 @@ class MailTemplateRendererTest {
 
         assertThat(content.htmlBody()).contains(headline);
         assertThat(content.htmlBody().split(REACHED_STEP_MARK, -1)).hasSize(reachedSteps + 1);
+    }
+
+    @ParameterizedTest(name = "{2}")
+    @CsvSource({
+            "2027-01-04, false, Kolejna próba: 4 stycznia 2027.",
+            ", false, Paczka wraca do nadawcy.",
+            ", true, Paczka czeka w sortowni."
+    })
+    @DisplayName("failed delivery mail says what happens next")
+    void showsWhatHappensAfterFailedDelivery(LocalDate nextAttemptDate, boolean requiresIntervention, String nextStep) {
+        Map<String, Object> model = new HashMap<>();
+        model.put(MailModel.TRACKING_NUMBER, TRACKING_NUMBER);
+        model.put(MailModel.NEXT_ATTEMPT_DATE, nextAttemptDate);
+        model.put(MailModel.REQUIRES_INTERVENTION, requiresIntervention);
+
+        assertThat(renderer.render(NotificationType.DELIVERY_FAILED, model).htmlBody()).contains(nextStep);
     }
 
     private static SpringTemplateEngine templateEngine() {
