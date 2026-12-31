@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html lang="pl" xmlns:th="http://www.thymeleaf.org" th:replace="~{mail/layout :: layout(~{::title}, ~{::content})}">
+<head>
+    <title>Nieudane doręczenie</title>
+</head>
+<body>
+<table>
+    <th:block th:fragment="content"
+              th:with="secondSentence=${nextAttemptDate != null}
+                      ? |Kolejna próba: ${#temporals.format(nextAttemptDate, 'd MMMM yyyy')}.|
+                      : (${requiresIntervention}
+                      ? 'Paczka czeka w sortowni. Skontaktujemy się w sprawie dalszych kroków.'
+                      : 'Paczka wraca do nadawcy.')">
+        <tr th:replace="~{mail/fragments/heading :: heading('Status przesyłki', 'Nieudane doręczenie', 'Kurier nie mógł doręczyć paczki.')}"></tr>
+        <tr th:replace="~{mail/fragments/shipment-summary :: summary(false)}"></tr>
+        <tr th:replace="~{mail/fragments/button :: button('Śledź paczkę', |${publicBaseUrl}/track/${trackingNumber}|)}"></tr>
+    </th:block>
+</table>
+</body>
+</html>

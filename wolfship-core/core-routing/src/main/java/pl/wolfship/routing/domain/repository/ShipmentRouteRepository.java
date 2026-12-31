@@ -1,5 +1,6 @@
 package pl.wolfship.routing.domain.repository;
 
+import pl.wolfship.events.RouteDirection;
 import pl.wolfship.routing.domain.model.ShipmentRoute;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
@@ -17,8 +18,9 @@ public interface ShipmentRouteRepository extends JpaRepository<ShipmentRoute, UU
             "JOIN FETCH sr.targetZone tz " +
             "JOIN FETCH tz.hub " +
             "JOIN FETCH sr.hubSequence " +
-            "WHERE sr.shipmentId = :shipmentId")
-    Optional<ShipmentRoute> findByShipmentId(UUID shipmentId);
+            "WHERE sr.shipmentId = :shipmentId " +
+            "AND sr.direction = :direction")
+    Optional<ShipmentRoute> findByShipmentIdAndDirection(UUID shipmentId, RouteDirection direction);
 
-    boolean existsByShipmentId(UUID shipmentId);
+    boolean existsByShipmentIdAndDirection(UUID shipmentId, RouteDirection direction);
 }

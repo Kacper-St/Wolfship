@@ -8,6 +8,7 @@ import pl.wolfship.routing.domain.model.ShipmentRoute;
 import pl.wolfship.routing.domain.model.Zone;
 import pl.wolfship.routing.domain.repository.ShipmentRouteRepository;
 import pl.wolfship.events.RouteCalculatedEvent;
+import pl.wolfship.events.RouteDirection;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.ApplicationEventPublisher;
@@ -62,49 +63,46 @@ public class RoutingService {
         log.info("Source zone: {} → Hub: {}", sourceZone.getName(), sourceZone.getHub().getName());
         log.info("Target zone: {} → Hub: {}", targetZone.getName(), targetZone.getHub().getName());
 
-        List<UUID> hubSequence = hubGraphService.findShortestPath(sourceZone.getHub().getId(), targetZone.getHub().getId()
-        );
-
-        ShipmentRoute route = ShipmentRoute.builder()
-                .shipmentId(shipmentId)
-                .sourceZone(sourceZone)
-                .targetZone(targetZone)
-                .hubSequence(hubSequence)
-                .build();
-
-        ShipmentRoute saved = shipmentRouteRepository.save(route);
-        log.info("Route saved for shipment: {}. Hub sequence: {}", shipmentId, hubSequence.size());
-
-        eventPublisher.publishEvent(new RouteCalculatedEvent(
-                UUID.randomUUID(),
-                Instant.now(clock),
-                saved.getShipmentId(),
-                trackingNumber,
-                sourceZone.getId(),
-                targetZone.getId(),
-                sourceZone.getHub().getId(),
-                targetZone.getHub().getId(),
-                hubSequence,
-                receiverEmail
-        ));
-
-        return saved;
+        return saveRoute(shipmentId, trackingNumber, RouteDirection.OUTBOUND, sourceZone, targetZone, receiverEmail);
     }
 
     /**
-     * Tells whether the route of a shipment has already been stored, so a repeated delivery
+     * Finds the fastest hub path back from the receiver zone to the sender zone, stores it as the return route and
+     * publishes {@link RouteCalculatedEvent}. The zones come from the route to the receiver, so the addresses are
+     * not resolved again. The path is calculated instead of reversed, because travel times between two hubs differ
+     * by direction.
+     *
+     * @param shipmentId     identifier of the returned shipment
+     * @param trackingNumber public tracking number, passed on in the event
+     * @param senderEmail    sender address, passed on in the event
+     * @throws RouteNotFoundException if the shipment has no route to the receiver
+     * @throws pl.wolfship.routing.domain.exception.RouteCalculationException if the hubs are not connected
+     */
+    @Transactional
+    public void calculateReturnRoute(UUID shipmentId, String trackingNumber, String senderEmail) {
+        log.info("Calculating return route for shipment: {}", shipmentId);
+
+        ShipmentRoute outbound = findRoute(shipmentId, RouteDirection.OUTBOUND);
+
+        saveRoute(shipmentId, trackingNumber, RouteDirection.RETURN,
+                outbound.getTargetZone(), outbound.getSourceZone(), senderEmail);
+    }
+
+    /**
+     * Tells whether the route of a shipment in the given direction has already been stored, so a repeated delivery
      * of the same event does not calculate it again.
      *
      * @param shipmentId identifier of the shipment
-     * @return {@code true} if the shipment already has a route
+     * @param direction  direction of the route
+     * @return {@code true} if the shipment already has a route in this direction
      */
     @Transactional(readOnly = true)
-    public boolean hasRoute(UUID shipmentId) {
-        return shipmentRouteRepository.existsByShipmentId(shipmentId);
+    public boolean hasRoute(UUID shipmentId, RouteDirection direction) {
+        return shipmentRouteRepository.existsByShipmentIdAndDirection(shipmentId, direction);
     }
 
     /**
-     * Returns the stored route of a shipment.
+     * Returns the stored route of a shipment to its receiver.
      *
      * @param shipmentId identifier of the shipment
      * @return the route with its zones and hub sequence
@@ -114,8 +112,43 @@ public class RoutingService {
     public RouteResponse getRouteByShipmentId(UUID shipmentId) {
         log.info("Getting route for shipment: {}", shipmentId);
 
-        ShipmentRoute route = shipmentRouteRepository.findByShipmentId(shipmentId)
+        return routingMapper.toRouteResponse(findRoute(shipmentId, RouteDirection.OUTBOUND));
+    }
+
+    private ShipmentRoute findRoute(UUID shipmentId, RouteDirection direction) {
+        return shipmentRouteRepository.findByShipmentIdAndDirection(shipmentId, direction)
                 .orElseThrow(() -> new RouteNotFoundException("Route not found for shipment: " + shipmentId));
-        return routingMapper.toRouteResponse(route);
+    }
+
+    private ShipmentRoute saveRoute(UUID shipmentId, String trackingNumber, RouteDirection direction,
+                                    Zone sourceZone, Zone targetZone, String recipientEmail) {
+        UUID sourceHubId = sourceZone.getHub().getId();
+        UUID targetHubId = targetZone.getHub().getId();
+        List<UUID> hubSequence = hubGraphService.findShortestPath(sourceHubId, targetHubId);
+
+        ShipmentRoute saved = shipmentRouteRepository.save(ShipmentRoute.builder()
+                .shipmentId(shipmentId)
+                .direction(direction)
+                .sourceZone(sourceZone)
+                .targetZone(targetZone)
+                .hubSequence(hubSequence)
+                .build());
+        log.info("{} route saved for shipment: {}. Hub sequence: {}", direction, shipmentId, hubSequence.size());
+
+        eventPublisher.publishEvent(new RouteCalculatedEvent(
+                UUID.randomUUID(),
+                Instant.now(clock),
+                shipmentId,
+                trackingNumber,
+                direction,
+                sourceZone.getId(),
+                targetZone.getId(),
+                sourceHubId,
+                targetHubId,
+                hubSequence,
+                recipientEmail
+        ));
+
+        return saved;
     }
 }

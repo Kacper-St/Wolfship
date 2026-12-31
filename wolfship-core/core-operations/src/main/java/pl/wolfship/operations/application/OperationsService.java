@@ -1,10 +1,13 @@
 package pl.wolfship.operations.application;
 
+import pl.wolfship.common.time.BusinessCalendar;
 import pl.wolfship.operations.api.dto.TaskResponse;
 import pl.wolfship.operations.api.dto.ScanRequest;
 import pl.wolfship.operations.api.mapper.OperationsMapper;
+import pl.wolfship.events.RouteDirection;
 import pl.wolfship.events.ShipmentScannedEvent;
 import pl.wolfship.operations.domain.exception.TaskNotCompletedException;
+import pl.wolfship.operations.domain.exception.TaskNotDueYetException;
 import pl.wolfship.operations.domain.exception.TaskNotFoundException;
 import pl.wolfship.operations.domain.exception.UnauthorizedScanException;
 import pl.wolfship.operations.domain.model.CancelledShipment;
@@ -38,18 +41,21 @@ public class OperationsService {
     private final OperationsMapper operationsMapper;
     private final ApplicationEventPublisher eventPublisher;
     private final CancelledShipmentRepository cancelledShipmentRepository;
+    private final BusinessCalendar calendar;
     private final Clock clock;
 
     /**
      * Completes the next pending task of a shipment and publishes {@link ShipmentScannedEvent} with the stage
-     * the shipment reached. Tasks must be completed in sequence, and only by the courier they are assigned to.
+     * the shipment reached. Tasks must be completed in sequence, only by the courier they are assigned to,
+     * and not before the day they are scheduled for.
      *
      * @param request  scanned tracking number
      * @param userId   identifier of the authenticated courier user
      * @throws pl.wolfship.operations.domain.exception.CourierNotFoundException if the user has no courier profile
      * @throws TaskNotFoundException if the shipment has no pending task
-     * @throws TaskNotCompletedException if the previous task in the sequence is not completed yet
+     * @throws TaskNotCompletedException if the previous task in the sequence is still open
      * @throws UnauthorizedScanException if the task is not assigned to this courier
+     * @throws TaskNotDueYetException if the task is scheduled for a later day
      */
     @Transactional
     public void scanShipment(ScanRequest request, UUID userId) {
@@ -62,14 +68,18 @@ public class OperationsService {
                 .orElseThrow(() -> new TaskNotFoundException("No pending task found for shipment: "
                         + request.trackingNumber()));
 
-        validatePreviousTaskCompleted(task, request.trackingNumber());
+        validatePreviousTaskClosed(task, request.trackingNumber());
 
-        if (task.getCourier() == null || !task.getCourier().getId().equals(courier.getId())) {
+        if (!task.isAssignedTo(courier)) {
             log.warn("Courier {} tried to scan shipment {} but is not authorized", courier.getId(), request.trackingNumber());
             throw new UnauthorizedScanException(request.trackingNumber());
         }
 
-        task.setTaskStatus(TaskStatus.COMPLETED);
+        if (task.isScheduledAfter(calendar.today())) {
+            throw new TaskNotDueYetException(request.trackingNumber(), task.getScheduledFor());
+        }
+
+        task.complete();
         taskRepository.save(task);
 
         TaskCompletionStatus completionStatus = resolveCompletionStatus(task);
@@ -79,18 +89,20 @@ public class OperationsService {
                 Instant.now(clock),
                 task.getShipmentId(),
                 task.getTrackingNumber(),
+                task.getDirection(),
                 completionStatus,
                 task.getSequenceOrder(),
                 courier.getId(),
+                resolveHubId(task),
                 resolveLocation(task),
-                task.getReceiverEmail()
+                task.getRecipientEmail()
         ));
 
         log.info("Shipment {} scanned successfully.", request.trackingNumber());
     }
 
     /**
-     * Returns the open tasks assigned to the authenticated courier.
+     * Returns the open tasks assigned to the authenticated courier, without tasks scheduled for a later day.
      *
      * @param userId identifier of the authenticated courier user
      * @return open tasks of the courier
@@ -102,7 +114,7 @@ public class OperationsService {
 
         Courier courier = courierService.getCourierByUserId(userId);
 
-        return taskRepository.findActiveByCourierId(courier.getId())
+        return taskRepository.findActiveByCourierId(courier.getId(), calendar.today())
                 .stream()
                 .map(operationsMapper::toTaskResponse)
                 .toList();
@@ -126,16 +138,19 @@ public class OperationsService {
     /**
      * Records the shipment as cancelled and cancels its pending tasks. The record is kept because cancellation
      * can arrive before the tasks exist; {@link CourierService#createTasksForRoute} checks it and skips planning.
+     * Takes the shipment lock first, so planning that runs at the same time cannot leave tasks behind.
      *
      * @param shipmentId identifier of the cancelled shipment
      */
     @Transactional
     public void cancelShipmentOperations(UUID shipmentId) {
+        taskRepository.lockShipment(shipmentId);
+
         cancelledShipmentRepository.save(new CancelledShipment(shipmentId, Instant.now(clock)));
 
         List<Task> pendingTasks = taskRepository.findAllByShipmentIdAndTaskStatus(shipmentId, TaskStatus.PENDING);
         for (Task task : pendingTasks) {
-            task.setTaskStatus(TaskStatus.CANCELLED);
+            task.cancel();
         }
 
         log.info("Shipment {} recorded as cancelled, {} pending tasks cancelled", shipmentId, pendingTasks.size());
@@ -147,7 +162,17 @@ public class OperationsService {
             case HUB_DROPOFF -> TaskCompletionStatus.IN_HUB;
             case LINE_HAUL -> TaskCompletionStatus.IN_TRANSIT;
             case HUB_PICKUP -> TaskCompletionStatus.OUT_FOR_DELIVERY;
-            case DELIVERY -> TaskCompletionStatus.DELIVERED;
+            case DELIVERY -> task.getDirection() == RouteDirection.RETURN
+                    ? TaskCompletionStatus.RETURNED_TO_SENDER
+                    : TaskCompletionStatus.DELIVERED;
+        };
+    }
+
+    private UUID resolveHubId(Task task) {
+        return switch (task.getTaskType()) {
+            case HUB_DROPOFF, LINE_HAUL -> task.getTargetHubId();
+            case HUB_PICKUP -> task.getSourceHubId();
+            case PICKUP, DELIVERY -> null;
         };
     }
 
@@ -157,11 +182,11 @@ public class OperationsService {
             case HUB_DROPOFF -> "Hub " + task.getTargetHubId();
             case HUB_PICKUP -> "Hub " + task.getSourceHubId();
             case LINE_HAUL -> "Trasa " + task.getSourceHubId() + " → " + task.getTargetHubId();
-            case DELIVERY -> "Strefa odbiorcy";
+            case DELIVERY -> task.getDirection() == RouteDirection.RETURN ? "Strefa nadawcy" : "Strefa odbiorcy";
         };
     }
 
-    private void validatePreviousTaskCompleted(Task currentTask, String trackingNumber) {
+    private void validatePreviousTaskClosed(Task currentTask, String trackingNumber) {
         if (currentTask.getSequenceOrder() == 1) {
             return;
         }
@@ -171,7 +196,7 @@ public class OperationsService {
                         currentTask.getSequenceOrder() - 1)
                 .orElseThrow(() -> new TaskNotFoundException("Previous task not found for shipment: " + trackingNumber));
 
-        if (previousTask.getTaskStatus() != TaskStatus.COMPLETED) {
+        if (previousTask.getTaskStatus() == TaskStatus.PENDING) {
             log.warn("Cannot scan shipment {} — previous task {} is still {}", trackingNumber, previousTask.getTaskType(),
                     previousTask.getTaskStatus());
 

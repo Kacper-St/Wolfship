@@ -1,0 +1,15 @@
+{
+  "eventId": "7b2d4f61-8c3e-4a95-b0d7-1e6f9a2c4b83",
+  "occurredAt": "2026-12-30T15:20:00Z",
+  "shipmentId": "a1b2c3d4-e5f6-4a7b-8c9d-0e1f2a3b4c5d",
+  "trackingNumber": "WLF-20261229-RET00001",
+  "direction": "OUTBOUND",
+  "taskSequence": 5,
+  "attemptNumber": 1,
+  "reason": "RECIPIENT_ABSENT",
+  "courierId": "2d7b9f4c-3e8a-4c1d-b6f2-5a9e1c7d3b55",
+  "nextAttemptDate": "2026-12-31",
+  "returnToSender": false,
+  "requiresIntervention": false,
+  "recipientEmail": "receiver@example.com"
+}

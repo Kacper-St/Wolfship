@@ -1,5 +1,6 @@
 package pl.wolfship.shipping.integration;
 
+import pl.wolfship.events.DeliveryFailureReason;
 import pl.wolfship.operations.domain.model.Task;
 import pl.wolfship.operations.domain.model.TaskStatus;
 import pl.wolfship.operations.domain.model.TaskType;
@@ -16,6 +17,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.jdbc.core.JdbcTemplate;
 
 import java.time.Clock;
 import java.time.Duration;
@@ -28,6 +30,7 @@ import java.util.UUID;
 
 import static pl.wolfship.support.GeocodingStubs.KRAKOW;
 import static pl.wolfship.support.GeocodingStubs.WARSAW;
+import static pl.wolfship.support.GeocodingStubs.WARSAW_POINT;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.awaitility.Awaitility.await;
 
@@ -45,6 +48,7 @@ class ShipmentLifecycleIntegrationTest extends IntegrationTest {
     @Autowired private UserSeeder userSeeder;
     @Autowired private TaskRepository taskRepository;
     @Autowired private Clock clock;
+    @Autowired private JdbcTemplate jdbcTemplate;
 
     @BeforeEach
     void seedCouriers() {
@@ -72,7 +76,7 @@ class ShipmentLifecycleIntegrationTest extends IntegrationTest {
 
         Optional<Task> nextTask = nextPendingTask(trackingNumber);
         while (nextTask.isPresent()) {
-            scanAndAwaitStatus(senderToken, trackingNumber, nextTask.get());
+            scanAndAwaitStatus(senderToken, trackingNumber, STATUS_AFTER_SCAN.get(nextTask.get().getTaskType()));
             nextTask = nextPendingTask(trackingNumber);
         }
 
@@ -84,18 +88,89 @@ class ShipmentLifecycleIntegrationTest extends IntegrationTest {
         assertPublicHistory(trackingNumber);
     }
 
+    @Test
+    @DisplayName("shipment refused on the second delivery attempt travels back to the sender")
+    void undeliveredShipmentReturnsToSender() {
+        String senderToken = api.register("sender-" + UUID.randomUUID() + "@test.com");
+        String trackingNumber = api.createShipment(senderToken, WARSAW, KRAKOW).getBody().trackingNumber();
+        await().atMost(ASYNC_TIMEOUT).until(() -> nextPendingTask(trackingNumber).isPresent());
+
+        Task firstDelivery = scanUntilDelivery(senderToken, trackingNumber);
+        String otherCourierToken = api.login(userSeeder.zoneCourierEmail(WARSAW_POINT), UserSeeder.PASSWORD);
+        assertThat(api.reportFailedAttempt(otherCourierToken, firstDelivery.getId(), DeliveryFailureReason.REFUSED)
+                .getStatusCode()).isEqualTo(HttpStatus.FORBIDDEN);
+
+        String courierToken = api.login(userSeeder.courierEmailForNextTask(trackingNumber), UserSeeder.PASSWORD);
+        failDelivery(courierToken, firstDelivery, DeliveryFailureReason.RECIPIENT_ABSENT);
+        awaitStatus(senderToken, trackingNumber, ShipmentStatus.DELIVERY_FAILED);
+        LocalDate nextAttemptDate = nextPendingTask(trackingNumber).orElseThrow().getScheduledFor();
+        assertThat(api.scan(courierToken, trackingNumber).getStatusCode()).isEqualTo(HttpStatus.CONFLICT);
+
+        moveNextAttemptToToday(trackingNumber);
+        Task secondDelivery = scanUntilDelivery(senderToken, trackingNumber);
+        failDelivery(courierToken, secondDelivery, DeliveryFailureReason.REFUSED);
+        awaitStatus(senderToken, trackingNumber, ShipmentStatus.RETURNING_TO_SENDER);
+
+        await().atMost(ASYNC_TIMEOUT).until(() -> nextPendingTask(trackingNumber).isPresent());
+        Optional<Task> returnTask = nextPendingTask(trackingNumber);
+        while (returnTask.isPresent()) {
+            TaskType taskType = returnTask.get().getTaskType();
+            assertThat(taskType).isNotEqualTo(TaskType.PICKUP);
+            scanAndAwaitStatus(senderToken, trackingNumber, taskType == TaskType.DELIVERY
+                    ? ShipmentStatus.RETURNED_TO_SENDER
+                    : ShipmentStatus.RETURNING_TO_SENDER);
+            returnTask = nextPendingTask(trackingNumber);
+        }
+
+        awaitStatus(senderToken, trackingNumber, ShipmentStatus.RETURNED_TO_SENDER);
+        assertReturnHistory(trackingNumber, nextAttemptDate);
+    }
+
+    private Task scanUntilDelivery(String senderToken, String trackingNumber) {
+        Task nextTask = nextPendingTask(trackingNumber).orElseThrow();
+        while (nextTask.getTaskType() != TaskType.DELIVERY) {
+            scanAndAwaitStatus(senderToken, trackingNumber, STATUS_AFTER_SCAN.get(nextTask.getTaskType()));
+            nextTask = nextPendingTask(trackingNumber).orElseThrow();
+        }
+        return nextTask;
+    }
+
+    private void failDelivery(String courierToken, Task delivery, DeliveryFailureReason reason) {
+        assertThat(api.reportFailedAttempt(courierToken, delivery.getId(), reason).getStatusCode())
+                .isEqualTo(HttpStatus.CREATED);
+    }
+
+    private void moveNextAttemptToToday(String trackingNumber) {
+        jdbcTemplate.update("UPDATE tasks SET scheduled_for = ? WHERE tracking_number = ? AND scheduled_for IS NOT NULL",
+                LocalDate.now(clock), trackingNumber);
+    }
+
     private Optional<Task> nextPendingTask(String trackingNumber) {
         return taskRepository.findFirstByTrackingNumberAndTaskStatusOrderBySequenceOrder(trackingNumber, TaskStatus.PENDING);
     }
 
-    private void scanAndAwaitStatus(String senderToken, String trackingNumber, Task task) {
+    private void scanAndAwaitStatus(String senderToken, String trackingNumber, ShipmentStatus expected) {
         String courierToken = api.login(userSeeder.courierEmailForNextTask(trackingNumber), UserSeeder.PASSWORD);
 
         assertThat(api.scan(courierToken, trackingNumber).getStatusCode()).isEqualTo(HttpStatus.OK);
 
-        ShipmentStatus expected = STATUS_AFTER_SCAN.get(task.getTaskType());
+        awaitStatus(senderToken, trackingNumber, expected);
+    }
+
+    private void awaitStatus(String senderToken, String trackingNumber, ShipmentStatus expected) {
         await().atMost(ASYNC_TIMEOUT).untilAsserted(() ->
                 assertThat(api.getShipment(senderToken, trackingNumber).getBody().status()).isEqualTo(expected));
+    }
+
+    private void assertReturnHistory(String trackingNumber, LocalDate nextAttemptDate) {
+        String failedAttempt = "Nieudana próba doręczenia: brak odbiorcy. Kolejna próba: "
+                + nextAttemptDate.format(DateTimeFormatter.ofPattern("dd.MM.yyyy"));
+        await().atMost(ASYNC_TIMEOUT).untilAsserted(() -> {
+            List<String> descriptions = JsonPath.read(api.trackingHistory(trackingNumber).getBody(), "$[*].description");
+            assertThat(descriptions)
+                    .contains(failedAttempt)
+                    .anySatisfy(description -> assertThat(description).startsWith("Zwrot do nadawcy: "));
+        });
     }
 
     private void assertPublicHistory(String trackingNumber) {

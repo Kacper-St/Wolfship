@@ -1,5 +1,6 @@
 package pl.wolfship.tracking.application;
 
+import pl.wolfship.events.RouteDirection;
 import pl.wolfship.tracking.api.dto.TrackingEventResponse;
 import pl.wolfship.tracking.api.mapper.TrackingMapper;
 import pl.wolfship.tracking.domain.exception.TrackingEventNotFoundException;
@@ -20,6 +21,8 @@ import java.util.List;
 @Service
 @RequiredArgsConstructor
 public class TrackingService {
+
+    private static final String RETURN_PREFIX = "Zwrot do nadawcy: ";
 
     private final TrackingEventRepository trackingEventRepository;
     private final TrackingMapper trackingMapper;
@@ -45,7 +48,8 @@ public class TrackingService {
                 .shipmentId(command.shipmentId())
                 .trackingNumber(command.trackingNumber())
                 .status(command.status())
-                .description(command.status().getDescription())
+                .description(describe(command))
+                .hubId(command.hubId())
                 .location(command.location())
                 .build();
 
@@ -76,5 +80,12 @@ public class TrackingService {
         return events.stream()
                 .map(trackingMapper::toResponse)
                 .toList();
+    }
+
+    private String describe(TrackingEventCommand command) {
+        String description = command.description() != null
+                ? command.description()
+                : command.status().getDescription();
+        return command.direction() == RouteDirection.RETURN ? RETURN_PREFIX + description : description;
     }
 }

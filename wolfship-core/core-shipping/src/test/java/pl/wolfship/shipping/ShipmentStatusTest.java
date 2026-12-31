@@ -16,25 +16,32 @@ import java.util.Set;
 import static pl.wolfship.shipping.domain.model.ShipmentStatus.CANCELLED;
 import static pl.wolfship.shipping.domain.model.ShipmentStatus.CREATED;
 import static pl.wolfship.shipping.domain.model.ShipmentStatus.DELIVERED;
+import static pl.wolfship.shipping.domain.model.ShipmentStatus.DELIVERY_FAILED;
 import static pl.wolfship.shipping.domain.model.ShipmentStatus.IN_HUB;
 import static pl.wolfship.shipping.domain.model.ShipmentStatus.IN_TRANSIT;
 import static pl.wolfship.shipping.domain.model.ShipmentStatus.OUT_FOR_DELIVERY;
 import static pl.wolfship.shipping.domain.model.ShipmentStatus.PICKED_UP;
+import static pl.wolfship.shipping.domain.model.ShipmentStatus.RETURNED_TO_SENDER;
+import static pl.wolfship.shipping.domain.model.ShipmentStatus.RETURNING_TO_SENDER;
 import static pl.wolfship.shipping.domain.model.ShipmentStatus.ROUTING_FAILED;
+import static java.util.Map.entry;
 import static org.assertj.core.api.Assertions.assertThat;
 
 @DisplayName("ShipmentStatus")
 class ShipmentStatusTest {
 
-    private static final Map<ShipmentStatus, Set<ShipmentStatus>> ALLOWED_TRANSITIONS = Map.of(
-            CREATED, EnumSet.of(PICKED_UP, CANCELLED, ROUTING_FAILED),
-            ROUTING_FAILED, EnumSet.of(CANCELLED),
-            PICKED_UP, EnumSet.of(IN_HUB),
-            IN_HUB, EnumSet.of(IN_TRANSIT, OUT_FOR_DELIVERY),
-            IN_TRANSIT, EnumSet.of(IN_TRANSIT, IN_HUB, OUT_FOR_DELIVERY),
-            OUT_FOR_DELIVERY, EnumSet.of(DELIVERED),
-            DELIVERED, EnumSet.noneOf(ShipmentStatus.class),
-            CANCELLED, EnumSet.noneOf(ShipmentStatus.class));
+    private static final Map<ShipmentStatus, Set<ShipmentStatus>> ALLOWED_TRANSITIONS = Map.ofEntries(
+            entry(CREATED, EnumSet.of(PICKED_UP, CANCELLED, ROUTING_FAILED)),
+            entry(ROUTING_FAILED, EnumSet.of(CANCELLED)),
+            entry(PICKED_UP, EnumSet.of(IN_HUB)),
+            entry(IN_HUB, EnumSet.of(IN_TRANSIT, OUT_FOR_DELIVERY)),
+            entry(IN_TRANSIT, EnumSet.of(IN_TRANSIT, IN_HUB, OUT_FOR_DELIVERY)),
+            entry(OUT_FOR_DELIVERY, EnumSet.of(DELIVERED, DELIVERY_FAILED, RETURNING_TO_SENDER)),
+            entry(DELIVERY_FAILED, EnumSet.of(OUT_FOR_DELIVERY, RETURNING_TO_SENDER)),
+            entry(RETURNING_TO_SENDER, EnumSet.of(RETURNED_TO_SENDER)),
+            entry(DELIVERED, EnumSet.noneOf(ShipmentStatus.class)),
+            entry(RETURNED_TO_SENDER, EnumSet.noneOf(ShipmentStatus.class)),
+            entry(CANCELLED, EnumSet.noneOf(ShipmentStatus.class)));
 
     static List<Arguments> allStatusPairs() {
         List<Arguments> pairs = new ArrayList<>();
@@ -54,7 +61,7 @@ class ShipmentStatusTest {
     }
 
     @ParameterizedTest
-    @EnumSource(value = ShipmentStatus.class, names = {"DELIVERED", "CANCELLED"})
+    @EnumSource(value = ShipmentStatus.class, names = {"DELIVERED", "RETURNED_TO_SENDER", "CANCELLED"})
     @DisplayName("final statuses have no outgoing transitions")
     void finalStatusesHaveNoTransitions(ShipmentStatus finalStatus) {
         for (ShipmentStatus target : ShipmentStatus.values()) {

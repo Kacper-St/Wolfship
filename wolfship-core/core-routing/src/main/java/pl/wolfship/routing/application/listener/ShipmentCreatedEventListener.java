@@ -4,6 +4,7 @@ import pl.wolfship.routing.application.RoutingService;
 import pl.wolfship.routing.domain.exception.RouteCalculationException;
 import pl.wolfship.routing.domain.exception.ZoneNotFoundException;
 import pl.wolfship.events.RouteCalculationFailedEvent;
+import pl.wolfship.events.RouteDirection;
 import pl.wolfship.events.ShipmentCreatedEvent;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -36,7 +37,7 @@ public class ShipmentCreatedEventListener {
      */
     @ApplicationModuleListener
     public void onShipmentCreated(ShipmentCreatedEvent event) {
-        if (routingService.hasRoute(event.shipmentId())) {
+        if (routingService.hasRoute(event.shipmentId(), RouteDirection.OUTBOUND)) {
             log.debug("Route for shipment {} already exists, skipping repeated event", event.trackingNumber());
             return;
         }

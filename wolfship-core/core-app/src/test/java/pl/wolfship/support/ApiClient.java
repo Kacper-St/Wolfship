@@ -1,5 +1,6 @@
 package pl.wolfship.support;
 
+import pl.wolfship.events.DeliveryFailureReason;
 import pl.wolfship.shipping.api.dto.QuoteResponse;
 import pl.wolfship.shipping.api.dto.ShipmentResponse;
 import pl.wolfship.users.api.dto.UserResponse;
@@ -85,6 +86,16 @@ public class ApiClient {
                 .header(HttpHeaders.AUTHORIZATION, BEARER_PREFIX + token)
                 .contentType(MediaType.APPLICATION_JSON)
                 .body(Map.of("trackingNumber", trackingNumber))
+                .retrieve()
+                .toBodilessEntity();
+    }
+
+    public ResponseEntity<Void> reportFailedAttempt(String token, UUID taskId, DeliveryFailureReason reason) {
+        return restClient.post()
+                .uri("/api/v1/operations/tasks/{taskId}/failed-attempts", taskId)
+                .headers(headers -> authorize(headers, token))
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(Map.of("reason", reason))
                 .retrieve()
                 .toBodilessEntity();
     }

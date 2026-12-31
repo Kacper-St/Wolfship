@@ -27,6 +27,8 @@ public class ShipmentScannedTrackingListener {
                 .shipmentId(event.shipmentId())
                 .trackingNumber(event.trackingNumber())
                 .status(mapToTrackingStatus(event.completionStatus()))
+                .direction(event.direction())
+                .hubId(event.hubId())
                 .location(event.location())
                 .build());
     }
@@ -38,6 +40,7 @@ public class ShipmentScannedTrackingListener {
             case IN_TRANSIT -> TrackingStatus.IN_TRANSIT;
             case OUT_FOR_DELIVERY -> TrackingStatus.OUT_FOR_DELIVERY;
             case DELIVERED -> TrackingStatus.DELIVERED;
+            case RETURNED_TO_SENDER -> TrackingStatus.RETURNED_TO_SENDER;
         };
     }
 }

@@ -2,13 +2,21 @@ package pl.wolfship.operations.api;
 
 import pl.wolfship.operations.api.dto.AssignCourierRequest;
 import pl.wolfship.operations.api.dto.CourierResponse;
+import pl.wolfship.operations.api.dto.DeliveryAttemptResponse;
+import pl.wolfship.operations.api.dto.EscalationResponse;
+import pl.wolfship.operations.api.dto.FailedAttemptRequest;
 import pl.wolfship.operations.api.dto.ScanRequest;
 import pl.wolfship.operations.api.dto.TaskResponse;
 import pl.wolfship.operations.application.CourierService;
+import pl.wolfship.operations.application.DeliveryAttemptService;
 import pl.wolfship.operations.application.OperationsService;
 import pl.wolfship.common.security.Requester;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.web.PageableDefault;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -24,6 +32,7 @@ public class OperationsController {
 
     private final OperationsService operationsService;
     private final CourierService courierService;
+    private final DeliveryAttemptService deliveryAttemptService;
 
     @PostMapping("/scan")
     @PreAuthorize("hasRole('COURIER')")
@@ -33,10 +42,26 @@ public class OperationsController {
         return ResponseEntity.ok().build();
     }
 
+    @PostMapping("/tasks/{taskId}/failed-attempts")
+    @PreAuthorize("hasRole('COURIER')")
+    public ResponseEntity<DeliveryAttemptResponse> reportFailedAttempt(@PathVariable UUID taskId,
+                                                                       @Valid @RequestBody FailedAttemptRequest request,
+                                                                       Requester requester) {
+        return ResponseEntity.status(HttpStatus.CREATED)
+                .body(deliveryAttemptService.reportFailure(taskId, request, requester.id()));
+    }
+
     @GetMapping("/my-tasks")
     @PreAuthorize("hasRole('COURIER')")
     public ResponseEntity<List<TaskResponse>> getMyTasks(Requester requester) {
         return ResponseEntity.ok(operationsService.getMyCourierTasks(requester.id()));
+    }
+
+    @GetMapping("/escalations")
+    @PreAuthorize("hasRole('ADMIN')")
+    public ResponseEntity<Page<EscalationResponse>> getEscalations(
+            @PageableDefault(size = 20, sort = "attemptedAt", direction = Sort.Direction.DESC) Pageable pageable) {
+        return ResponseEntity.ok(deliveryAttemptService.getEscalations(pageable));
     }
 
     @GetMapping("/unassigned-tasks")

@@ -17,6 +17,7 @@ public final class TaskBuilder {
     private TaskType type = TaskType.PICKUP;
     private TaskStatus status = TaskStatus.PENDING;
     private int sequenceOrder = 1;
+    private UUID sourceHubId;
 
     private TaskBuilder() {
     }
@@ -55,6 +56,11 @@ public final class TaskBuilder {
         return this;
     }
 
+    public TaskBuilder withSourceHubId(UUID sourceHubId) {
+        this.sourceHubId = sourceHubId;
+        return this;
+    }
+
     public Task build() {
         return Task.builder()
                 .id(UUID.randomUUID())
@@ -64,7 +70,8 @@ public final class TaskBuilder {
                 .taskType(type)
                 .taskStatus(status)
                 .sequenceOrder(sequenceOrder)
-                .receiverEmail("receiver@test.com")
+                .sourceHubId(sourceHubId)
+                .recipientEmail("receiver@test.com")
                 .build();
     }
 }

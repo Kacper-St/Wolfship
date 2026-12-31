@@ -5,6 +5,6 @@ import org.springframework.http.HttpStatus;
 
 public class TaskNotCompletedException extends BaseBusinessException {
     public TaskNotCompletedException(String trackingNumber, String previousTaskType) {
-        super("Cannot scan shipment " + trackingNumber + " — previous task not completed: " + previousTaskType, HttpStatus.CONFLICT);
+        super("Previous task of shipment " + trackingNumber + " is not completed: " + previousTaskType, HttpStatus.CONFLICT);
     }
 }

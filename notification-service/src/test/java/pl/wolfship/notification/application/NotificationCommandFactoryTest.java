@@ -4,6 +4,9 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import pl.wolfship.events.DeliveryAttemptFailedEvent;
+import pl.wolfship.events.DeliveryFailureReason;
+import pl.wolfship.events.RouteDirection;
 import pl.wolfship.events.ShipmentScannedEvent;
 import pl.wolfship.events.TaskCompletionStatus;
 import pl.wolfship.notification.domain.model.Audience;
@@ -11,6 +14,7 @@ import pl.wolfship.notification.domain.model.NotificationType;
 import pl.wolfship.notification.mail.MailModel;
 
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -19,6 +23,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 class NotificationCommandFactoryTest {
 
     private static final String RECEIVER_EMAIL = "receiver@test.com";
+    private static final String TRACKING_NUMBER = "WLF-20261216-3F9A1C7E";
+    private static final Instant OCCURRED_AT = Instant.parse("2026-12-16T10:00:00Z");
 
     private final NotificationCommandFactory factory = new NotificationCommandFactory();
 
@@ -31,7 +37,7 @@ class NotificationCommandFactoryTest {
     })
     @DisplayName("announces each mailed stage to the receiver with its progress step")
     void announcesMailedStage(TaskCompletionStatus status, int reachedStep) {
-        assertThat(factory.from(scannedEvent(status))).hasValueSatisfying(command -> {
+        assertThat(factory.from(scannedEvent(RouteDirection.OUTBOUND, status))).hasValueSatisfying(command -> {
             assertThat(command.type()).isEqualTo(NotificationType.SHIPMENT_STATUS_CHANGED);
             assertThat(command.audience()).isEqualTo(Audience.RECEIVER);
             assertThat(command.recipient()).isEqualTo(RECEIVER_EMAIL);
@@ -42,11 +48,41 @@ class NotificationCommandFactoryTest {
     @Test
     @DisplayName("does not announce transfers between hubs")
     void skipsTransferBetweenHubs() {
-        assertThat(factory.from(scannedEvent(TaskCompletionStatus.IN_TRANSIT))).isEmpty();
+        assertThat(factory.from(scannedEvent(RouteDirection.OUTBOUND, TaskCompletionStatus.IN_TRANSIT))).isEmpty();
     }
 
-    private static ShipmentScannedEvent scannedEvent(TaskCompletionStatus status) {
-        return new ShipmentScannedEvent(UUID.randomUUID(), Instant.parse("2026-12-16T10:00:00Z"), UUID.randomUUID(),
-                "WLF-20261216-3F9A1C7E", status, 1, UUID.randomUUID(), "Hub 1", RECEIVER_EMAIL);
+    @Test
+    @DisplayName("announces only the end of a return, to the sender")
+    void announcesOnlyFinishedReturn() {
+        assertThat(factory.from(scannedEvent(RouteDirection.RETURN, TaskCompletionStatus.IN_HUB))).isEmpty();
+        assertThat(factory.from(scannedEvent(RouteDirection.RETURN, TaskCompletionStatus.RETURNED_TO_SENDER)))
+                .hasValueSatisfying(command -> {
+                    assertThat(command.type()).isEqualTo(NotificationType.RETURNED_TO_SENDER);
+                    assertThat(command.audience()).isEqualTo(Audience.SENDER);
+                });
+    }
+
+    @ParameterizedTest(name = "{0} -> {1}")
+    @CsvSource({
+            "OUTBOUND, RECEIVER",
+            "RETURN, SENDER"
+    })
+    @DisplayName("announces a failed attempt to the person the shipment was being delivered to")
+    void announcesFailedAttempt(RouteDirection direction, Audience audience) {
+        DeliveryAttemptFailedEvent event = new DeliveryAttemptFailedEvent(UUID.randomUUID(), OCCURRED_AT,
+                UUID.randomUUID(), TRACKING_NUMBER, direction, 5, 1, DeliveryFailureReason.RECIPIENT_ABSENT,
+                UUID.randomUUID(), LocalDate.of(2026, 12, 17), false, false, RECEIVER_EMAIL);
+
+        NotificationCommand command = factory.from(event);
+
+        assertThat(command.type()).isEqualTo(NotificationType.DELIVERY_FAILED);
+        assertThat(command.audience()).isEqualTo(audience);
+        assertThat(command.recipient()).isEqualTo(RECEIVER_EMAIL);
+    }
+
+    private static ShipmentScannedEvent scannedEvent(RouteDirection direction, TaskCompletionStatus status) {
+        return new ShipmentScannedEvent(UUID.randomUUID(), OCCURRED_AT, UUID.randomUUID(),
+                TRACKING_NUMBER, direction, status, 1, UUID.randomUUID(), UUID.randomUUID(),
+                "Hub 1", RECEIVER_EMAIL);
     }
 }

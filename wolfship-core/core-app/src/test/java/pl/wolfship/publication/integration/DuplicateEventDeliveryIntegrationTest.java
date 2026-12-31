@@ -1,6 +1,7 @@
 package pl.wolfship.publication.integration;
 
 import pl.wolfship.events.RouteCalculatedEvent;
+import pl.wolfship.events.RouteDirection;
 import pl.wolfship.events.ShipmentCreatedEvent;
 import pl.wolfship.support.IntegrationTest;
 import org.junit.jupiter.api.DisplayName;
@@ -74,7 +75,7 @@ class DuplicateEventDeliveryIntegrationTest extends IntegrationTest {
 
     private static RouteCalculatedEvent routeCalculated(UUID shipmentId) {
         UUID hubId = UUID.randomUUID();
-        return new RouteCalculatedEvent(UUID.randomUUID(), OCCURRED_AT, shipmentId, TRACKING_NUMBER,
+        return new RouteCalculatedEvent(UUID.randomUUID(), OCCURRED_AT, shipmentId, TRACKING_NUMBER, RouteDirection.OUTBOUND,
                 UUID.randomUUID(), UUID.randomUUID(), hubId, hubId, List.of(hubId), RECEIVER_EMAIL);
     }
 

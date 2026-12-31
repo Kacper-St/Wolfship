@@ -38,6 +38,8 @@ public class TrackingEvent {
     @Column(length = 255)
     private String location;
 
+    private UUID hubId;
+
     @Column(name = "event_id", unique = true)
     private UUID sourceEventId;
 

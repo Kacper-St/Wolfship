@@ -9,5 +9,6 @@ public enum TaskCompletionStatus {
     IN_HUB,
     IN_TRANSIT,
     OUT_FOR_DELIVERY,
-    DELIVERED
+    DELIVERED,
+    RETURNED_TO_SENDER
 }

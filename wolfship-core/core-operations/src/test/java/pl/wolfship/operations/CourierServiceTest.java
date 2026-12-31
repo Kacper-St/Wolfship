@@ -3,6 +3,7 @@ package pl.wolfship.operations;
 import pl.wolfship.operations.api.dto.AssignCourierRequest;
 import pl.wolfship.operations.api.mapper.OperationsMapper;
 import pl.wolfship.operations.application.CourierService;
+import pl.wolfship.operations.application.TaskChainPlanner;
 import pl.wolfship.operations.domain.exception.CourierAlreadyExistsException;
 import pl.wolfship.operations.domain.exception.InvalidCourierAssignmentException;
 import pl.wolfship.operations.domain.model.*;
@@ -10,6 +11,7 @@ import pl.wolfship.operations.domain.repository.CancelledShipmentRepository;
 import pl.wolfship.operations.domain.repository.CourierRepository;
 import pl.wolfship.operations.domain.repository.TaskRepository;
 import pl.wolfship.events.RouteCalculatedEvent;
+import pl.wolfship.events.RouteDirection;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
@@ -51,7 +53,8 @@ class CourierServiceTest {
     @BeforeEach
     void setUp() {
         courierService = new CourierService(
-                courierRepository, taskRepository, operationsMapper, cancelledShipmentRepository);
+                courierRepository, taskRepository, new TaskChainPlanner(), operationsMapper,
+                cancelledShipmentRepository);
     }
 
     private Courier anyCourier() {
@@ -72,7 +75,7 @@ class CourierServiceTest {
             // given
             List<UUID> hubSequence = List.of(hubWAW, hubLOD, hubKTW, hubKRK);
             RouteCalculatedEvent event = new RouteCalculatedEvent(
-                    UUID.randomUUID(), Instant.now(), shipmentId, "WLF-123",
+                    UUID.randomUUID(), Instant.now(), shipmentId, "WLF-123", RouteDirection.OUTBOUND,
                     sourceZoneId, targetZoneId,
                     hubWAW, hubKRK,
                     hubSequence, "receiver@test.com");
@@ -115,7 +118,7 @@ class CourierServiceTest {
             // given
             List<UUID> hubSequence = List.of(hubWAW, hubLOD);
             RouteCalculatedEvent event = new RouteCalculatedEvent(
-                    UUID.randomUUID(), Instant.now(), shipmentId, "WLF-456",
+                    UUID.randomUUID(), Instant.now(), shipmentId, "WLF-456", RouteDirection.OUTBOUND,
                     sourceZoneId, targetZoneId,
                     hubWAW, hubLOD,
                     hubSequence, "receiver@test.com");
@@ -148,7 +151,7 @@ class CourierServiceTest {
         @DisplayName("should not create tasks for shipment cancelled before routing finished")
         void shouldSkipCancelledShipment() {
             RouteCalculatedEvent event = new RouteCalculatedEvent(
-                    UUID.randomUUID(), Instant.now(), shipmentId, "WLF-789",
+                    UUID.randomUUID(), Instant.now(), shipmentId, "WLF-789", RouteDirection.OUTBOUND,
                     sourceZoneId, targetZoneId,
                     hubWAW, hubLOD,
                     List.of(hubWAW, hubLOD), "receiver@test.com");
@@ -156,7 +159,8 @@ class CourierServiceTest {
 
             courierService.createTasksForRoute(event);
 
-            verifyNoInteractions(courierRepository, taskRepository);
+            verifyNoInteractions(courierRepository);
+            verify(taskRepository, never()).saveAll(any());
         }
     }
 

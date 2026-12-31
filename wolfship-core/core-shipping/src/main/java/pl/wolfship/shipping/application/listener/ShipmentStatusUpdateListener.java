@@ -1,5 +1,6 @@
 package pl.wolfship.shipping.application.listener;
 
+import pl.wolfship.events.RouteDirection;
 import pl.wolfship.events.ShipmentScannedEvent;
 import pl.wolfship.events.TaskCompletionStatus;
 import pl.wolfship.shipping.domain.exception.ShipmentNotFoundException;
@@ -29,6 +30,7 @@ public class ShipmentStatusUpdateListener {
      * shipment are resolved by optimistic locking and retried. Scans are applied in task order: a repeated
      * or older scan, or a late scan of a shipment in a terminal status, is ignored, and a scan that arrives
      * before an earlier one fails, so the publication is resubmitted once the earlier scan has been applied.
+     * Scans on the way back to the sender keep the status until the shipment is handed over.
      *
      * @param event scan reported by the operations module
      * @throws ShipmentNotFoundException if the shipment does not exist
@@ -42,21 +44,26 @@ public class ShipmentStatusUpdateListener {
             multiplier = 2
     )
     public void onShipmentScanned(ShipmentScannedEvent event) {
-        log.info("Updating shipment status: {} → {}", event.trackingNumber(), event.completionStatus());
+        log.info("Applying scan of shipment: {} → {}", event.trackingNumber(), event.completionStatus());
 
         Shipment shipment = shipmentRepository
                 .findByTrackingNumber(new TrackingNumber(event.trackingNumber()))
                 .orElseThrow(() -> new ShipmentNotFoundException("Shipment not found: " + event.trackingNumber()));
 
-        ShipmentStatus newStatus = mapToShipmentStatus(event.completionStatus());
-        if (!shipment.applyScan(event.taskSequence(), newStatus, clock)) {
+        if (!shipment.applyScan(event.taskSequence(), resolveTargetStatus(event), clock)) {
             log.debug("Ignoring scan of task {} for shipment {} in status {}, last applied task {}",
                     event.taskSequence(), event.trackingNumber(), shipment.getStatus(), shipment.getLastTaskSequence());
             return;
         }
 
         shipmentRepository.save(shipment);
-        log.info("Shipment {} status updated to: {}", event.trackingNumber(), newStatus);
+        log.info("Shipment {} status after scan: {}", event.trackingNumber(), shipment.getStatus());
+    }
+
+    private ShipmentStatus resolveTargetStatus(ShipmentScannedEvent event) {
+        boolean intermediateReturnScan = event.direction() == RouteDirection.RETURN
+                && event.completionStatus() != TaskCompletionStatus.RETURNED_TO_SENDER;
+        return intermediateReturnScan ? null : mapToShipmentStatus(event.completionStatus());
     }
 
     private ShipmentStatus mapToShipmentStatus(TaskCompletionStatus status) {
@@ -66,6 +73,7 @@ public class ShipmentStatusUpdateListener {
             case IN_TRANSIT -> ShipmentStatus.IN_TRANSIT;
             case OUT_FOR_DELIVERY -> ShipmentStatus.OUT_FOR_DELIVERY;
             case DELIVERED -> ShipmentStatus.DELIVERED;
+            case RETURNED_TO_SENDER -> ShipmentStatus.RETURNED_TO_SENDER;
         };
     }
 }

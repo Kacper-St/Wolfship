@@ -12,21 +12,26 @@ import java.util.UUID;
  * @param occurredAt       moment the producer published the event
  * @param shipmentId       identifier of the scanned shipment
  * @param trackingNumber   public tracking number of the shipment
+ * @param direction        direction in which the shipment travels, or {@code null} in events stored before returns existed
  * @param completionStatus stage the shipment reached by completing the task
  * @param taskSequence     position of the completed task in the shipment's task chain, starting at 1;
  *                         it orders status changes when events arrive out of order
  * @param courierId       courier who completed the task
+ * @param hubId            hub the shipment is in after the scan or has just left for delivery,
+ *                         or {@code null} when the scan took place outside a hub
  * @param location         human-readable place of the scan, shown in the tracking history
- * @param receiverEmail    receiver address for the status notification
+ * @param receiverEmail    address for the status notification: the receiver, or the sender of a returned shipment
  */
 public record ShipmentScannedEvent(
         UUID eventId,
         Instant occurredAt,
         UUID shipmentId,
         String trackingNumber,
+        RouteDirection direction,
         TaskCompletionStatus completionStatus,
         int taskSequence,
         UUID courierId,
+        UUID hubId,
         String location,
         String receiverEmail
 ) {}

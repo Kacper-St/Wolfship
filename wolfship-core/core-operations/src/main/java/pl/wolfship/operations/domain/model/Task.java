@@ -2,20 +2,21 @@ package pl.wolfship.operations.domain.model;
 
 import jakarta.persistence.*;
 import lombok.*;
+import pl.wolfship.events.RouteDirection;
 import org.springframework.data.annotation.CreatedDate;
 import org.springframework.data.annotation.LastModifiedDate;
 import org.springframework.data.jpa.domain.support.AuditingEntityListener;
 
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.UUID;
 
 @Entity
 @EntityListeners(AuditingEntityListener.class)
 @Table(name = "tasks")
 @Getter
-@Setter
-@NoArgsConstructor
-@AllArgsConstructor
+@NoArgsConstructor(access = AccessLevel.PROTECTED)
+@AllArgsConstructor(access = AccessLevel.PRIVATE)
 @Builder
 public class Task {
 
@@ -42,8 +43,16 @@ public class Task {
     @Builder.Default
     private TaskStatus taskStatus = TaskStatus.PENDING;
 
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false)
+    @Builder.Default
+    private RouteDirection direction = RouteDirection.OUTBOUND;
+
     @Column
-    private String receiverEmail;
+    private LocalDate scheduledFor;
+
+    @Column
+    private String recipientEmail;
 
     @Column
     private UUID sourceHubId;
@@ -64,4 +73,46 @@ public class Task {
     @LastModifiedDate
     @Column(nullable = false)
     private Instant updatedAt;
+
+    /**
+     * Closes the task after the courier has scanned the shipment.
+     *
+     * @throws IllegalStateException if the task is already closed
+     */
+    public void complete() {
+        close(TaskStatus.COMPLETED);
+    }
+
+    /**
+     * Closes the task after an unsuccessful delivery.
+     *
+     * @throws IllegalStateException if the task is already closed
+     */
+    public void fail() {
+        close(TaskStatus.FAILED);
+    }
+
+    /**
+     * Closes the task of a cancelled shipment.
+     *
+     * @throws IllegalStateException if the task is already closed
+     */
+    public void cancel() {
+        close(TaskStatus.CANCELLED);
+    }
+
+    public boolean isAssignedTo(Courier candidate) {
+        return courier != null && courier.getId().equals(candidate.getId());
+    }
+
+    public boolean isScheduledAfter(LocalDate date) {
+        return scheduledFor != null && scheduledFor.isAfter(date);
+    }
+
+    private void close(TaskStatus closedStatus) {
+        if (taskStatus != TaskStatus.PENDING) {
+            throw new IllegalStateException("Task " + id + " is already " + taskStatus);
+        }
+        taskStatus = closedStatus;
+    }
 }

@@ -43,8 +43,10 @@ class EventContractTest {
                 Arguments.of(EventTypes.SHIPMENT_CREATED, 2, ShipmentCreatedEvent.class),
                 Arguments.of(EventTypes.SHIPMENT_CANCELLED, 1, ShipmentCancelledEvent.class),
                 Arguments.of(EventTypes.ROUTE_CALCULATION_FAILED, 1, RouteCalculationFailedEvent.class),
-                Arguments.of(EventTypes.SHIPMENT_SCANNED, 1, ShipmentScannedEvent.class),
-                Arguments.of(EventTypes.SHIPMENT_DELAYED, 1, ShipmentDelayedEvent.class));
+                Arguments.of(EventTypes.SHIPMENT_SCANNED, 2, ShipmentScannedEvent.class),
+                Arguments.of(EventTypes.SHIPMENT_DELAYED, 1, ShipmentDelayedEvent.class),
+                Arguments.of(EventTypes.DELIVERY_ATTEMPT_FAILED, 1, DeliveryAttemptFailedEvent.class),
+                Arguments.of(EventTypes.RETURN_TO_SENDER_INITIATED, 1, ReturnToSenderInitiatedEvent.class));
     }
 
     private <T> T readSample(String eventType, int version, Class<T> eventClass) throws IOException {

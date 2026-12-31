@@ -1,5 +1,6 @@
 package pl.wolfship.notification.consumer;
 
+import pl.wolfship.events.DeliveryAttemptFailedEvent;
 import pl.wolfship.events.EventTopics;
 import pl.wolfship.events.ShipmentScannedEvent;
 import pl.wolfship.notification.application.NotificationCommandFactory;
@@ -10,12 +11,12 @@ import org.springframework.kafka.annotation.KafkaListener;
 import org.springframework.stereotype.Component;
 
 /**
- * Sends receiver notifications for courier scans read from Kafka.
+ * Sends receiver and sender notifications for courier scans and failed deliveries read from Kafka.
  * Failures are retried by the Kafka error handler and end on the dead letter topic.
  */
 @Component
 @RequiredArgsConstructor
-@KafkaListener(topics = EventTopics.OPERATIONS_EVENTS, groupId = NotificationConsumers.GROUP_ID)
+@KafkaListener(topics = EventTopics.OPERATIONS_EVENTS)
 public class OperationsEventsConsumer {
 
     private final NotificationDispatcher dispatcher;
@@ -24,5 +25,10 @@ public class OperationsEventsConsumer {
     @KafkaHandler
     public void onShipmentScanned(ShipmentScannedEvent event) {
         commandFactory.from(event).ifPresent(dispatcher::dispatch);
+    }
+
+    @KafkaHandler
+    public void onDeliveryAttemptFailed(DeliveryAttemptFailedEvent event) {
+        dispatcher.dispatch(commandFactory.from(event));
     }
 }

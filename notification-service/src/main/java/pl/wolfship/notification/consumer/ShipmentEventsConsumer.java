@@ -1,6 +1,7 @@
 package pl.wolfship.notification.consumer;
 
 import pl.wolfship.events.EventTopics;
+import pl.wolfship.events.ReturnToSenderInitiatedEvent;
 import pl.wolfship.events.ShipmentCancelledEvent;
 import pl.wolfship.events.ShipmentCreatedEvent;
 import pl.wolfship.events.ShipmentDelayedEvent;
@@ -20,7 +21,7 @@ import org.springframework.stereotype.Component;
 @Slf4j
 @Component
 @RequiredArgsConstructor
-@KafkaListener(topics = EventTopics.SHIPMENT_EVENTS, groupId = NotificationConsumers.GROUP_ID)
+@KafkaListener(topics = EventTopics.SHIPMENT_EVENTS)
 public class ShipmentEventsConsumer {
 
     private final NotificationDispatcher dispatcher;
@@ -41,6 +42,11 @@ public class ShipmentEventsConsumer {
         for (NotificationCommand command : commandFactory.from(event)) {
             dispatcher.dispatch(command);
         }
+    }
+
+    @KafkaHandler
+    public void onReturnToSenderInitiated(ReturnToSenderInitiatedEvent event) {
+        dispatcher.dispatch(commandFactory.from(event));
     }
 
     @KafkaHandler(isDefault = true)

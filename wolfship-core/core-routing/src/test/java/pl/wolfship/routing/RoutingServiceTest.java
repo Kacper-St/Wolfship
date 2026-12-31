@@ -5,6 +5,7 @@ import pl.wolfship.routing.api.mapper.RoutingMapper;
 import pl.wolfship.routing.application.RoutingService;
 import pl.wolfship.routing.application.ZoneResolverService;
 import pl.wolfship.events.RouteCalculatedEvent;
+import pl.wolfship.events.RouteDirection;
 import pl.wolfship.routing.application.graph.HubGraphService;
 import pl.wolfship.routing.domain.exception.RouteNotFoundException;
 import pl.wolfship.routing.domain.model.Hub;
@@ -135,7 +136,7 @@ class RoutingServiceTest {
             // given
             ShipmentRoute route = mock(ShipmentRoute.class);
             RouteResponse response = mock(RouteResponse.class);
-            when(shipmentRouteRepository.findByShipmentId(shipmentId))
+            when(shipmentRouteRepository.findByShipmentIdAndDirection(shipmentId, RouteDirection.OUTBOUND))
                     .thenReturn(Optional.of(route));
             when(routingMapper.toRouteResponse(route)).thenReturn(response);
 
@@ -150,7 +151,7 @@ class RoutingServiceTest {
         @DisplayName("should throw when route not found")
         void shouldThrowWhenNotFound() {
             // given
-            when(shipmentRouteRepository.findByShipmentId(shipmentId))
+            when(shipmentRouteRepository.findByShipmentIdAndDirection(shipmentId, RouteDirection.OUTBOUND))
                     .thenReturn(Optional.empty());
 
             // when & then

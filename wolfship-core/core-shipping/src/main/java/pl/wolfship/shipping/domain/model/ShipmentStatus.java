@@ -5,7 +5,7 @@ import java.util.Set;
 
 /**
  * Lifecycle of a shipment. The allowed transitions form the business state machine;
- * terminal states are {@code DELIVERED} and {@code CANCELLED}.
+ * terminal states are {@code DELIVERED}, {@code RETURNED_TO_SENDER} and {@code CANCELLED}.
  */
 public enum ShipmentStatus {
     CREATED,
@@ -15,6 +15,9 @@ public enum ShipmentStatus {
     IN_TRANSIT,
     OUT_FOR_DELIVERY,
     DELIVERED,
+    DELIVERY_FAILED,
+    RETURNING_TO_SENDER,
+    RETURNED_TO_SENDER,
     CANCELLED;
 
     /**
@@ -33,15 +36,16 @@ public enum ShipmentStatus {
     }
 
     /**
-     * Tells whether the delivery promise applies in this status. It stops in terminal statuses
-     * and for shipments with failed routing, which an administrator resolves separately.
+     * Tells whether the delivery promise applies in this status. It stops in terminal statuses,
+     * for shipments going back to the sender and for shipments with failed routing, which an administrator
+     * resolves separately.
      *
      * @return {@code true} if a shipment in this status can become delayed
      */
     public boolean isSlaTracked() {
         return switch (this) {
-            case CREATED, PICKED_UP, IN_HUB, IN_TRANSIT, OUT_FOR_DELIVERY -> true;
-            case ROUTING_FAILED, DELIVERED, CANCELLED -> false;
+            case CREATED, PICKED_UP, IN_HUB, IN_TRANSIT, OUT_FOR_DELIVERY, DELIVERY_FAILED -> true;
+            case ROUTING_FAILED, DELIVERED, RETURNING_TO_SENDER, RETURNED_TO_SENDER, CANCELLED -> false;
         };
     }
 
@@ -62,8 +66,10 @@ public enum ShipmentStatus {
             case PICKED_UP -> EnumSet.of(IN_HUB);
             case IN_HUB -> EnumSet.of(IN_TRANSIT, OUT_FOR_DELIVERY);
             case IN_TRANSIT -> EnumSet.of(IN_TRANSIT, IN_HUB, OUT_FOR_DELIVERY);
-            case OUT_FOR_DELIVERY -> EnumSet.of(DELIVERED);
-            case DELIVERED, CANCELLED -> EnumSet.noneOf(ShipmentStatus.class);
+            case OUT_FOR_DELIVERY -> EnumSet.of(DELIVERED, DELIVERY_FAILED, RETURNING_TO_SENDER);
+            case DELIVERY_FAILED -> EnumSet.of(OUT_FOR_DELIVERY, RETURNING_TO_SENDER);
+            case RETURNING_TO_SENDER -> EnumSet.of(RETURNED_TO_SENDER);
+            case DELIVERED, RETURNED_TO_SENDER, CANCELLED -> EnumSet.noneOf(ShipmentStatus.class);
         };
     }
 }

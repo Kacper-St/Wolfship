@@ -1,0 +1,15 @@
+<!DOCTYPE html>
+<html lang="pl" xmlns:th="http://www.thymeleaf.org" th:replace="~{mail/layout :: layout(~{::title}, ~{::content})}">
+<head>
+    <title>Zwrot paczki</title>
+</head>
+<body>
+<table>
+    <th:block th:fragment="content" th:with="secondSentence='Paczka wraca do Ciebie.'">
+        <tr th:replace="~{mail/fragments/heading :: heading('Zwrot przesyłki', 'Paczka wraca', 'Nie udało się doręczyć paczki do odbiorcy.')}"></tr>
+        <tr th:replace="~{mail/fragments/shipment-summary :: summary(false)}"></tr>
+        <tr th:replace="~{mail/fragments/button :: button('Śledź paczkę', |${publicBaseUrl}/track/${trackingNumber}|)}"></tr>
+    </th:block>
+</table>
+</body>
+</html>
