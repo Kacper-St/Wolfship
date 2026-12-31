@@ -1,6 +1,7 @@
 package pl.wolfship.shipping.api;
 
 import pl.wolfship.common.security.Requester;
+import pl.wolfship.shipping.api.dto.CourierStopResponse;
 import pl.wolfship.shipping.api.dto.ShipmentRequest;
 import pl.wolfship.shipping.api.dto.ShipmentResponse;
 import pl.wolfship.shipping.application.ShipmentService;
@@ -19,6 +20,7 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import java.io.InputStream;
+import java.util.List;
 import java.util.UUID;
 
 @RestController
@@ -76,6 +78,14 @@ public class ShipmentController {
 
         shipmentService.cancelShipment(trackingNumber, requester);
         return ResponseEntity.noContent().build();
+    }
+
+    @GetMapping("/{trackingNumber}/stops")
+    @PreAuthorize("hasRole('COURIER')")
+    public ResponseEntity<List<CourierStopResponse>> getCourierStops(@PathVariable String trackingNumber,
+                                                                     Requester requester) {
+
+        return ResponseEntity.ok(shipmentService.getCourierStops(trackingNumber, requester));
     }
 
     @GetMapping("/{trackingNumber}/label")

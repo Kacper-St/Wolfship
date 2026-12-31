@@ -27,6 +27,9 @@ public interface ShipmentRepository extends JpaRepository<Shipment, UUID> {
 
     Optional<Shipment> findByTrackingNumber(TrackingNumber trackingNumber);
 
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    Optional<Shipment> findWithLockById(UUID id);
+
     Page<Shipment> findAllBySenderId(UUID senderId, Pageable pageable);
 
     Page<Shipment> findAllByStatus(ShipmentStatus status, Pageable pageable);

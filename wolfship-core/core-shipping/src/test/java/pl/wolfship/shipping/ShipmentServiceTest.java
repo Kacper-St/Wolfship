@@ -23,6 +23,7 @@ import pl.wolfship.shipping.domain.model.valueobject.Money;
 import pl.wolfship.shipping.domain.model.valueobject.PriceQuote;
 import pl.wolfship.shipping.domain.model.ShipmentStatus;
 import pl.wolfship.shipping.domain.model.valueobject.TrackingNumber;
+import pl.wolfship.shipping.domain.repository.ShipmentCourierStopRepository;
 import pl.wolfship.shipping.domain.repository.ShipmentRepository;
 import pl.wolfship.support.AddressBuilder;
 import pl.wolfship.support.GeocodingStubs;
@@ -87,6 +88,7 @@ class ShipmentServiceTest {
     @Mock private ShipmentPersistenceService shipmentPersistenceService;
     @Mock private ShipmentPriceCalculator priceCalculator;
     @Mock private DeliveryPromiseCalculator deliveryPromiseCalculator;
+    @Mock private ShipmentCourierStopRepository courierStopRepository;
 
     private final Clock clock = Clock.fixed(NOW, ZoneOffset.UTC);
 
@@ -97,14 +99,13 @@ class ShipmentServiceTest {
         shipmentService = new ShipmentService(shipmentRepository, geocodingService, labelService,
                 trackingNumberGenerator, shipmentMapper, eventPublisher, shipmentPersistenceService,
                 clock, new SortValidator(), Runnable::run, priceCalculator,
-                deliveryPromiseCalculator);
+                deliveryPromiseCalculator, courierStopRepository);
     }
 
     static Stream<Named<Requester>> viewers() {
         return Stream.of(
                 named("owner", Requesters.owner(OWNER_ID)),
-                named("admin", Requesters.admin()),
-                named("courier", Requesters.courier()));
+                named("admin", Requesters.admin()));
     }
 
     private Shipment storedShipment(ShipmentStatus status) {
@@ -140,7 +141,7 @@ class ShipmentServiceTest {
 
         @ParameterizedTest
         @MethodSource(VIEWERS)
-        @DisplayName("owner, admin and courier see the shipment")
+        @DisplayName("owner and admin see the shipment")
         void allowedRequesterSeesShipment(Requester requester) {
             Shipment shipment = storedShipment(ShipmentStatus.CREATED);
             ShipmentResponse response = mock(ShipmentResponse.class);
@@ -166,7 +167,7 @@ class ShipmentServiceTest {
 
         @ParameterizedTest
         @MethodSource(VIEWERS)
-        @DisplayName("owner, admin and courier download the label")
+        @DisplayName("owner and admin download the label")
         void allowedRequesterDownloadsLabel(Requester requester) {
             storedShipment(ShipmentStatus.CREATED);
             InputStream label = new ByteArrayInputStream(new byte[0]);

@@ -20,7 +20,9 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.context.ApplicationEventPublisher;
 
+import java.time.Clock;
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
@@ -38,6 +40,7 @@ class CourierServiceTest {
     @Mock private TaskRepository taskRepository;
     @Mock private OperationsMapper operationsMapper;
     @Mock private CancelledShipmentRepository cancelledShipmentRepository;
+    @Mock private ApplicationEventPublisher eventPublisher;
 
     private CourierService courierService;
 
@@ -53,7 +56,7 @@ class CourierServiceTest {
     void setUp() {
         courierService = new CourierService(
                 courierRepository, taskRepository, new TaskChainPlanner(), operationsMapper,
-                cancelledShipmentRepository);
+                cancelledShipmentRepository, eventPublisher, Clock.systemUTC());
     }
 
     private Courier anyCourier() {

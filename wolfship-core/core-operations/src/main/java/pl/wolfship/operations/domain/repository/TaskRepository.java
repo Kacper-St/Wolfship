@@ -23,6 +23,13 @@ public interface TaskRepository extends JpaRepository<Task, UUID> {
            "ORDER BY t.sequenceOrder ASC")
     List<Task> findActiveByCourierId(UUID courierId, LocalDate today);
 
+    @Query("SELECT t FROM Task t " +
+           "JOIN FETCH t.courier " +
+           "WHERE t.shipmentId = :shipmentId " +
+           "AND t.taskType IN ('PICKUP', 'DELIVERY') " +
+           "AND t.taskStatus NOT IN ('CANCELLED', 'FAILED')")
+    List<Task> findStopTasksByShipmentId(UUID shipmentId);
+
     Optional<Task> findFirstByTrackingNumberAndTaskStatusOrderBySequenceOrder(String trackingNumber, TaskStatus taskStatus);
     List<Task> findAllByCourierIsNullAndTaskStatus(TaskStatus taskStatus);
     Optional<Task> findByShipmentIdAndSequenceOrder(UUID shipmentId, Integer sequenceOrder);

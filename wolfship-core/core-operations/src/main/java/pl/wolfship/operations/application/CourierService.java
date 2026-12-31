@@ -14,12 +14,19 @@ import pl.wolfship.operations.domain.model.*;
 import pl.wolfship.operations.domain.repository.CancelledShipmentRepository;
 import pl.wolfship.operations.domain.repository.CourierRepository;
 import pl.wolfship.operations.domain.repository.TaskRepository;
+import pl.wolfship.events.CourierAssignmentsChangedEvent;
+import pl.wolfship.events.CourierStop;
 import pl.wolfship.events.RouteCalculatedEvent;
+import pl.wolfship.events.RouteDirection;
+import pl.wolfship.events.StopAddress;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Clock;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -40,6 +47,8 @@ public class CourierService {
     private final TaskChainPlanner taskChainPlanner;
     private final OperationsMapper operationsMapper;
     private final CancelledShipmentRepository cancelledShipmentRepository;
+    private final ApplicationEventPublisher eventPublisher;
+    private final Clock clock;
 
     /**
      * Creates the chain of courier tasks for a routed shipment, in the shape planned by {@link TaskChainPlanner}.
@@ -53,6 +62,8 @@ public class CourierService {
      *
      * <p>Takes the shipment lock first, so a cancellation running at the same time is either seen here
      * or sees the tasks created here.
+     *
+     * <p>Publishes {@link CourierAssignmentsChangedEvent} with the stops of the chosen couriers.
      *
      * @param event the calculated route of the shipment
      */
@@ -81,13 +92,15 @@ public class CourierService {
         List<Task> tasks = taskChainPlanner.plan(event, firstSequence, findCouriers(event, sourceZoneCourier));
 
         taskRepository.saveAll(tasks);
+        publishCourierStops(event.shipmentId());
         log.info("Created {} tasks for shipment: {}", tasks.size(), event.trackingNumber());
     }
 
     /**
      * Assigns a courier to a pending task, either because none was available when the route was planned
      * or to replace the current one. Only this task changes, other tasks of the shipment keep their couriers.
-     * Takes the shipment lock, so changes to the tasks of one shipment run one after another.
+     * Takes the shipment lock, so changes to the tasks of one shipment run one after another, and publishes
+     * {@link CourierAssignmentsChangedEvent}, which takes access to the address away from the replaced courier.
      *
      * @param taskId    identifier of the task
      * @param courierId identifier of the courier profile
@@ -113,6 +126,7 @@ public class CourierService {
         }
 
         task.assignCourier(courier);
+        publishCourierStops(task.getShipmentId());
         log.info("Courier {} assigned to task {}", courierId, taskId);
 
         return operationsMapper.toTaskResponse(task);
@@ -186,6 +200,24 @@ public class CourierService {
     private Courier findCourier(UUID courierId) {
         return courierRepository.findById(courierId)
                 .orElseThrow(() -> new CourierNotFoundException("Courier not found: " + courierId));
+    }
+
+    private void publishCourierStops(UUID shipmentId) {
+        List<CourierStop> stops = taskRepository.findStopTasksByShipmentId(shipmentId).stream()
+                .map(task -> new CourierStop(task.getCourier().getUserId(), resolveStopAddress(task)))
+                .distinct()
+                .toList();
+        if (stops.isEmpty()) {
+            return;
+        }
+        eventPublisher.publishEvent(new CourierAssignmentsChangedEvent(
+                UUID.randomUUID(), Instant.now(clock), shipmentId, stops));
+    }
+
+    private StopAddress resolveStopAddress(Task task) {
+        boolean visitsReceiver = task.getTaskType() == TaskType.DELIVERY
+                && task.getDirection() == RouteDirection.OUTBOUND;
+        return visitsReceiver ? StopAddress.RECEIVER : StopAddress.SENDER;
     }
 
     private CourierAssignment findCouriers(RouteCalculatedEvent route, Courier sourceZoneCourier) {
