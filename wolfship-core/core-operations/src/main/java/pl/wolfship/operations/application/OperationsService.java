@@ -6,6 +6,7 @@ import pl.wolfship.operations.api.dto.ScanRequest;
 import pl.wolfship.operations.api.mapper.OperationsMapper;
 import pl.wolfship.events.RouteDirection;
 import pl.wolfship.events.ShipmentScannedEvent;
+import pl.wolfship.operations.domain.exception.InvalidDeliveryCodeException;
 import pl.wolfship.operations.domain.exception.TaskNotCompletedException;
 import pl.wolfship.operations.domain.exception.TaskNotDueYetException;
 import pl.wolfship.operations.domain.exception.TaskNotFoundException;
@@ -15,6 +16,7 @@ import pl.wolfship.operations.domain.model.Courier;
 import pl.wolfship.operations.domain.model.Task;
 import pl.wolfship.events.TaskCompletionStatus;
 import pl.wolfship.operations.domain.model.TaskStatus;
+import pl.wolfship.operations.domain.model.TaskType;
 import pl.wolfship.operations.domain.repository.CancelledShipmentRepository;
 import pl.wolfship.operations.domain.repository.TaskRepository;
 import lombok.RequiredArgsConstructor;
@@ -38,6 +40,7 @@ public class OperationsService {
 
     private final TaskRepository taskRepository;
     private final CourierService courierService;
+    private final DeliveryCodeService deliveryCodeService;
     private final OperationsMapper operationsMapper;
     private final ApplicationEventPublisher eventPublisher;
     private final CancelledShipmentRepository cancelledShipmentRepository;
@@ -49,15 +52,20 @@ public class OperationsService {
      * the shipment reached. Tasks must be completed in sequence, only by the courier they are assigned to,
      * and not before the day they are scheduled for.
      *
-     * @param request  scanned tracking number
+     * <p>A hub pickup issues a one-time code for the recipient, and a delivery is completed only with that code.
+     * A wrong code does not roll back the transaction, so the attempt is counted.
+     *
+     * @param request  scanned tracking number and, for a delivery, the code given by the recipient
      * @param userId   identifier of the authenticated courier user
      * @throws pl.wolfship.operations.domain.exception.CourierNotFoundException if the user has no courier profile
      * @throws TaskNotFoundException if the shipment has no pending task
      * @throws TaskNotCompletedException if the previous task in the sequence is still open
      * @throws UnauthorizedScanException if the task is not assigned to this courier
      * @throws TaskNotDueYetException if the task is scheduled for a later day
+     * @throws InvalidDeliveryCodeException if the delivery code is missing, wrong or expired
+     * @throws pl.wolfship.operations.domain.exception.DeliveryCodeLockedException if there were too many wrong codes
      */
-    @Transactional
+    @Transactional(noRollbackFor = InvalidDeliveryCodeException.class)
     public void scanShipment(ScanRequest request, UUID userId) {
         log.info("Courier scanning shipment: {}", request.trackingNumber());
 
@@ -79,6 +87,10 @@ public class OperationsService {
             throw new TaskNotDueYetException(request.trackingNumber(), task.getScheduledFor());
         }
 
+        if (task.getTaskType() == TaskType.DELIVERY) {
+            deliveryCodeService.verify(task, request.deliveryCode());
+        }
+
         task.complete();
         taskRepository.save(task);
 
@@ -97,6 +109,10 @@ public class OperationsService {
                 resolveLocation(task),
                 task.getRecipientEmail()
         ));
+
+        if (task.getTaskType() == TaskType.HUB_PICKUP) {
+            deliveryCodeService.issueAfterHubPickup(task);
+        }
 
         log.info("Shipment {} scanned successfully.", request.trackingNumber());
     }

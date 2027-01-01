@@ -4,6 +4,7 @@ import pl.wolfship.common.time.BusinessCalendar;
 import pl.wolfship.operations.api.dto.ScanRequest;
 import pl.wolfship.operations.api.mapper.OperationsMapper;
 import pl.wolfship.operations.application.CourierService;
+import pl.wolfship.operations.application.DeliveryCodeService;
 import pl.wolfship.operations.application.OperationsService;
 import pl.wolfship.events.ShipmentScannedEvent;
 import pl.wolfship.events.TaskCompletionStatus;
@@ -46,6 +47,7 @@ class OperationsServiceTest {
 
     @Mock private TaskRepository taskRepository;
     @Mock private CourierService courierService;
+    @Mock private DeliveryCodeService deliveryCodeService;
     @Mock private OperationsMapper operationsMapper;
     @Mock private ApplicationEventPublisher eventPublisher;
     @Mock private CancelledShipmentRepository cancelledShipmentRepository;
@@ -63,7 +65,7 @@ class OperationsServiceTest {
     @BeforeEach
     void setUp() {
         operationsService = new OperationsService(
-                taskRepository, courierService, operationsMapper, eventPublisher,
+                taskRepository, courierService, deliveryCodeService, operationsMapper, eventPublisher,
                 cancelledShipmentRepository, calendar, clock);
     }
 
@@ -114,7 +116,7 @@ class OperationsServiceTest {
             Task task = pendingTask(courier, TaskType.PICKUP, 1);
             mockScanSetup(task, courier);
 
-            operationsService.scanShipment(new ScanRequest(trackingNumber), userId);
+            operationsService.scanShipment(new ScanRequest(trackingNumber, null), userId);
 
             assertThat(task.getTaskStatus()).isEqualTo(TaskStatus.COMPLETED);
             verify(taskRepository).save(task);
@@ -138,7 +140,7 @@ class OperationsServiceTest {
             Task task = pendingTask(courier, TaskType.LINE_HAUL, 3);
             mockScanSetup(task, courier);
 
-            operationsService.scanShipment(new ScanRequest(trackingNumber), userId);
+            operationsService.scanShipment(new ScanRequest(trackingNumber, null), userId);
 
             assertThat(task.getTaskStatus()).isEqualTo(TaskStatus.COMPLETED);
 
@@ -162,7 +164,7 @@ class OperationsServiceTest {
                     .build();
             mockScanSetup(task, courier);
 
-            operationsService.scanShipment(new ScanRequest(trackingNumber), userId);
+            operationsService.scanShipment(new ScanRequest(trackingNumber, null), userId);
 
             ArgumentCaptor<ShipmentScannedEvent> captor = ArgumentCaptor.forClass(ShipmentScannedEvent.class);
             verify(eventPublisher).publishEvent(captor.capture());
@@ -182,7 +184,7 @@ class OperationsServiceTest {
             when(taskRepository.findFirstByTrackingNumberAndTaskStatusOrderBySequenceOrder(
                     trackingNumber, TaskStatus.PENDING)).thenReturn(Optional.empty());
 
-            ScanRequest request = new ScanRequest(trackingNumber);
+            ScanRequest request = new ScanRequest(trackingNumber, null);
 
             assertThatThrownBy(() -> operationsService.scanShipment(request, userId))
                     .isInstanceOf(TaskNotFoundException.class);
@@ -205,7 +207,7 @@ class OperationsServiceTest {
             when(taskRepository.findByShipmentIdAndSequenceOrder(shipmentId, 2))
                     .thenReturn(Optional.of(previousPending));
 
-            ScanRequest request = new ScanRequest(trackingNumber);
+            ScanRequest request = new ScanRequest(trackingNumber, null);
 
             assertThatThrownBy(() -> operationsService.scanShipment(request, userId))
                     .isInstanceOf(TaskNotCompletedException.class);
@@ -225,7 +227,7 @@ class OperationsServiceTest {
             when(taskRepository.findFirstByTrackingNumberAndTaskStatusOrderBySequenceOrder(
                     trackingNumber, TaskStatus.PENDING)).thenReturn(Optional.of(task));
 
-            ScanRequest request = new ScanRequest(trackingNumber);
+            ScanRequest request = new ScanRequest(trackingNumber, null);
 
             assertThatThrownBy(() -> operationsService.scanShipment(request, userId))
                     .isInstanceOf(UnauthorizedScanException.class);
@@ -243,7 +245,7 @@ class OperationsServiceTest {
             when(taskRepository.findFirstByTrackingNumberAndTaskStatusOrderBySequenceOrder(
                     trackingNumber, TaskStatus.PENDING)).thenReturn(Optional.of(task));
 
-            ScanRequest request = new ScanRequest(trackingNumber);
+            ScanRequest request = new ScanRequest(trackingNumber, null);
 
             assertThatThrownBy(() -> operationsService.scanShipment(request, userId))
                     .isInstanceOf(UnauthorizedScanException.class);
@@ -261,7 +263,7 @@ class OperationsServiceTest {
             Task task = pendingTask(courier, type, sequenceOrder);
             mockScanSetup(task, courier);
 
-            operationsService.scanShipment(new ScanRequest(trackingNumber), userId);
+            operationsService.scanShipment(new ScanRequest(trackingNumber, null), userId);
 
             ArgumentCaptor<ShipmentScannedEvent> captor =
                     ArgumentCaptor.forClass(ShipmentScannedEvent.class);

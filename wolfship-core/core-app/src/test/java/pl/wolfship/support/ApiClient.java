@@ -90,6 +90,16 @@ public class ApiClient {
                 .toBodilessEntity();
     }
 
+    public ResponseEntity<Void> scanDelivery(String token, String trackingNumber, String deliveryCode) {
+        return restClient.post()
+                .uri("/api/v1/operations/scan")
+                .headers(headers -> authorize(headers, token))
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(Map.of("trackingNumber", trackingNumber, "deliveryCode", deliveryCode))
+                .retrieve()
+                .toBodilessEntity();
+    }
+
     public ResponseEntity<Void> reportFailedAttempt(String token, UUID taskId, DeliveryFailureReason reason) {
         return restClient.post()
                 .uri("/api/v1/operations/tasks/{taskId}/failed-attempts", taskId)

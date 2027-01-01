@@ -9,6 +9,7 @@ import pl.wolfship.shipping.api.dto.QuoteResponse;
 import pl.wolfship.shipping.api.dto.ShipmentResponse;
 import pl.wolfship.shipping.domain.model.ShipmentStatus;
 import pl.wolfship.support.IntegrationTest;
+import pl.wolfship.support.IssuedDeliveryCodes;
 import pl.wolfship.support.UserSeeder;
 import com.jayway.jsonpath.JsonPath;
 import org.junit.jupiter.api.BeforeEach;
@@ -46,6 +47,7 @@ class ShipmentLifecycleIntegrationTest extends IntegrationTest {
             TaskType.DELIVERY, ShipmentStatus.DELIVERED);
 
     @Autowired private UserSeeder userSeeder;
+    @Autowired private IssuedDeliveryCodes issuedDeliveryCodes;
     @Autowired private TaskRepository taskRepository;
     @Autowired private Clock clock;
     @Autowired private JdbcTemplate jdbcTemplate;
@@ -152,9 +154,16 @@ class ShipmentLifecycleIntegrationTest extends IntegrationTest {
     private void scanAndAwaitStatus(String senderToken, String trackingNumber, ShipmentStatus expected) {
         String courierToken = api.login(userSeeder.courierEmailForNextTask(trackingNumber), UserSeeder.PASSWORD);
 
-        assertThat(api.scan(courierToken, trackingNumber).getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(scanNextTask(courierToken, trackingNumber).getStatusCode()).isEqualTo(HttpStatus.OK);
 
         awaitStatus(senderToken, trackingNumber, expected);
+    }
+
+    private ResponseEntity<Void> scanNextTask(String courierToken, String trackingNumber) {
+        if (nextPendingTask(trackingNumber).orElseThrow().getTaskType() == TaskType.DELIVERY) {
+            return api.scanDelivery(courierToken, trackingNumber, issuedDeliveryCodes.latestFor(trackingNumber));
+        }
+        return api.scan(courierToken, trackingNumber);
     }
 
     private void awaitStatus(String senderToken, String trackingNumber, ShipmentStatus expected) {
