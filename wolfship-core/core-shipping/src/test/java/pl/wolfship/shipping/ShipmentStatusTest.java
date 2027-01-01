@@ -1,5 +1,6 @@
 package pl.wolfship.shipping;
 
+import pl.wolfship.events.StopAddress;
 import pl.wolfship.shipping.domain.model.ShipmentStatus;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -43,6 +44,11 @@ class ShipmentStatusTest {
             entry(RETURNED_TO_SENDER, EnumSet.noneOf(ShipmentStatus.class)),
             entry(CANCELLED, EnumSet.noneOf(ShipmentStatus.class)));
 
+    private static final Map<StopAddress, Set<ShipmentStatus>> STATUSES_EXPOSING_STOP = Map.of(
+            StopAddress.SENDER, EnumSet.of(CREATED, RETURNING_TO_SENDER),
+            StopAddress.RECEIVER, EnumSet.of(
+                    CREATED, PICKED_UP, IN_HUB, IN_TRANSIT, OUT_FOR_DELIVERY, DELIVERY_FAILED));
+
     static List<Arguments> allStatusPairs() {
         List<Arguments> pairs = new ArrayList<>();
         for (ShipmentStatus from : ShipmentStatus.values()) {
@@ -58,6 +64,15 @@ class ShipmentStatusTest {
     @DisplayName("allows only transitions from the status machine table")
     void allowsOnlyTransitionsFromTable(ShipmentStatus from, ShipmentStatus to, boolean expected) {
         assertThat(from.canTransitionTo(to)).isEqualTo(expected);
+    }
+
+    @ParameterizedTest
+    @EnumSource(ShipmentStatus.class)
+    @DisplayName("exposes a stop only while the courier still has to visit it")
+    void exposesStopOnlyWhileNeeded(ShipmentStatus status) {
+        STATUSES_EXPOSING_STOP.forEach((stop, exposingStatuses) ->
+                assertThat(status.exposesStop(stop)).as("%s in %s", stop, status)
+                        .isEqualTo(exposingStatuses.contains(status)));
     }
 
     @ParameterizedTest

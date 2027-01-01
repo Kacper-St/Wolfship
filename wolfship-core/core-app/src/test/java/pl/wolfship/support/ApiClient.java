@@ -100,6 +100,32 @@ public class ApiClient {
                 .toBodilessEntity();
     }
 
+    public ResponseEntity<Void> assignCourier(String token, UUID taskId, UUID courierId) {
+        return restClient.put()
+                .uri("/api/v1/operations/tasks/{taskId}/courier", taskId)
+                .headers(headers -> authorize(headers, token))
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(Map.of("courierId", courierId))
+                .retrieve()
+                .toBodilessEntity();
+    }
+
+    public ResponseEntity<String> myTasks(String token) {
+        return restClient.get()
+                .uri("/api/v1/operations/my-tasks")
+                .headers(headers -> authorize(headers, token))
+                .retrieve()
+                .toEntity(String.class);
+    }
+
+    public ResponseEntity<String> courierStops(String token, String trackingNumber) {
+        return restClient.get()
+                .uri("/api/v1/shipments/{trackingNumber}/stops", trackingNumber)
+                .headers(headers -> authorize(headers, token))
+                .retrieve()
+                .toEntity(String.class);
+    }
+
     public ResponseEntity<ShipmentResponse> getShipment(String token, String trackingNumber) {
         return restClient.get()
                 .uri("/api/v1/shipments/{trackingNumber}", trackingNumber)

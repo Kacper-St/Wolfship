@@ -5,7 +5,9 @@ import pl.wolfship.operations.api.mapper.OperationsMapper;
 import pl.wolfship.operations.application.CourierService;
 import pl.wolfship.operations.application.TaskChainPlanner;
 import pl.wolfship.operations.domain.exception.CourierAlreadyExistsException;
+import pl.wolfship.operations.domain.exception.CourierNotEligibleForTaskException;
 import pl.wolfship.operations.domain.exception.InvalidCourierAssignmentException;
+import pl.wolfship.operations.domain.exception.TaskNotPendingException;
 import pl.wolfship.operations.domain.model.*;
 import pl.wolfship.operations.domain.repository.CancelledShipmentRepository;
 import pl.wolfship.operations.domain.repository.CourierRepository;
@@ -17,6 +19,9 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -25,7 +30,9 @@ import org.springframework.context.ApplicationEventPublisher;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
+import java.util.stream.Stream;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -163,6 +170,57 @@ class CourierServiceTest {
 
             verifyNoInteractions(courierRepository);
             verify(taskRepository, never()).saveAll(any());
+        }
+    }
+
+    @Nested
+    @DisplayName("assignCourierToTask")
+    class AssignCourierToTask {
+
+        private static final UUID ZONE_ID = UUID.randomUUID();
+        private static final UUID SOURCE_HUB_ID = UUID.randomUUID();
+        private static final UUID TARGET_HUB_ID = UUID.randomUUID();
+
+        static Stream<Arguments> ineligibleCouriers() {
+            Task delivery = task(TaskType.DELIVERY).zoneId(ZONE_ID).build();
+            Task lineHaul = task(TaskType.LINE_HAUL).sourceHubId(SOURCE_HUB_ID).targetHubId(TARGET_HUB_ID).build();
+            return Stream.of(
+                    Arguments.of("inactive courier", delivery, courier().zoneId(ZONE_ID).active(false).build()),
+                    Arguments.of("courier of another zone", delivery, courier().zoneId(UUID.randomUUID()).build()),
+                    Arguments.of("line-haul courier of the opposite direction", lineHaul,
+                            courier().sourceHubId(TARGET_HUB_ID).targetHubId(SOURCE_HUB_ID).build()));
+        }
+
+        private static Task.TaskBuilder task(TaskType type) {
+            return Task.builder().id(UUID.randomUUID()).shipmentId(UUID.randomUUID()).taskType(type);
+        }
+
+        private static Courier.CourierBuilder courier() {
+            return Courier.builder().id(UUID.randomUUID()).userId(UUID.randomUUID());
+        }
+
+        @ParameterizedTest(name = "{0}")
+        @MethodSource("ineligibleCouriers")
+        @DisplayName("rejects courier who cannot perform the task")
+        void rejectsIneligibleCourier(String description, Task task, Courier courier) {
+            when(taskRepository.findById(task.getId())).thenReturn(Optional.of(task));
+            when(courierRepository.findById(courier.getId())).thenReturn(Optional.of(courier));
+
+            assertThatThrownBy(() -> courierService.assignCourierToTask(task.getId(), courier.getId()))
+                    .isInstanceOf(CourierNotEligibleForTaskException.class);
+
+            assertThat(task.getCourier()).isNull();
+            verifyNoInteractions(eventPublisher);
+        }
+
+        @Test
+        @DisplayName("rejects closed task")
+        void rejectsClosedTask() {
+            Task task = task(TaskType.DELIVERY).taskStatus(TaskStatus.COMPLETED).build();
+            when(taskRepository.findById(task.getId())).thenReturn(Optional.of(task));
+
+            assertThatThrownBy(() -> courierService.assignCourierToTask(task.getId(), UUID.randomUUID()))
+                    .isInstanceOf(TaskNotPendingException.class);
         }
     }
 
