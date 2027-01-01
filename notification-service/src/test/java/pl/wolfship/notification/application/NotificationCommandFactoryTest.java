@@ -83,6 +83,6 @@ class NotificationCommandFactoryTest {
     private static ShipmentScannedEvent scannedEvent(RouteDirection direction, TaskCompletionStatus status) {
         return new ShipmentScannedEvent(UUID.randomUUID(), OCCURRED_AT, UUID.randomUUID(),
                 TRACKING_NUMBER, direction, status, 1, UUID.randomUUID(), UUID.randomUUID(),
-                "Hub 1", RECEIVER_EMAIL);
+                "Hub 1", RECEIVER_EMAIL, false);
     }
 }

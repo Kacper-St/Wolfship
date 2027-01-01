@@ -15,6 +15,8 @@ import org.springframework.stereotype.Component;
 @RequiredArgsConstructor
 public class ShipmentScannedTrackingListener {
 
+    private static final String MANUAL_CONFIRMATION = "Doręczenie potwierdzone przez administratora";
+
     private final TrackingService trackingService;
 
     @ApplicationModuleListener
@@ -28,6 +30,7 @@ public class ShipmentScannedTrackingListener {
                 .trackingNumber(event.trackingNumber())
                 .status(mapToTrackingStatus(event.completionStatus()))
                 .direction(event.direction())
+                .description(Boolean.TRUE.equals(event.manuallyConfirmed()) ? MANUAL_CONFIRMATION : null)
                 .hubId(event.hubId())
                 .location(event.location())
                 .build());

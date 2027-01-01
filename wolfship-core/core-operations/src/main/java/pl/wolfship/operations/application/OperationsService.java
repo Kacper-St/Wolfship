@@ -96,7 +96,7 @@ public class OperationsService {
         task.complete();
         taskRepository.save(task);
 
-        publishScanned(task);
+        publishScanned(task, false);
 
         if (task.getTaskType() == TaskType.HUB_PICKUP) {
             deliveryCodeService.issueAfterHubPickup(task);
@@ -129,7 +129,7 @@ public class OperationsService {
 
         deliveryCodeService.revokeActive(task);
         task.confirmManually(adminId, request.reason());
-        publishScanned(task);
+        publishScanned(task, true);
 
         log.info("Delivery task {} confirmed manually by administrator {}", taskId, adminId);
     }
@@ -198,7 +198,7 @@ public class OperationsService {
                         .isPresent();
     }
 
-    private void publishScanned(Task task) {
+    private void publishScanned(Task task, boolean manuallyConfirmed) {
         eventPublisher.publishEvent(new ShipmentScannedEvent(
                 UUID.randomUUID(),
                 Instant.now(clock),
@@ -210,7 +210,8 @@ public class OperationsService {
                 task.getCourier().getId(),
                 resolveHubId(task),
                 resolveLocation(task),
-                task.getRecipientEmail()
+                task.getRecipientEmail(),
+                manuallyConfirmed
         ));
     }
 
