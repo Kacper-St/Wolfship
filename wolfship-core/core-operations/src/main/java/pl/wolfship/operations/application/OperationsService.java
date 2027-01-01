@@ -1,12 +1,14 @@
 package pl.wolfship.operations.application;
 
 import pl.wolfship.common.time.BusinessCalendar;
+import pl.wolfship.operations.api.dto.ManualDeliveryRequest;
 import pl.wolfship.operations.api.dto.TaskResponse;
 import pl.wolfship.operations.api.dto.ScanRequest;
 import pl.wolfship.operations.api.mapper.OperationsMapper;
 import pl.wolfship.events.RouteDirection;
 import pl.wolfship.events.ShipmentScannedEvent;
 import pl.wolfship.operations.domain.exception.InvalidDeliveryCodeException;
+import pl.wolfship.operations.domain.exception.ManualDeliveryNotAllowedException;
 import pl.wolfship.operations.domain.exception.TaskNotCompletedException;
 import pl.wolfship.operations.domain.exception.TaskNotDueYetException;
 import pl.wolfship.operations.domain.exception.TaskNotFoundException;
@@ -94,27 +96,42 @@ public class OperationsService {
         task.complete();
         taskRepository.save(task);
 
-        TaskCompletionStatus completionStatus = resolveCompletionStatus(task);
-
-        eventPublisher.publishEvent(new ShipmentScannedEvent(
-                UUID.randomUUID(),
-                Instant.now(clock),
-                task.getShipmentId(),
-                task.getTrackingNumber(),
-                task.getDirection(),
-                completionStatus,
-                task.getSequenceOrder(),
-                courier.getId(),
-                resolveHubId(task),
-                resolveLocation(task),
-                task.getRecipientEmail()
-        ));
+        publishScanned(task);
 
         if (task.getTaskType() == TaskType.HUB_PICKUP) {
             deliveryCodeService.issueAfterHubPickup(task);
         }
 
         log.info("Shipment {} scanned successfully.", request.trackingNumber());
+    }
+
+    /**
+     * Completes a delivery on behalf of an administrator when the recipient cannot provide the code. The active code
+     * stops working, the administrator and the reason are kept on the task, and the same
+     * {@link ShipmentScannedEvent} as after a scan is published.
+     *
+     * @param taskId  identifier of the delivery task
+     * @param request reason of the manual confirmation
+     * @param adminId identifier of the authenticated administrator
+     * @throws TaskNotFoundException if the task does not exist
+     * @throws ManualDeliveryNotAllowedException if the task is not a pending delivery with a courier,
+     *                                           or the shipment has not been picked up from the hub yet
+     */
+    @Transactional
+    public void confirmDelivery(UUID taskId, ManualDeliveryRequest request, UUID adminId) {
+        Task task = taskRepository.findById(taskId)
+                .orElseThrow(() -> new TaskNotFoundException("Task not found: " + taskId));
+        taskRepository.lockShipment(task.getShipmentId());
+
+        if (!isOutForDelivery(task)) {
+            throw new ManualDeliveryNotAllowedException(taskId);
+        }
+
+        deliveryCodeService.revokeActive(task);
+        task.confirmManually(adminId, request.reason());
+        publishScanned(task);
+
+        log.info("Delivery task {} confirmed manually by administrator {}", taskId, adminId);
     }
 
     /**
@@ -170,6 +187,31 @@ public class OperationsService {
         }
 
         log.info("Shipment {} recorded as cancelled, {} pending tasks cancelled", shipmentId, pendingTasks.size());
+    }
+
+    private boolean isOutForDelivery(Task task) {
+        return task.getTaskType() == TaskType.DELIVERY
+                && task.getTaskStatus() == TaskStatus.PENDING
+                && task.getCourier() != null
+                && taskRepository.findByShipmentIdAndSequenceOrder(task.getShipmentId(), task.getSequenceOrder() - 1)
+                        .filter(hubPickup -> hubPickup.getTaskStatus() == TaskStatus.COMPLETED)
+                        .isPresent();
+    }
+
+    private void publishScanned(Task task) {
+        eventPublisher.publishEvent(new ShipmentScannedEvent(
+                UUID.randomUUID(),
+                Instant.now(clock),
+                task.getShipmentId(),
+                task.getTrackingNumber(),
+                task.getDirection(),
+                resolveCompletionStatus(task),
+                task.getSequenceOrder(),
+                task.getCourier().getId(),
+                resolveHubId(task),
+                resolveLocation(task),
+                task.getRecipientEmail()
+        ));
     }
 
     private TaskCompletionStatus resolveCompletionStatus(Task task) {

@@ -66,6 +66,12 @@ public class Task {
     @Column(nullable = false)
     private Integer sequenceOrder;
 
+    @Column
+    private UUID manuallyConfirmedBy;
+
+    @Column(length = 500)
+    private String manualConfirmationReason;
+
     @Version
     private long version;
 
@@ -84,6 +90,19 @@ public class Task {
      */
     public void complete() {
         close(TaskStatus.COMPLETED);
+    }
+
+    /**
+     * Closes a delivery confirmed by an administrator instead of a scan, and keeps who confirmed it and why.
+     *
+     * @param adminId identifier of the administrator
+     * @param reason  explanation given by the administrator
+     * @throws IllegalStateException if the task is already closed
+     */
+    public void confirmManually(UUID adminId, String reason) {
+        close(TaskStatus.COMPLETED);
+        manuallyConfirmedBy = adminId;
+        manualConfirmationReason = reason;
     }
 
     /**

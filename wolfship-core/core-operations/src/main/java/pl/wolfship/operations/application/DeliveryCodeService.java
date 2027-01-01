@@ -141,6 +141,17 @@ public class DeliveryCodeService {
         deliveryCodeRepository.save(code);
     }
 
+    /**
+     * Withdraws the active code of a delivery that is completed without it. Does nothing when there is none.
+     *
+     * @param delivery delivery task being completed
+     */
+    @Transactional
+    public void revokeActive(Task delivery) {
+        deliveryCodeRepository.findByTaskIdAndRevokedAtIsNullAndUsedAtIsNull(delivery.getId())
+                .ifPresent(code -> code.revoke(clock));
+    }
+
     private void issue(Task delivery) {
         String rawCode = CODE_FORMAT.formatted(random.nextInt(CODE_BOUND));
         LocalDate today = calendar.today();

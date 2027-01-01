@@ -6,6 +6,7 @@ import pl.wolfship.operations.api.dto.CourierResponse;
 import pl.wolfship.operations.api.dto.DeliveryAttemptResponse;
 import pl.wolfship.operations.api.dto.EscalationResponse;
 import pl.wolfship.operations.api.dto.FailedAttemptRequest;
+import pl.wolfship.operations.api.dto.ManualDeliveryRequest;
 import pl.wolfship.operations.api.dto.ScanRequest;
 import pl.wolfship.operations.api.dto.TaskResponse;
 import pl.wolfship.operations.application.CourierService;
@@ -58,6 +59,15 @@ public class OperationsController {
     @PreAuthorize("hasRole('COURIER')")
     public ResponseEntity<Void> reissueDeliveryCode(@PathVariable UUID taskId, Requester requester) {
         deliveryCodeService.reissue(taskId, requester.id());
+        return ResponseEntity.noContent().build();
+    }
+
+    @PostMapping("/tasks/{taskId}/manual-delivery")
+    @PreAuthorize("hasRole('ADMIN')")
+    public ResponseEntity<Void> confirmDelivery(@PathVariable UUID taskId,
+                                                @Valid @RequestBody ManualDeliveryRequest request,
+                                                Requester requester) {
+        operationsService.confirmDelivery(taskId, request, requester.id());
         return ResponseEntity.noContent().build();
     }
 
