@@ -1,0 +1,14 @@
+{
+  "eventId": "8b3f6d20-1c9e-4a57-b2d8-6e4c0a7f5d19",
+  "occurredAt": "2026-12-31T10:15:00Z",
+  "shipmentId": "a1b2c3d4-e5f6-4a7b-8c9d-0e1f2a3b4c5d",
+  "trackingNumber": "WLF-20261229-RET00001",
+  "direction": "RETURN",
+  "completionStatus": "IN_HUB",
+  "taskSequence": 6,
+  "courierId": "2d7b9f4c-3e8a-4c1d-b6f2-5a9e1c7d3b55",
+  "hubId": "a0000000-0000-0000-0000-000000000001",
+  "location": "Hub a0000000-0000-0000-0000-000000000001",
+  "receiverEmail": "sender@example.com",
+  "manuallyConfirmed": false
+}

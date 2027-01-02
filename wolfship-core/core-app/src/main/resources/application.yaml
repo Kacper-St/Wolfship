@@ -96,6 +96,8 @@ app:
     delay-check-cron: "0 5 * * * *"
   delivery:
     max-attempts: 3
+  delivery-code:
+    max-issues-per-day: 3
   pricing:
     currency: PLN
     base-prices:

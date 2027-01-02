@@ -62,6 +62,15 @@ public class UserSeeder {
         }
     }
 
+    public Courier seedSpareCourier(Courier.CourierBuilder profile) {
+        UUID userId = keycloak.createUser("spare-" + UUID.randomUUID() + "@test.com", COURIER_ROLE);
+        return courierRepository.save(profile.userId(userId).build());
+    }
+
+    public String emailOf(Courier courier) {
+        return keycloak.emailOf(courier.getUserId());
+    }
+
     public String zoneCourierEmail(GeoPoint point) {
         return "courier-zone-" + zoneIdAt(point) + "@test.com";
     }

@@ -21,6 +21,8 @@ import java.util.UUID;
  *                         or {@code null} when the scan took place outside a hub
  * @param location         human-readable place of the scan, shown in the tracking history
  * @param receiverEmail    address for the status notification: the receiver, or the sender of a returned shipment
+ * @param manuallyConfirmed whether an administrator confirmed the delivery instead of a courier scan,
+ *                         or {@code null} in events stored before manual confirmation existed
  */
 public record ShipmentScannedEvent(
         UUID eventId,
@@ -33,5 +35,6 @@ public record ShipmentScannedEvent(
         UUID courierId,
         UUID hubId,
         String location,
-        String receiverEmail
+        String receiverEmail,
+        Boolean manuallyConfirmed
 ) {}

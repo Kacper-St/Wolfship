@@ -1,14 +1,17 @@
 package pl.wolfship.operations.api;
 
 import pl.wolfship.operations.api.dto.AssignCourierRequest;
+import pl.wolfship.operations.api.dto.AssignTaskCourierRequest;
 import pl.wolfship.operations.api.dto.CourierResponse;
 import pl.wolfship.operations.api.dto.DeliveryAttemptResponse;
 import pl.wolfship.operations.api.dto.EscalationResponse;
 import pl.wolfship.operations.api.dto.FailedAttemptRequest;
+import pl.wolfship.operations.api.dto.ManualDeliveryRequest;
 import pl.wolfship.operations.api.dto.ScanRequest;
 import pl.wolfship.operations.api.dto.TaskResponse;
 import pl.wolfship.operations.application.CourierService;
 import pl.wolfship.operations.application.DeliveryAttemptService;
+import pl.wolfship.operations.application.DeliveryCodeService;
 import pl.wolfship.operations.application.OperationsService;
 import pl.wolfship.common.security.Requester;
 import jakarta.validation.Valid;
@@ -33,6 +36,7 @@ public class OperationsController {
     private final OperationsService operationsService;
     private final CourierService courierService;
     private final DeliveryAttemptService deliveryAttemptService;
+    private final DeliveryCodeService deliveryCodeService;
 
     @PostMapping("/scan")
     @PreAuthorize("hasRole('COURIER')")
@@ -49,6 +53,29 @@ public class OperationsController {
                                                                        Requester requester) {
         return ResponseEntity.status(HttpStatus.CREATED)
                 .body(deliveryAttemptService.reportFailure(taskId, request, requester.id()));
+    }
+
+    @PostMapping("/tasks/{taskId}/delivery-code")
+    @PreAuthorize("hasRole('COURIER')")
+    public ResponseEntity<Void> reissueDeliveryCode(@PathVariable UUID taskId, Requester requester) {
+        deliveryCodeService.reissue(taskId, requester.id());
+        return ResponseEntity.noContent().build();
+    }
+
+    @PostMapping("/tasks/{taskId}/manual-delivery")
+    @PreAuthorize("hasRole('ADMIN')")
+    public ResponseEntity<Void> confirmDelivery(@PathVariable UUID taskId,
+                                                @Valid @RequestBody ManualDeliveryRequest request,
+                                                Requester requester) {
+        operationsService.confirmDelivery(taskId, request, requester.id());
+        return ResponseEntity.noContent().build();
+    }
+
+    @PutMapping("/tasks/{taskId}/courier")
+    @PreAuthorize("hasRole('ADMIN')")
+    public ResponseEntity<TaskResponse> assignCourierToTask(@PathVariable UUID taskId,
+                                                            @Valid @RequestBody AssignTaskCourierRequest request) {
+        return ResponseEntity.ok(courierService.assignCourierToTask(taskId, request.courierId()));
     }
 
     @GetMapping("/my-tasks")

@@ -1,5 +1,7 @@
 package pl.wolfship.shipping.domain.model;
 
+import pl.wolfship.events.StopAddress;
+
 import java.util.EnumSet;
 import java.util.Set;
 
@@ -46,6 +48,22 @@ public enum ShipmentStatus {
         return switch (this) {
             case CREATED, PICKED_UP, IN_HUB, IN_TRANSIT, OUT_FOR_DELIVERY, DELIVERY_FAILED -> true;
             case ROUTING_FAILED, DELIVERED, RETURNING_TO_SENDER, RETURNED_TO_SENDER, CANCELLED -> false;
+        };
+    }
+
+    /**
+     * Tells whether a courier assigned to the stop may see its address in this status. The sender's address is
+     * needed for the pickup and for the return, the receiver's address until the delivery is over.
+     *
+     * @param stop address the courier has to visit
+     * @return {@code true} if the address is visible to the courier
+     */
+    public boolean exposesStop(StopAddress stop) {
+        return switch (this) {
+            case CREATED -> true;
+            case PICKED_UP, IN_HUB, IN_TRANSIT, OUT_FOR_DELIVERY, DELIVERY_FAILED -> stop == StopAddress.RECEIVER;
+            case RETURNING_TO_SENDER -> stop == StopAddress.SENDER;
+            case ROUTING_FAILED, DELIVERED, RETURNED_TO_SENDER, CANCELLED -> false;
         };
     }
 

@@ -22,8 +22,10 @@ import org.springframework.mail.MailSendException;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import pl.wolfship.events.DeliveryCodeIssuedEvent;
 import pl.wolfship.events.EventTopics;
 import pl.wolfship.events.EventTypes;
+import pl.wolfship.events.RouteDirection;
 import pl.wolfship.events.ShipmentCreatedEvent;
 import pl.wolfship.events.ShipmentDelayedEvent;
 import pl.wolfship.notification.domain.model.Audience;
@@ -149,8 +151,8 @@ class NotificationConsumerIntegrationTest {
                 TRACKING_NUMBER, PROMISED_DELIVERY_DATE, UUID.randomUUID() + "@test.com",
                 UUID.randomUUID() + "@test.com");
 
-        publish(event.shipmentId(), EventTypes.SHIPMENT_DELAYED, event);
-        publish(event.shipmentId(), EventTypes.SHIPMENT_DELAYED, event);
+        publish(EventTopics.SHIPMENT_EVENTS, event.shipmentId(), EventTypes.SHIPMENT_DELAYED, event);
+        publish(EventTopics.SHIPMENT_EVENTS, event.shipmentId(), EventTypes.SHIPMENT_DELAYED, event);
 
         await().during(QUIET_PERIOD).atMost(ASYNC_TIMEOUT).until(() ->
                 mailAttemptsTo(event.receiverEmail()) == 1 && mailAttemptsTo(event.senderEmail()) == 1);
@@ -161,6 +163,20 @@ class NotificationConsumerIntegrationTest {
         }
     }
 
+    @Test
+    @DisplayName("delivery code event delivered twice sends one mail")
+    void redeliveredDeliveryCodeSendsOneMail() {
+        DeliveryCodeIssuedEvent event = new DeliveryCodeIssuedEvent(UUID.randomUUID(), OCCURRED_AT, UUID.randomUUID(),
+                TRACKING_NUMBER, RouteDirection.OUTBOUND, UUID.randomUUID() + "@test.com", "048213",
+                LocalDate.of(2026, 12, 14));
+
+        publish(EventTopics.DELIVERY_CODES, event.shipmentId(), EventTypes.DELIVERY_CODE_ISSUED, event);
+        publish(EventTopics.DELIVERY_CODES, event.shipmentId(), EventTypes.DELIVERY_CODE_ISSUED, event);
+
+        await().during(QUIET_PERIOD).atMost(ASYNC_TIMEOUT)
+                .until(() -> mailAttemptsTo(event.recipientEmail()) == 1);
+    }
+
     private ShipmentCreatedEvent shipmentCreated() {
         return new ShipmentCreatedEvent(UUID.randomUUID(), OCCURRED_AT, UUID.randomUUID(), TRACKING_NUMBER,
                 UUID.randomUUID(), UUID.randomUUID() + "@test.com", LATITUDE, LONGITUDE, LATITUDE, LONGITUDE,
@@ -168,11 +184,11 @@ class NotificationConsumerIntegrationTest {
     }
 
     private void publish(ShipmentCreatedEvent event) {
-        publish(event.shipmentId(), EventTypes.SHIPMENT_CREATED, event);
+        publish(EventTopics.SHIPMENT_EVENTS, event.shipmentId(), EventTypes.SHIPMENT_CREATED, event);
     }
 
-    private void publish(UUID shipmentId, String typeId, Object event) {
-        ProducerRecord<Object, Object> producerRecord = new ProducerRecord<>(EventTopics.SHIPMENT_EVENTS,
+    private void publish(String topic, UUID shipmentId, String typeId, Object event) {
+        ProducerRecord<Object, Object> producerRecord = new ProducerRecord<>(topic,
                 shipmentId.toString(), jsonMapper.writeValueAsBytes(event));
         producerRecord.headers().add(DefaultJacksonJavaTypeMapper.DEFAULT_CLASSID_FIELD_NAME,
                 typeId.getBytes(StandardCharsets.UTF_8));

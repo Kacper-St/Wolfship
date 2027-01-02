@@ -2,6 +2,7 @@ package pl.wolfship.shipping.application;
 
 import pl.wolfship.common.api.SortValidator;
 import pl.wolfship.common.security.Requester;
+import pl.wolfship.shipping.api.dto.CourierStopResponse;
 import pl.wolfship.shipping.api.dto.ShipmentRequest;
 import pl.wolfship.shipping.api.dto.ShipmentResponse;
 import pl.wolfship.shipping.api.mapper.ShipmentMapper;
@@ -21,6 +22,7 @@ import pl.wolfship.shipping.domain.model.valueobject.Money;
 import pl.wolfship.shipping.domain.model.valueobject.PriceQuote;
 import pl.wolfship.shipping.domain.model.valueobject.Weight;
 import pl.wolfship.shipping.domain.model.valueobject.TrackingNumber;
+import pl.wolfship.shipping.domain.repository.ShipmentCourierStopRepository;
 import pl.wolfship.shipping.domain.repository.ShipmentRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -33,6 +35,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.io.InputStream;
 import java.time.Clock;
 import java.time.Instant;
+import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
@@ -63,6 +66,7 @@ public class ShipmentService {
     private final Executor applicationTaskExecutor;
     private final ShipmentPriceCalculator priceCalculator;
     private final DeliveryPromiseCalculator deliveryPromiseCalculator;
+    private final ShipmentCourierStopRepository courierStopRepository;
 
     /**
      * Creates a shipment: prices it, promises a delivery date, geocodes both addresses in parallel, generates and uploads the PDF label,
@@ -95,7 +99,8 @@ public class ShipmentService {
     }
 
     /**
-     * Returns a shipment visible to the requester: its sender, an administrator or a courier.
+     * Returns a shipment visible to the requester: its sender or an administrator. Couriers read only
+     * their own stops, through {@link #getCourierStops(String, Requester)}.
      *
      * @param trackingNumber public tracking number of the shipment
      * @param requester      authenticated user asking for the shipment
@@ -223,13 +228,39 @@ public class ShipmentService {
         return labelService.getLabelStream(shipment.getLabelUrl());
     }
 
+    /**
+     * Returns the addresses the courier has to visit for a shipment. Only stops of the courier's own tasks are
+     * returned, and only while the shipment status still requires the visit.
+     *
+     * @param trackingNumber public tracking number of the shipment
+     * @param requester      authenticated courier
+     * @return stops of this courier, never empty
+     * @throws ShipmentNotFoundException if no shipment has this tracking number
+     * @throws ShipmentAccessDeniedException if the courier has no stop to visit now
+     */
+    @Transactional(readOnly = true)
+    public List<CourierStopResponse> getCourierStops(String trackingNumber, Requester requester) {
+        Shipment shipment = findShipment(trackingNumber);
+
+        List<CourierStopResponse> stops = courierStopRepository
+                .findAllByShipmentIdAndCourierUserId(shipment.getId(), requester.id())
+                .stream()
+                .filter(stop -> shipment.getStatus().exposesStop(stop.getStopAddress()))
+                .map(stop -> shipmentMapper.toStopResponse(shipment, stop))
+                .toList();
+        if (stops.isEmpty()) {
+            throw new ShipmentAccessDeniedException(trackingNumber);
+        }
+        return stops;
+    }
+
     private Shipment findShipment(String trackingNumber) {
         return shipmentRepository.findByTrackingNumber(new TrackingNumber(trackingNumber))
                 .orElseThrow(() -> new ShipmentNotFoundException("Shipment not found: " + trackingNumber));
     }
 
     private void assertCanView(Shipment shipment, Requester requester) {
-        boolean canView = isOwner(shipment, requester) || requester.isAdmin() || requester.isCourier();
+        boolean canView = isOwner(shipment, requester) || requester.isAdmin();
         if (!canView) {
             throw new ShipmentAccessDeniedException(shipment.getTrackingNumber().value());
         }

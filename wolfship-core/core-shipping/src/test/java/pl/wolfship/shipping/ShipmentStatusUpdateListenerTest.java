@@ -46,7 +46,7 @@ class ShipmentStatusUpdateListenerTest {
     private ShipmentScannedEvent scanned(Shipment shipment, TaskCompletionStatus completionStatus, int taskSequence) {
         return new ShipmentScannedEvent(UUID.randomUUID(), clock.instant(), shipment.getId(),
                 shipment.getTrackingNumber().value(), RouteDirection.OUTBOUND, completionStatus, taskSequence,
-                UUID.randomUUID(), null, "Strefa nadawcy", "receiver@test.com");
+                UUID.randomUUID(), null, "Strefa nadawcy", "receiver@test.com", false);
     }
 
     @Test

@@ -55,6 +55,9 @@ public class Task {
     private String recipientEmail;
 
     @Column
+    private UUID zoneId;
+
+    @Column
     private UUID sourceHubId;
 
     @Column
@@ -62,6 +65,12 @@ public class Task {
 
     @Column(nullable = false)
     private Integer sequenceOrder;
+
+    @Column
+    private UUID manuallyConfirmedBy;
+
+    @Column(length = 500)
+    private String manualConfirmationReason;
 
     @Version
     private long version;
@@ -84,6 +93,19 @@ public class Task {
     }
 
     /**
+     * Closes a delivery confirmed by an administrator instead of a scan, and keeps who confirmed it and why.
+     *
+     * @param adminId identifier of the administrator
+     * @param reason  explanation given by the administrator
+     * @throws IllegalStateException if the task is already closed
+     */
+    public void confirmManually(UUID adminId, String reason) {
+        close(TaskStatus.COMPLETED);
+        manuallyConfirmedBy = adminId;
+        manualConfirmationReason = reason;
+    }
+
+    /**
      * Closes the task after an unsuccessful delivery.
      *
      * @throws IllegalStateException if the task is already closed
@@ -101,6 +123,17 @@ public class Task {
         close(TaskStatus.CANCELLED);
     }
 
+    /**
+     * Hands the task over to a courier, replacing the previous one if there was any.
+     *
+     * @param newCourier courier who will perform the task
+     * @throws IllegalStateException if the task is already closed
+     */
+    public void assignCourier(Courier newCourier) {
+        requirePending();
+        courier = newCourier;
+    }
+
     public boolean isAssignedTo(Courier candidate) {
         return courier != null && courier.getId().equals(candidate.getId());
     }
@@ -110,9 +143,13 @@ public class Task {
     }
 
     private void close(TaskStatus closedStatus) {
+        requirePending();
+        taskStatus = closedStatus;
+    }
+
+    private void requirePending() {
         if (taskStatus != TaskStatus.PENDING) {
             throw new IllegalStateException("Task " + id + " is already " + taskStatus);
         }
-        taskStatus = closedStatus;
     }
 }

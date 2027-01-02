@@ -2,27 +2,38 @@ package pl.wolfship.operations.application;
 
 import pl.wolfship.operations.api.dto.AssignCourierRequest;
 import pl.wolfship.operations.api.dto.CourierResponse;
+import pl.wolfship.operations.api.dto.TaskResponse;
 import pl.wolfship.operations.api.mapper.OperationsMapper;
 import pl.wolfship.operations.domain.exception.CourierAlreadyExistsException;
+import pl.wolfship.operations.domain.exception.CourierNotEligibleForTaskException;
 import pl.wolfship.operations.domain.exception.CourierNotFoundException;
 import pl.wolfship.operations.domain.exception.InvalidCourierAssignmentException;
+import pl.wolfship.operations.domain.exception.TaskNotFoundException;
+import pl.wolfship.operations.domain.exception.TaskNotPendingException;
 import pl.wolfship.operations.domain.model.*;
 import pl.wolfship.operations.domain.repository.CancelledShipmentRepository;
 import pl.wolfship.operations.domain.repository.CourierRepository;
 import pl.wolfship.operations.domain.repository.TaskRepository;
+import pl.wolfship.events.CourierAssignmentsChangedEvent;
+import pl.wolfship.events.CourierStop;
 import pl.wolfship.events.RouteCalculatedEvent;
+import pl.wolfship.events.RouteDirection;
+import pl.wolfship.events.StopAddress;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Clock;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
 /**
- * Manages courier profiles and plans courier tasks for routed shipments.
+ * Manages courier profiles, plans courier tasks for routed shipments and assigns couriers to them.
  */
 @Slf4j
 @Service
@@ -36,10 +47,12 @@ public class CourierService {
     private final TaskChainPlanner taskChainPlanner;
     private final OperationsMapper operationsMapper;
     private final CancelledShipmentRepository cancelledShipmentRepository;
+    private final ApplicationEventPublisher eventPublisher;
+    private final Clock clock;
 
     /**
      * Creates the chain of courier tasks for a routed shipment, in the shape planned by {@link TaskChainPlanner}.
-     * Zone couriers are chosen by the lowest number of open tasks. When no active courier is available,
+     * Couriers are chosen by the lowest number of open tasks. When no active courier is available,
      * the task is created without a courier and appears among unassigned tasks. Shipments cancelled before
      * routing finished are skipped. Skipped as well when the shipment already has tasks in this direction, because
      * the event can be delivered more than once.
@@ -49,6 +62,8 @@ public class CourierService {
      *
      * <p>Takes the shipment lock first, so a cancellation running at the same time is either seen here
      * or sees the tasks created here.
+     *
+     * <p>Publishes {@link CourierAssignmentsChangedEvent} with the stops of the chosen couriers.
      *
      * @param event the calculated route of the shipment
      */
@@ -77,7 +92,44 @@ public class CourierService {
         List<Task> tasks = taskChainPlanner.plan(event, firstSequence, findCouriers(event, sourceZoneCourier));
 
         taskRepository.saveAll(tasks);
+        publishCourierStops(event.shipmentId());
         log.info("Created {} tasks for shipment: {}", tasks.size(), event.trackingNumber());
+    }
+
+    /**
+     * Assigns a courier to a pending task, either because none was available when the route was planned
+     * or to replace the current one. Only this task changes, other tasks of the shipment keep their couriers.
+     * Takes the shipment lock, so changes to the tasks of one shipment run one after another, and publishes
+     * {@link CourierAssignmentsChangedEvent}, which takes access to the address away from the replaced courier.
+     *
+     * @param taskId    identifier of the task
+     * @param courierId identifier of the courier profile
+     * @return the task with its new courier
+     * @throws TaskNotFoundException if the task does not exist
+     * @throws TaskNotPendingException if the task is already closed
+     * @throws CourierNotFoundException if no courier has this identifier
+     * @throws CourierNotEligibleForTaskException if the courier is inactive or serves another zone or hub connection
+     */
+    @Transactional
+    public TaskResponse assignCourierToTask(UUID taskId, UUID courierId) {
+        Task task = taskRepository.findById(taskId)
+                .orElseThrow(() -> new TaskNotFoundException("Task not found: " + taskId));
+        taskRepository.lockShipment(task.getShipmentId());
+
+        if (task.getTaskStatus() != TaskStatus.PENDING) {
+            throw new TaskNotPendingException(taskId);
+        }
+
+        Courier courier = findCourier(courierId);
+        if (!courier.canPerform(task)) {
+            throw new CourierNotEligibleForTaskException(courierId, taskId);
+        }
+
+        task.assignCourier(courier);
+        publishCourierStops(task.getShipmentId());
+        log.info("Courier {} assigned to task {}", courierId, taskId);
+
+        return operationsMapper.toTaskResponse(task);
     }
 
     /**
@@ -142,9 +194,30 @@ public class CourierService {
      */
     @Transactional(readOnly = true)
     public CourierResponse getCourierById(UUID courierId) {
-        Courier courier = courierRepository.findById(courierId)
+        return operationsMapper.toCourierResponse(findCourier(courierId));
+    }
+
+    private Courier findCourier(UUID courierId) {
+        return courierRepository.findById(courierId)
                 .orElseThrow(() -> new CourierNotFoundException("Courier not found: " + courierId));
-        return operationsMapper.toCourierResponse(courier);
+    }
+
+    private void publishCourierStops(UUID shipmentId) {
+        List<CourierStop> stops = taskRepository.findStopTasksByShipmentId(shipmentId).stream()
+                .map(task -> new CourierStop(task.getCourier().getUserId(), resolveStopAddress(task)))
+                .distinct()
+                .toList();
+        if (stops.isEmpty()) {
+            return;
+        }
+        eventPublisher.publishEvent(new CourierAssignmentsChangedEvent(
+                UUID.randomUUID(), Instant.now(clock), shipmentId, stops));
+    }
+
+    private StopAddress resolveStopAddress(Task task) {
+        boolean visitsReceiver = task.getTaskType() == TaskType.DELIVERY
+                && task.getDirection() == RouteDirection.OUTBOUND;
+        return visitsReceiver ? StopAddress.RECEIVER : StopAddress.SENDER;
     }
 
     private CourierAssignment findCouriers(RouteCalculatedEvent route, Courier sourceZoneCourier) {
@@ -173,7 +246,10 @@ public class CourierService {
     }
 
     private Courier findLineHaulCourier(UUID sourceHubId, UUID targetHubId) {
-        return courierRepository.findBySourceHubIdAndTargetHubIdAndActiveTrue(sourceHubId, targetHubId)
+        return courierRepository
+                .findBySourceHubIdAndTargetHubIdAndActiveTrueOrderByWorkload(sourceHubId, targetHubId)
+                .stream()
+                .findFirst()
                 .orElseGet(() -> {
                     log.warn("No active line-haul courier found for route: {} → {}", sourceHubId, targetHubId);
                     return null;

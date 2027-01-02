@@ -13,6 +13,7 @@ public final class EventTypes {
     public static final String SHIPMENT_DELAYED = "ShipmentDelayed";
     public static final String DELIVERY_ATTEMPT_FAILED = "DeliveryAttemptFailed";
     public static final String RETURN_TO_SENDER_INITIATED = "ReturnToSenderInitiated";
+    public static final String DELIVERY_CODE_ISSUED = "DeliveryCodeIssued";
 
     private EventTypes() {
     }

@@ -1,6 +1,7 @@
 package pl.wolfship.notification.application;
 
 import pl.wolfship.events.DeliveryAttemptFailedEvent;
+import pl.wolfship.events.DeliveryCodeIssuedEvent;
 import pl.wolfship.events.ReturnToSenderInitiatedEvent;
 import pl.wolfship.events.RouteDirection;
 import pl.wolfship.events.ShipmentCancelledEvent;
@@ -104,13 +105,32 @@ public class NotificationCommandFactory {
         model.put(MailModel.TRACKING_NUMBER, event.trackingNumber());
         model.put(MailModel.NEXT_ATTEMPT_DATE, event.nextAttemptDate());
         model.put(MailModel.REQUIRES_INTERVENTION, event.requiresIntervention());
-        Audience audience = event.direction() == RouteDirection.RETURN ? Audience.SENDER : Audience.RECEIVER;
-        return new NotificationCommand(event.eventId(), NotificationType.DELIVERY_FAILED, audience,
-                event.recipientEmail(), model);
+        return new NotificationCommand(event.eventId(), NotificationType.DELIVERY_FAILED,
+                recipientOf(event.direction()), event.recipientEmail(), model);
     }
 
     public NotificationCommand from(ReturnToSenderInitiatedEvent event) {
         return new NotificationCommand(event.eventId(), NotificationType.RETURN_INITIATED, Audience.SENDER,
                 event.senderEmail(), Map.of(MailModel.TRACKING_NUMBER, event.trackingNumber()));
+    }
+
+    /**
+     * Builds the mail with the one-time code for the person the shipment is being delivered to:
+     * the receiver, or the sender when the shipment is being returned.
+     *
+     * @param event issued delivery code
+     * @return notification with the code and the only day it is valid on
+     */
+    public NotificationCommand from(DeliveryCodeIssuedEvent event) {
+        Map<String, Object> model = Map.of(
+                MailModel.TRACKING_NUMBER, event.trackingNumber(),
+                MailModel.DELIVERY_CODE, event.code(),
+                MailModel.VALID_ON, event.validOn());
+        return new NotificationCommand(event.eventId(), NotificationType.DELIVERY_CODE,
+                recipientOf(event.direction()), event.recipientEmail(), model);
+    }
+
+    private Audience recipientOf(RouteDirection direction) {
+        return direction == RouteDirection.RETURN ? Audience.SENDER : Audience.RECEIVER;
     }
 }
