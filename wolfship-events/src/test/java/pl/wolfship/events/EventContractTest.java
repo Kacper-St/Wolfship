@@ -38,6 +38,14 @@ class EventContractTest {
         assertThat(event).hasNoNullFieldsOrPropertiesExcept("receiverFullName", "senderCity", "receiverCity");
     }
 
+    @Test
+    @DisplayName("delivery code event printed to logs reveals neither the code nor the recipient")
+    void deliveryCodeEventHidesSecretsWhenPrinted() throws IOException {
+        DeliveryCodeIssuedEvent event = readSample(EventTypes.DELIVERY_CODE_ISSUED, 1, DeliveryCodeIssuedEvent.class);
+
+        assertThat(event.toString()).doesNotContain(event.code(), event.recipientEmail());
+    }
+
     private static Stream<Arguments> latestSamples() {
         return Stream.of(
                 Arguments.of(EventTypes.SHIPMENT_CREATED, 2, ShipmentCreatedEvent.class),
@@ -46,7 +54,8 @@ class EventContractTest {
                 Arguments.of(EventTypes.SHIPMENT_SCANNED, 3, ShipmentScannedEvent.class),
                 Arguments.of(EventTypes.SHIPMENT_DELAYED, 1, ShipmentDelayedEvent.class),
                 Arguments.of(EventTypes.DELIVERY_ATTEMPT_FAILED, 1, DeliveryAttemptFailedEvent.class),
-                Arguments.of(EventTypes.RETURN_TO_SENDER_INITIATED, 1, ReturnToSenderInitiatedEvent.class));
+                Arguments.of(EventTypes.RETURN_TO_SENDER_INITIATED, 1, ReturnToSenderInitiatedEvent.class),
+                Arguments.of(EventTypes.DELIVERY_CODE_ISSUED, 1, DeliveryCodeIssuedEvent.class));
     }
 
     private <T> T readSample(String eventType, int version, Class<T> eventClass) throws IOException {

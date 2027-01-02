@@ -1,6 +1,7 @@
 package pl.wolfship.operations;
 
 import pl.wolfship.common.time.BusinessCalendar;
+import pl.wolfship.operations.api.dto.ManualDeliveryRequest;
 import pl.wolfship.operations.api.dto.ScanRequest;
 import pl.wolfship.operations.api.mapper.OperationsMapper;
 import pl.wolfship.operations.application.CourierService;
@@ -8,6 +9,7 @@ import pl.wolfship.operations.application.DeliveryCodeService;
 import pl.wolfship.operations.application.OperationsService;
 import pl.wolfship.events.ShipmentScannedEvent;
 import pl.wolfship.events.TaskCompletionStatus;
+import pl.wolfship.operations.domain.exception.ManualDeliveryNotAllowedException;
 import pl.wolfship.operations.domain.exception.TaskNotCompletedException;
 import pl.wolfship.operations.domain.exception.TaskNotFoundException;
 import pl.wolfship.operations.domain.exception.UnauthorizedScanException;
@@ -20,7 +22,9 @@ import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.MethodSource;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -32,6 +36,7 @@ import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.stream.Stream;
 
 import static pl.wolfship.support.TaskBuilder.aTask;
 import static org.assertj.core.api.Assertions.assertThat;
@@ -282,6 +287,44 @@ class OperationsServiceTest {
         @DisplayName("maps completed task type to shipment status")
         void mapsTaskTypeToCompletionStatus(TaskType type, int sequenceOrder, TaskCompletionStatus expected) {
             assertThat(scanAndCaptureStatus(type, sequenceOrder)).isEqualTo(expected);
+        }
+    }
+
+    @Nested
+    @DisplayName("confirmDelivery")
+    class ConfirmDelivery {
+
+        static Stream<Arguments> deliveriesNotAllowedToConfirm() {
+            Courier courier = Courier.builder().id(UUID.randomUUID()).build();
+            return Stream.of(
+                    Arguments.of("task other than delivery", TaskType.LINE_HAUL, TaskStatus.PENDING, courier,
+                            TaskStatus.COMPLETED),
+                    Arguments.of("closed delivery", TaskType.DELIVERY, TaskStatus.COMPLETED, courier,
+                            TaskStatus.COMPLETED),
+                    Arguments.of("delivery without courier", TaskType.DELIVERY, TaskStatus.PENDING, null,
+                            TaskStatus.COMPLETED),
+                    Arguments.of("shipment still in hub", TaskType.DELIVERY, TaskStatus.PENDING, courier,
+                            TaskStatus.PENDING));
+        }
+
+        @ParameterizedTest(name = "{0}")
+        @MethodSource("deliveriesNotAllowedToConfirm")
+        @DisplayName("rejects task that is not out for delivery")
+        void rejectsTaskNotOutForDelivery(String description, TaskType type, TaskStatus status, Courier courier,
+                                          TaskStatus previousStatus) {
+            UUID taskId = UUID.randomUUID();
+            Task task = aTask().withShipmentId(shipmentId).withCourier(courier).withType(type).withStatus(status)
+                    .withSequenceOrder(5).build();
+            Task previous = aTask().withStatus(previousStatus).build();
+            when(taskRepository.findById(taskId)).thenReturn(Optional.of(task));
+            lenient().when(taskRepository.findByShipmentIdAndSequenceOrder(shipmentId, 4))
+                    .thenReturn(Optional.of(previous));
+
+            assertThatThrownBy(() -> operationsService.confirmDelivery(
+                    taskId, new ManualDeliveryRequest("Kod nie dotarł"), userId))
+                    .isInstanceOf(ManualDeliveryNotAllowedException.class);
+
+            verifyNoInteractions(eventPublisher, deliveryCodeService);
         }
     }
 

@@ -1,0 +1,10 @@
+{
+  "eventId": "f2a7c4e8-3b61-4d95-9e0c-7a5d1b8f6c32",
+  "occurredAt": "2026-12-31T08:30:00Z",
+  "shipmentId": "a1b2c3d4-e5f6-4a7b-8c9d-0e1f2a3b4c5d",
+  "trackingNumber": "WLF-20261229-CODE0001",
+  "direction": "OUTBOUND",
+  "recipientEmail": "receiver@example.com",
+  "code": "048213",
+  "validOn": "2026-12-31"
+}
