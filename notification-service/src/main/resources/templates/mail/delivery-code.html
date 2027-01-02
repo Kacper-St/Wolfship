@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html lang="pl" xmlns:th="http://www.thymeleaf.org" th:replace="~{mail/layout :: layout(~{::title}, ~{::content})}">
+<head>
+    <title>Kod odbioru</title>
+</head>
+<body>
+<table>
+    <th:block th:fragment="content"
+              th:with="secondSentence=|Kod jest ważny tylko ${#temporals.format(validOn, 'd MMMM yyyy')}.|">
+        <tr th:replace="~{mail/fragments/heading :: heading('Status przesyłki', 'Kod odbioru', 'Podaj ten kod kurierowi przy odbiorze paczki.')}"></tr>
+        <tr>
+            <td align="center" class="pad text"
+                style="padding:36px 48px 0;font-family:'Barlow','Helvetica Neue',Helvetica,Arial,sans-serif;font-size:44px;line-height:1.2;font-weight:300;letter-spacing:0.24em;text-indent:0.24em;color:#0e0f13;"
+                th:text="${deliveryCode}">482913</td>
+        </tr>
+        <tr th:replace="~{mail/fragments/shipment-summary :: summary(false)}"></tr>
+        <tr th:replace="~{mail/fragments/button :: button('Śledź paczkę', |${publicBaseUrl}/track/${trackingNumber}|)}"></tr>
+    </th:block>
+</table>
+</body>
+</html>
