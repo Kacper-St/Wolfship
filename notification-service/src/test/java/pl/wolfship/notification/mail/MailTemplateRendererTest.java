@@ -1,6 +1,7 @@
 package pl.wolfship.notification.mail;
 
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.EnumSource;
@@ -86,6 +87,20 @@ class MailTemplateRendererTest {
         model.put(MailModel.REQUIRES_INTERVENTION, requiresIntervention);
 
         assertThat(renderer.render(NotificationType.DELIVERY_FAILED, model).htmlBody()).contains(nextStep);
+    }
+
+    @Test
+    @DisplayName("delivery code mail shows the code with its day only in the body")
+    void showsDeliveryCodeOnlyInBody() {
+        String deliveryCode = "048213";
+
+        MailContent content = renderer.render(NotificationType.DELIVERY_CODE, Map.of(
+                MailModel.TRACKING_NUMBER, TRACKING_NUMBER,
+                MailModel.DELIVERY_CODE, deliveryCode,
+                MailModel.VALID_ON, LocalDate.of(2026, 12, 31)));
+
+        assertThat(content.htmlBody()).contains(deliveryCode, "Kod jest ważny tylko 31 grudnia 2026.");
+        assertThat(content.subject()).doesNotContain(deliveryCode);
     }
 
     private static SpringTemplateEngine templateEngine() {

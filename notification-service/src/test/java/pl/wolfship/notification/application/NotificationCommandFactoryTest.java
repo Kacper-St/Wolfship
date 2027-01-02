@@ -5,6 +5,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import pl.wolfship.events.DeliveryAttemptFailedEvent;
+import pl.wolfship.events.DeliveryCodeIssuedEvent;
 import pl.wolfship.events.DeliveryFailureReason;
 import pl.wolfship.events.RouteDirection;
 import pl.wolfship.events.ShipmentScannedEvent;
@@ -76,6 +77,21 @@ class NotificationCommandFactoryTest {
         NotificationCommand command = factory.from(event);
 
         assertThat(command.type()).isEqualTo(NotificationType.DELIVERY_FAILED);
+        assertThat(command.audience()).isEqualTo(audience);
+        assertThat(command.recipient()).isEqualTo(RECEIVER_EMAIL);
+    }
+
+    @ParameterizedTest(name = "{0} -> {1}")
+    @CsvSource({
+            "OUTBOUND, RECEIVER",
+            "RETURN, SENDER"
+    })
+    @DisplayName("sends the delivery code to the person the shipment is being delivered to")
+    void sendsDeliveryCode(RouteDirection direction, Audience audience) {
+        NotificationCommand command = factory.from(new DeliveryCodeIssuedEvent(UUID.randomUUID(), OCCURRED_AT,
+                UUID.randomUUID(), TRACKING_NUMBER, direction, RECEIVER_EMAIL, "048213", LocalDate.of(2026, 12, 16)));
+
+        assertThat(command.type()).isEqualTo(NotificationType.DELIVERY_CODE);
         assertThat(command.audience()).isEqualTo(audience);
         assertThat(command.recipient()).isEqualTo(RECEIVER_EMAIL);
     }
